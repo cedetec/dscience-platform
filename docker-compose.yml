@@ -1,0 +1,29 @@
+
+services:
+  back:
+    build:
+      context: ./back
+    container_name: dscience-back
+    # Si es Node:
+    ports:
+      - "3000:3000"
+    # Si es FastAPI, cambia a "8000:8000"
+    # environment:
+    #   - ENV=local
+    networks:
+      - dscience-net
+
+  front:
+    build:
+      context: ./front
+    container_name: dscience-front
+    depends_on:
+      - back
+    ports:
+      - "8080:80"
+    networks:
+      - dscience-net
+
+networks:
+  dscience-net:
+    driver: bridge
