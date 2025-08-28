@@ -1,0 +1,133 @@
+.login-container {
+  max-width: 350px;
+  margin: 80px auto;
+  font-family: Arial, sans-serif;
+}
+
+.login-message {
+  font-weight: bold;
+}
+
+.admin-container {
+  padding: 20px;
+  font-family: Arial, sans-serif;
+}
+
+.navbar-brand {
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+.sidebar {
+  width: 220px;
+  background: #2c3e50;
+  color: white;
+  padding: 20px;
+}
+
+.sidebar .profile {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.sidebar .avatar {
+  font-size: 50px;
+  margin-bottom: 10px;
+}
+
+.sidebar ul {
+  list-style: none;
+  padding: 0;
+}
+
+.sidebar li {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.sidebar li:hover {
+  background: #34495e;
+}
+
+.main-content {
+  flex: 1;
+  padding: 20px;
+  background: #f4f6f9;
+}
+
+.cards {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.card {
+  flex: 1;
+  padding: 15px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.charts {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.chart-box {
+  background: white;
+  border-radius: 8px;
+  padding: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.inicio-container {
+  font-family: 'Poppins', sans-serif;
+}
+
+/* Hero kawaii */
+.hero-section {
+  background: linear-gradient(135deg, #ffb6c1, #87cefa, #dda0dd);
+  padding: 100px 20px;
+  border-radius: 0 0 40px 40px;
+}
+
+.hero-section h1 {
+  font-size: 2.8rem;
+}
+
+.hero-section p {
+  font-size: 1.2rem;
+  margin-top: 15px;
+}
+
+/* Features */
+.feature-card {
+  border-radius: 20px;
+  transition: transform 0.2s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+}
+
+.feature-card .emoji {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 10px;
+}
+
+/* Footer kawaii */
+.footer {
+  background: #f8f9fa;
+  color: #555;
+  font-size: 0.9rem;
+}
