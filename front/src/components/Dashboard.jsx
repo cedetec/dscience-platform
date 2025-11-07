@@ -50,7 +50,7 @@ function Dashboard() {
             </div>
             <ul className="menu">
                 <li>🏠 Home</li>
-                <li>📁 File</li>
+                <li>📁 Your Work</li>
                 <li>💬 Messages</li>
                 <li>🔔 Notifications</li>
                 <li>📍 Location</li>

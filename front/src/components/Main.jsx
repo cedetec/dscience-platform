@@ -1,6 +1,5 @@
 import { ArrowRight } from "lucide-react";
 import "./Style.css";
-import Navbar from "./Navbar";
 
 function Inicio() {
   return (
@@ -46,7 +45,7 @@ function Inicio() {
 
       {/* Footer */}
       <footer className="footer-pro">
-        <p>© 2025 Servicio de Salud Metropolitano Norte — Plataforma SMNN</p>
+        <p>© 2025 Cristobal Gallardo & Vicente Santos — Plataforma de Tesis</p>
       </footer>
     </div>
   );

@@ -1,0 +1,48 @@
+# =========================
+# 🧩 NODE / REACT MONOREPO
+# =========================
+
+# Dependencias
+node_modules/
+**/node_modules/
+
+# Builds
+/build/
+/dist/
+/coverage/
+/.parcel-cache/
+/.cache/
+
+# Archivos de entorno
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker
+**/Dockerfile.local
+docker-compose.override.yml
+
+# Otros sensibles
+*.pem
+*.crt
+*.key
+/back/node_modules
