@@ -44,7 +44,7 @@ Integra una arquitectura de **microservicios**, componentes **MLOps**, y un **fr
 El proyecto aborda el desarrollo de una **plataforma de investigación médica distribuida**, que permita la recolección, análisis y visualización de datos hospitalarios mediante técnicas de ciencia de datos e inteligencia artificial.
 
 Incluye:
-- Backend modular con servicios de ingesta, predicción y clustering.
+- Backend modular con servicios de ingesta, optimización, predicción , clasificación y clustering.
 - Interfaz de usuario profesional tipo dashboard hospitalario.
 - Pipelines ETL documentados.
 - Integración con sistemas de almacenamiento híbridos (PostgreSQL + MongoDB).
@@ -128,11 +128,12 @@ Consulta el archivo [`LICENSE`](LICENSE) para más información.
 
 ---
 
-## 👥 Autor
+## 👥 Autores
 
-**Cristóbal Gallardo Cubillos**  
-*Ingeniería Civil en Computación e Informática — Universidad Tecnológica Metropolitana (UTEM)*  
-🔗 [cgallardoc.cl](https://cgallardoc.cl) · [LinkedIn](https://linkedin.com/in/cromxdev)
+**Cristóbal Gallardo - Vicente Santos**  
+*Analistas en Computación Científica — Universidad de Santiago de Chile (USACH)*  
+🔗 [cgallardoc.cl](https://cgallardoc.cl) · [LinkedIn](https://linkedin.com/in/cristobal-gallardo-cromxdev)
+🔗 [LinkedIn](https://linkedin.com/in/vicentesantos1)
 
 ---
 
