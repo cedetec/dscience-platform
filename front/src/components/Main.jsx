@@ -5,9 +5,6 @@ import Navbar from "./Navbar";
 function Inicio() {
   return (
     <div className="inicio-container">
-      {/* Navbar simple */}
-      <Navbar />
-
       {/* Hero Section */}
       <header className="hero-section-pro">
         <div className="hero-text">
