@@ -11,15 +11,12 @@ function Navbar() {
     menuItems = (
       <>
         <li className="nav-item">
-          <Link className="nav-link" to="/Login">Login</Link>
-        </li>
-        <li className="nav-item">
-          <Link className="nav-link" to="/prediccion-estancia">Predicción Estancia</Link>
+          <Link className="nav-link" to="/login">Iniciar sesión</Link>
         </li>
       </>
     );
-  } 
-  // Página Login "/Login"
+  }
+  // Página de login
   else if (location.pathname === "/login") {
     menuItems = (
       <>
@@ -28,8 +25,8 @@ function Navbar() {
         </li>
       </>
     );
-  } 
-  // Todas las demás rutas
+  }
+  // Otras rutas (área interna)
   else {
     menuItems = (
       <>
@@ -44,12 +41,12 @@ function Navbar() {
   }
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div className="container-fluid">
-        {/* Marca cambia según ruta */}
-        <Link className="navbar-brand" to="/">
-          ⚕️ Tesis SSMN
+    <nav className="navbar navbar-expand-lg smnn-navbar shadow-sm">
+      <div className="container-fluid px-4">
+        <Link className="navbar-brand fw-bold" to="/">
+          ⚕️ SMNN
         </Link>
+
         <button
           className="navbar-toggler"
           type="button"
@@ -61,8 +58,9 @@ function Navbar() {
         >
           <span className="navbar-toggler-icon"></span>
         </button>
+
         <div className="collapse navbar-collapse" id="navbarNav">
-          <ul className="navbar-nav ms-auto">
+          <ul className="navbar-nav ms-auto align-items-lg-center">
             {menuItems}
           </ul>
         </div>

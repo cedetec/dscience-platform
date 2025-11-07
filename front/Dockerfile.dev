@@ -1,0 +1,21 @@
+# Etapa única: desarrollo con hot reload
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copiar solo package.json primero para aprovechar caché
+COPY package*.json ./
+
+# Instalar dependencias
+RUN npm install
+
+# Copiar el resto del código
+COPY . .
+
+# React usa el puerto 3000 por defecto
+EXPOSE 3000
+
+# Habilitar hot reload
+ENV CHOKIDAR_USEPOLLING=true
+
+CMD ["npm", "start"]

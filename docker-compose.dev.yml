@@ -1,0 +1,36 @@
+services:
+  back:
+    build:
+      context: ./back
+    container_name: dscience-back-dev
+    command: npm run dev          
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./back:/usr/src/app       
+      - /usr/src/app/node_modules 
+    networks:
+      - dscience-net
+
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile.dev
+    container_name: dscience-front-dev
+    command: npm start
+    depends_on:
+      - back
+    ports:
+      - "8081:3000"      
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    networks:
+      - dscience-net
+
+
+networks:
+  dscience-net:
+    driver: bridge

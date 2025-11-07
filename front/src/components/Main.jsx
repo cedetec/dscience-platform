@@ -1,68 +1,55 @@
-// src/components/Main.jsx
+import { ArrowRight } from "lucide-react";
 import "./Style.css";
+import Navbar from "./Navbar";
 
 function Inicio() {
   return (
     <div className="inicio-container">
+      {/* Navbar simple */}
+      <Navbar />
 
       {/* Hero Section */}
-      <header className="hero-section text-center text-white">
-        <div className="container">
-          <h1 className="fw-bold">Bienvenido a ⚕️ SMNN</h1>
-          <p className="lead">
-            Un sistema médico inteligente, kawaii y profesional ✨ para mejorar la atención en salud.
+      <header className="hero-section-pro">
+        <div className="hero-text">
+          <h1>Sistema Médico Nacional del Norte</h1>
+          <p>
+            Plataforma inteligente para la gestión y análisis clínico.  
+            Diseñada para profesionales de la salud e investigadores.
           </p>
-          <a href="/login" className="btn btn-light btn-lg shadow-sm mt-3">
-            Ingresar al sistema
+          <a href="/login" className="btn-primary">
+            Acceder al sistema <ArrowRight className="icon" />
           </a>
+        </div>
+        <div className="hero-image">
+          <img
+            src="https://cdn-icons-png.flaticon.com/512/4149/4149670.png"
+            alt="Medical data visualization"
+          />
         </div>
       </header>
 
       {/* Features */}
-      <section className="features py-5">
-        <div className="container text-center">
-          <h2 className="mb-4 text-primary">Características principales 💖</h2>
-          <div className="row">
-            <div className="col-md-4">
-              <div className="card feature-card shadow-sm">
-                <div className="card-body">
-                  <span className="emoji">🩺</span>
-                  <h5 className="card-title">Gestión Médica</h5>
-                  <p className="card-text">
-                    Administra pacientes, historiales y predicciones de forma kawaii pero eficiente.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div className="card feature-card shadow-sm">
-                <div className="card-body">
-                  <span className="emoji">📊</span>
-                  <h5 className="card-title">Dashboard Intuitivo</h5>
-                  <p className="card-text">
-                    Visualiza métricas médicas con gráficas modernas y amigables ✨.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="col-md-4">
-              <div className="card feature-card shadow-sm">
-                <div className="card-body">
-                  <span className="emoji">💌</span>
-                  <h5 className="card-title">Soporte Cercano</h5>
-                  <p className="card-text">
-                    Nuestro equipo médico kawai siempre listo para ayudarte 💖.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section className="features-pro">
+        <div className="feature">
+          <div className="icon-box">🩺</div>
+          <h3>Gestión de Pacientes</h3>
+          <p>Registra, visualiza y actualiza historiales clínicos en tiempo real.</p>
+        </div>
+        <div className="feature">
+          <div className="icon-box">📊</div>
+          <h3>Análisis Predictivo</h3>
+          <p>Modelos basados en IA para diagnóstico y pronóstico automatizado.</p>
+        </div>
+        <div className="feature">
+          <div className="icon-box">🧠</div>
+          <h3>Investigación y Datos</h3>
+          <p>Infraestructura escalable para investigación médica colaborativa.</p>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="footer text-center py-3">
-        <p>⚕️ SSMN - Servicio de Salud Metropolitano Norte © 2025</p>
+      <footer className="footer-pro">
+        <p>© 2025 Servicio de Salud Metropolitano Norte — Plataforma SMNN</p>
       </footer>
     </div>
   );
