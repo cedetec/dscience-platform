@@ -5,13 +5,9 @@ import Navbar from "./components/Navbar";
 import Inicio from "./components/Main";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
-import Establecimientos from "./components/Establecimientos";
 import Pacientes from "./components/Pacientes";
-import Honas from "./components/Honas";
-import PrediccionEstancia from "./components/PrediccionEstancia";
-import PrediccionUrgencias from "./components/PrediccionUrgencias";
-import Clustering from "./components/Clustering";
-import Ingesta from "./components/Ingesta";
+import Prediccion from "./components/Sections/Prediccion";
+import Clustering from "./components/Sections/Clustering";
 import Reportes from "./components/Reportes";
 import Admin from "./components/Admin";
 
@@ -26,13 +22,9 @@ function App() {
         <Route path="/" element={<Inicio />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/establecimientos" element={<Establecimientos />} />
         <Route path="/pacientes" element={<Pacientes />} />
-        <Route path="/honas" element={<Honas />} />
-        <Route path="/prediccion-estancia" element={<PrediccionEstancia />} />
-        <Route path="/prediccion-urgencias" element={<PrediccionUrgencias />} />
+        <Route path="/prediccion" element={<Prediccion />} />
         <Route path="/clustering" element={<Clustering />} />
-        <Route path="/ingesta" element={<Ingesta />} />
         <Route path="/reportes" element={<Reportes />} />
         <Route path="/admin" element={<Admin />} />
       </Routes>

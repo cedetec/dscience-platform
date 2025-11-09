@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import "./Style.css";
+import Footer from "./Footer";
 
 function Inicio() {
   return (
@@ -42,11 +43,7 @@ function Inicio() {
           <p>Infraestructura escalable para investigación médica colaborativa.</p>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="footer-pro">
-        <p>© 2025 Cristobal Gallardo & Vicente Santos — Plataforma de Tesis</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

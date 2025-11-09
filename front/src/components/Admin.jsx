@@ -1,40 +1,48 @@
-// components/Admin.jsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./Style.css";
 
 function Admin() {
-  // Datos de prueba
-  const [usuarios, setUsuarios] = useState([
-    { id: 1, nombre: "Juan Pérez", rol: "Médico" },
-    { id: 2, nombre: "Ana López", rol: "Enfermera" },
-    { id: 3, nombre: "Carlos Díaz", rol: "Administrador" },
-  ]);
-
+  const [usuarios, setUsuarios] = useState([]);
   const [nuevoUsuario, setNuevoUsuario] = useState("");
+  const [nuevoCorreo, setNuevoCorreo] = useState("");
   const [nuevoRol, setNuevoRol] = useState("");
+  const [roles, setRoles] = useState([]);
 
-  // Agregar usuario
-  const handleAgregar = (e) => {
+  // Cargar usuarios al inicio
+  useEffect(() => {
+    fetch("http://localhost:3000/api/usuarios")
+      .then((res) => res.json())
+      .then(setUsuarios);
+  }, []);
+
+  useEffect(() => {
+    fetch("http://localhost:3000/api/usuarios/roles")
+      .then((res) => res.json())
+      .then(setRoles);
+  }, []);
+
+  const handleAgregar = async (e) => {
     e.preventDefault();
-    if (nuevoUsuario.trim() === "" || nuevoRol.trim() === "") return;
-    const nuevo = {
-      id: usuarios.length + 1,
-      nombre: nuevoUsuario,
-      rol: nuevoRol,
-    };
+    if (!nuevoUsuario || !nuevoRol) return;
+
+    const res = await fetch("http://localhost:3000/api/usuarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre: nuevoUsuario, email: nuevoCorreo, rol: nuevoRol }),
+    });
+    const nuevo = await res.json();
     setUsuarios([...usuarios, nuevo]);
     setNuevoUsuario("");
     setNuevoRol("");
   };
 
-  // Eliminar usuario
-  const handleEliminar = (id) => {
-    setUsuarios(usuarios.filter((u) => u.id !== id));
+  const handleEliminar = async (id) => {
+    await fetch(`http://localhost:3000/api/usuarios/${id}`, { method: "DELETE" });
+    setUsuarios(usuarios.filter((u) => u._id !== id));
   };
 
   return (
     <div className="admin-container">
-      {/* Navbar */}
       <nav className="navbar navbar-dark bg-dark mb-4">
         <div className="container-fluid">
           <span className="navbar-brand mb-0 h1">Panel de Administración</span>
@@ -42,29 +50,21 @@ function Admin() {
       </nav>
 
       <div className="container">
-        {/* Tabla de usuarios */}
-        <h3 className="mb-3">Usuarios Registrados</h3>
+        <h3>Usuarios Registrados</h3>
         <table className="table table-striped">
           <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nombre</th>
-              <th>Rol</th>
-              <th>Acciones</th>
-            </tr>
+            <tr><th>ID</th><th>Nombre</th><th>email</th><th>Rol</th><th>Create at</th><th>Acciones</th></tr>
           </thead>
           <tbody>
             {usuarios.map((u) => (
-              <tr key={u.id}>
+              <tr key={u._id}>
                 <td>{u.id}</td>
                 <td>{u.nombre}</td>
+                <td>{u.email}</td>
                 <td>{u.rol}</td>
+                <td>{new Date(u.created_at).toLocaleDateString()}</td>
                 <td>
-                  <button className="btn btn-warning btn-sm me-2">Editar</button>
-                  <button
-                    className="btn btn-danger btn-sm"
-                    onClick={() => handleEliminar(u.id)}
-                  >
+                  <button className="btn btn-danger btn-sm" onClick={() => handleEliminar(u._id)}>
                     Eliminar
                   </button>
                 </td>
@@ -73,9 +73,7 @@ function Admin() {
           </tbody>
         </table>
 
-        {/* Formulario agregar usuario */}
-        <h3 className="mt-4">Agregar Usuario</h3>
-        <form onSubmit={handleAgregar} className="row g-3">
+        <form onSubmit={handleAgregar} className="row g-3 mt-4">
           <div className="col-md-6">
             <input
               type="text"
@@ -85,21 +83,37 @@ function Admin() {
               onChange={(e) => setNuevoUsuario(e.target.value)}
             />
           </div>
-          <div className="col-md-4">
+          <div className="col-md-6">
             <input
               type="text"
               className="form-control"
-              placeholder="Rol"
-              value={nuevoRol}
-              onChange={(e) => setNuevoRol(e.target.value)}
+              placeholder="Correo Electrónico"
+              value={nuevoUsuario}
+              onChange={(e) => setNuevoCorreo(e.target.value)}
             />
           </div>
+          <div className="col-md-4">
+            <select
+              className="form-select"
+              value={nuevoRol}
+              onChange={(e) => setNuevoRol(e.target.value)}
+            >
+              <option value="">Seleccionar Rol...</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="col-md-2">
             <button type="submit" className="btn btn-success w-100">
               Agregar
             </button>
           </div>
         </form>
+
       </div>
     </div>
   );

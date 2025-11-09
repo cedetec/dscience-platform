@@ -25,10 +25,18 @@
 }
 
 .sidebar {
-  width: 220px;
+  width: 15%;
   background: #2c3e50;
   color: white;
   padding: 20px;
+  flex-shrink: 0; /* evita que el sidebar se encoja */
+}
+
+.main-dashboard {
+  width: 85%;
+  background: #f3f4f6; /* bg-gray-100 */
+  padding: 24px; /* p-6 equivalente */
+  overflow-y: auto;
 }
 
 .sidebar .profile {
@@ -99,51 +107,100 @@
   min-height: 100vh;
 }
 
-/* --- Navbar --- */
+/* --- Navbar glass + sticky --- */
 .smnn-navbar {
-  background-color: #1e3799; /* azul institucional */
-  color: white;
-  font-family: "Poppins", "Inter", sans-serif;
-  font-weight: 500;
-  transition: all 0.3s ease;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  backdrop-filter: saturate(120%) blur(10px);
+  background: rgba(15, 23, 42, 0.55); /* slate-900 translúc. */
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  transition: box-shadow .2s ease, background .2s ease, border-color .2s ease;
+}
+.smnn-navbar--scrolled {
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  background: rgba(15, 23, 42, 0.75);
+  border-bottom-color: rgba(148, 163, 184, 0.25);
 }
 
-.smnn-navbar .navbar-brand {
-  color: #ffffff;
-  font-size: 1.2rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+/* Marca */
+.navbar-brand { color: #e2e8f0 !important; letter-spacing: .2px; }
+.brand-badge {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 9px;
+  background: linear-gradient(135deg,#60a5fa,#a78bfa);
+  color: #0f172a; font-size: 16px;
 }
 
-.smnn-navbar .navbar-brand:hover {
-  color: #dfe6e9;
+/* Toggler personalizado */
+.custom-toggler { border: 1px solid rgba(226,232,240,.25); padding: 6px 10px; }
+.custom-burger,
+.custom-burger::before,
+.custom-burger::after {
+  display: block; background: #e2e8f0; height: 2px; width: 22px; border-radius: 2px;
+  position: relative; transition: transform .2s ease, opacity .2s ease;
+}
+.custom-burger::before, .custom-burger::after { content:""; position: absolute; left: 0; }
+.custom-burger::before { top: -6px; }
+.custom-burger::after { top: 6px; }
+
+/* Links base */
+.nav-link {
+  color: #cbd5e1 !important;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.nav-link:hover {
+  color: #ffffff !important;
+  background: rgba(255,255,255,0.06);
 }
 
-.smnn-navbar .nav-link {
-  color: #f1f2f6;
-  margin: 0 8px;
-  transition: 0.3s ease;
-  font-size: 0.95rem;
+/* Subrayado animado para active/hover */
+.nav-link-underline {
+  position: relative;
+}
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 12px; right: 12px; bottom: 5px;
+  height: 2px;
+  background: linear-gradient(90deg,#60a5fa,#a78bfa);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s ease;
+  opacity: .9;
+}
+.nav-link-underline:hover::after,
+.nav-link-underline.active::after {
+  transform: scaleX(1);
 }
 
-.smnn-navbar .nav-link:hover,
-.smnn-navbar .nav-link.active {
-  color: #ffeaa7;
+/* Estado activo (pill + borde sutil) */
+.nav-link.active {
+  color: #fff !important;
+  background: rgba(99,102,241,0.18); /* indigo translucido */
+  box-shadow: inset 0 0 0 1px rgba(165,180,252,.35);
 }
 
-.navbar-toggler {
+/* CTA en home (login) */
+.nav-cta {
+  color: #0f172a !important;
+  background: linear-gradient(135deg,#60a5fa,#a78bfa);
   border: none;
-  background-color: transparent;
+  font-weight: 600;
+}
+.nav-cta:hover {
+  filter: brightness(1.03);
+  box-shadow: 0 6px 16px rgba(99,102,241,.35);
+  color: #0f172a !important;
 }
 
-.navbar-toggler-icon {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23ffffff' viewBox='0 0 30 30'%3E%3Cpath stroke='rgba(255,255,255,0.7)' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
-}
-
-@media (max-width: 992px) {
-  .smnn-navbar .nav-link {
-    padding: 10px 0;
-  }
+/* Ajustes responsivos */
+@media (max-width: 991.98px) {
+  .nav-link { border-radius: 8px; margin: 4px 0; }
+  .nav-link-underline::after { left: 10px; right: 10px; bottom: 6px; }
 }
 
 /* --- Hero --- */
@@ -249,6 +306,26 @@
   font-size: 0.9rem;
 }
 
+/* --- Dashboard --- */
+.menu li {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+  transition: all 0.2s ease;
+}
+
+.menu li:hover {
+  background-color: #1f2a48;
+  border: 1px solid #2d3c68;
+  color: #ffffff;
+}
+
+.menu li.active {
+  background-color: #1b2440; 
+  border: 1px solid #394c83; 
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #4f46e5; 
+}
 
 /* --- Ingesta de datos --- */
 .ingesta-container {
@@ -290,3 +367,164 @@
   border-color: #1e3799 ;
   color: white;
 }
+
+/* Dropzone */
+.dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 24px;
+  background: #f8fafc;
+  transition: border-color .2s, background .2s;
+}
+.dropzone.dragover {
+  background: #eef2ff;
+  border-color: #6366f1;
+}
+
+/* Sidebar archivos: estado activo claro y elegante */
+.sidebar-file {
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+.sidebar-file.active {
+  background: #1f2a48;           /* acorde a tu sidebar */
+  color: #fff;
+  box-shadow: inset 3px 0 0 #4f46e5;
+}
+.sidebar-file.active .btn-light {
+  color: #1f2a48;
+}
+
+/* Tabla CSV */
+.table-scroll {
+  max-height: 540px;
+  overflow: auto;
+}
+.sticky-head th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bs-body-bg);
+  box-shadow: 0 1px 0 rgba(0,0,0,.06);
+}
+
+/* Login Page */
+/* --- Fondo global --- */
+.login-page {
+  height: 100vh;
+  width: 100%;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+  color: #e2e8f0;
+}
+
+/* --- Tarjeta principal --- */
+.login-card {
+  background: #ffffff;
+  color: #0f172a;
+  width: 380px;
+  padding: 2.5rem 2rem;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  text-align: center;
+  animation: fadeIn 0.6s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Encabezado --- */
+.login-header {
+  margin-bottom: 1.8rem;
+}
+.login-logo {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  margin-bottom: 0.5rem;
+}
+.login-header h2 {
+  font-weight: 700;
+  color: #1e293b;
+}
+.login-header .subtitle {
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+/* --- Formulario --- */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.form-group input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  color: #0f172a;
+  background-color: #f8fafc;
+  transition: all 0.2s ease;
+}
+.form-group input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* --- Botón --- */
+.btn-login {
+  background: #2563eb;
+  border: none;
+  color: white;
+  padding: 12px;
+  font-size: 1rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+.btn-login:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+.btn-login:active {
+  transform: scale(0.98);
+}
+
+/* --- Mensaje --- */
+.login-message {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+/* --- Footer --- */
+.login-footer {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+.login-footer small {
+  display: block;
+  line-height: 1.4;
+}
+
+/* --- Responsive --- */
+@media (max-width: 480px) {
+  .login-card {
+    width: 90%;
+    padding: 2rem 1.5rem;
+  }
+}
+
