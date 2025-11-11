@@ -528,3 +528,111 @@
   }
 }
 
+/* --- Componente Admin --- */
+
+.admin_componente_container {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  padding: 30px 20px;
+  font-family: "Segoe UI", Roboto, sans-serif;
+}
+
+/* Tarjetas de métricas */
+.admin_componente_card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 10px;
+}
+
+.admin_componente_card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+/* Tabla */
+.table th {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.table tbody tr:hover {
+  background-color: #eef2f6;
+}
+
+/* Badge */
+.badge {
+  font-size: 0.8rem;
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin_componente_card {
+    margin-bottom: 15px;
+  }
+
+  .admin_componente_container {
+    padding: 15px;
+  }
+}
+
+/* --- Componente Usuarios --- */
+.adminUs_componente_container {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  padding: 25px;
+  font-family: "Segoe UI", Roboto, sans-serif;
+}
+
+.adminUs_componente_header h2 {
+  color: #2c3e50;
+}
+
+.adminUs_componente_table th {
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+}
+
+.adminUs_componente_table tbody tr:hover {
+  background-color: #eef2f6;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* Botones */
+.adminUs_componente_btn_delete {
+  background-color: #dc3545;
+  color: #fff;
+  border: none;
+  transition: all 0.2s ease;
+}
+.adminUs_componente_btn_delete:hover {
+  background-color: #b02a37;
+  transform: scale(1.05);
+}
+
+.adminUs_componente_btn_add {
+  background-color: #198754;
+  color: white;
+  border: none;
+  font-size: 1.2rem;
+  transition: all 0.2s ease;
+}
+.adminUs_componente_btn_add:hover {
+  background-color: #157347;
+  transform: scale(1.1);
+}
+
+/* Inputs y selects */
+.adminUs_componente_input,
+.adminUs_componente_select {
+  border-radius: 6px;
+  border: 1px solid #ced4da;
+  transition: border-color 0.2s ease;
+}
+.adminUs_componente_input:focus,
+.adminUs_componente_select:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}

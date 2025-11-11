@@ -6,15 +6,12 @@ import Inicio from "./components/Main";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
 import Pacientes from "./components/Pacientes";
-import Prediccion from "./components/Sections/Prediccion";
-import Clustering from "./components/Sections/Clustering";
 import Reportes from "./components/Reportes";
-import Admin from "./components/Admin";
+import Admin from "./components/Admin-dashboard";
 
 function App() {
   return (
     <Router>
-      {/* Navbar global */}
       <Navbar />
 
       {/* Contenido dinámico */}
@@ -23,8 +20,6 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/pacientes" element={<Pacientes />} />
-        <Route path="/prediccion" element={<Prediccion />} />
-        <Route path="/clustering" element={<Clustering />} />
         <Route path="/reportes" element={<Reportes />} />
         <Route path="/admin" element={<Admin />} />
       </Routes>
