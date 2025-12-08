@@ -1,3 +1,11 @@
+/**
+ * @file Dashboard.jsx
+ * @brief Contenedor principal del panel de control privado.
+ * @description Este componente actúa como el "Layout" principal para usuarios autenticados.
+ * Implementa un patrón de navegación por pestañas (SideBar) que renderiza dinámicamente
+ * los módulos funcionales (Ingesta, Modelos, Gráficos) sin recargar la página.
+ */
+
 // src/components/Dashboard.jsx
 import { useNavigate } from "react-router-dom";
 import "./Style.css";
@@ -13,20 +21,48 @@ import Messages from "./Sections/Messages";
 import Notifications from "./Sections/Notifications";
 import Graph from "./Sections/Graph";
 
+/**
+ * @function Dashboard
+ * @brief Componente padre del sistema tras el login.
+ * @details
+ * - Carga la información del usuario persistida en LocalStorage.
+ * - Gestiona el estado 'selectedMenu' para alternar la vista principal.
+ * - Provee la barra lateral de navegación y el área de contenido principal.
+ * @returns {JSX.Element} Estructura completa del Dashboard (Sidebar + Main).
+ */
 
 function Dashboard() {
     const navigate = useNavigate(); // hook para navegar
+    
+    /** * @state user 
+     * @brief Almacena el objeto de usuario recuperado del almacenamiento local.
+     */
     const [user, setUser] = useState(null);
 
-    const handleLogout = () => {
-        
-        console.log("Sesión cerrada");
-        navigate("/"); // redirige al login
-    };
-    
-
+    /** * @state selectedMenu 
+     * @brief Controla qué componente se renderiza en el área principal.
+     * @default "home"
+     */
     const [selectedMenu, setSelectedMenu] = useState("home");
 
+    /**
+     * @function handleLogout
+     * @brief Cierra la sesión del usuario.
+     * @description (Nota: Aquí podrías agregar la limpieza del localStorage en el futuro).
+     * Redirige al usuario a la página de inicio/login.
+     */
+    const handleLogout = () => {
+        console.log("Sesión cerrada");
+        // localStorage.removeItem("user"); // Recomendación: Descomentar esto para limpiar sesión real
+        navigate("/"); 
+    };
+
+    /**
+     * @function renderContent
+     * @brief Renderizador condicional de secciones.
+     * @description Evalúa el estado 'selectedMenu' y devuelve el componente correspondiente.
+     * @returns {JSX.Element} El componente de la sección seleccionada (Ej: <Ingesta />, <Prediction />).
+     */
     const renderContent = () => {
         switch (selectedMenu) {
         case "home":
@@ -53,6 +89,12 @@ function Dashboard() {
             return <Home />;
         }
     };
+
+    /**
+     * @effect CargarUsuario
+     * @brief Recupera la sesión al montar el componente.
+     * Evita que el usuario pierda sus datos al refrescar la página (siempre que estén en localStorage).
+     */
 
     useEffect(() => {
         const storedUser = localStorage.getItem("user");

@@ -1,0 +1,32 @@
+\doxysection{back/src/routes/auth.js File Reference}
+\hypertarget{auth_8js}{}\label{auth_8js}\index{back/src/routes/auth.js@{back/src/routes/auth.js}}
+{\ttfamily import express;}\newline
+{\ttfamily import "{}../db/postgres.\+js"{};}\newline
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{auth_8js_a7bbfe1897502102516c77cee6f1e05c4}{router}} \mbox{\hyperlink{auth_8js_aa13ec806b60e7494bebfd1951092117c}{post}} ("{}/login"{}, async(req, res)=$>$ \{ \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \{ email, password \}=req.\+body;try \{ \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} result=await pool.\+query("{}SELECT \texorpdfstring{$\ast$}{*} FROM usuario WHERE email = \$1"{}, \mbox{[}email\mbox{]});if(result.\+rows.\+length===0) \{ \mbox{\hyperlink{Usuarios_8jsx_a5afa786825c7aa2eee81e7da7f96a982}{return}} res.\+status(404).json(\{ ok\+:false, msg\+:"{}\+Usuario no encontrado"{} \});\} \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} user=result.\+rows\mbox{[}0\mbox{]};if(user.\+password !==password) \{ \mbox{\hyperlink{Usuarios_8jsx_a5afa786825c7aa2eee81e7da7f96a982}{return}} res.\+status(401).json(\{ ok\+:false, msg\+:"{}\+Contraseña incorrecta"{} \});\} res.\+json(\{ ok\+:true, msg\+:"{}\+Login exitoso"{}, user\+:\{ id\+:user.\+id, nombre\+:user.\+nombre, email\+:user.\+email, rol\+\_\+id\+:user.\+rol\+\_\+id, \}, \});\} catch(err) \{ console.\+error("{}Error en login\+:"{}, err);res.\+status(500).json(\{ ok\+:false, msg\+:"{}\+Error interno del servidor"{} \});\} \})
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \mbox{\hyperlink{auth_8js_a7bbfe1897502102516c77cee6f1e05c4}{router}} = express.\+Router()
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Function Documentation}
+\Hypertarget{auth_8js_aa13ec806b60e7494bebfd1951092117c}\label{auth_8js_aa13ec806b60e7494bebfd1951092117c} 
+\index{auth.js@{auth.js}!post@{post}}
+\index{post@{post}!auth.js@{auth.js}}
+\doxysubsubsection{\texorpdfstring{post()}{post()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{auth_8js_a7bbfe1897502102516c77cee6f1e05c4}{router}} post (\begin{DoxyParamCaption}\item[{"{}/login"{}}]{,  }\item[{async(req, res)}]{,  }\item[{\{ \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \{ email, password \}=req.\+body;try \{ \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} result=await pool.\+query("{}SELECT \texorpdfstring{$\ast$}{*} FROM usuario WHERE email = \$1"{}, \mbox{[}email\mbox{]});if(result.\+rows.\+length===0) \{ \mbox{\hyperlink{Usuarios_8jsx_a5afa786825c7aa2eee81e7da7f96a982}{return}} res.\+status(404).json(\{ ok\+:false, msg\+:"{}\+Usuario no encontrado"{} \});\} \mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} user=result.\+rows\mbox{[}0\mbox{]};if(user.\+password !==password) \{ \mbox{\hyperlink{Usuarios_8jsx_a5afa786825c7aa2eee81e7da7f96a982}{return}} res.\+status(401).json(\{ ok\+:false, msg\+:"{}\+Contraseña incorrecta"{} \});\} res.\+json(\{ ok\+:true, msg\+:"{}\+Login exitoso"{}, user\+:\{ id\+:user.\+id, nombre\+:user.\+nombre, email\+:user.\+email, rol\+\_\+id\+:user.\+rol\+\_\+id, \}, \});\} catch(err) \{ console.\+error("{}Error en login\+:"{}, err);res.\+status(500).json(\{ ok\+:false, msg\+:"{}\+Error interno del servidor"{} \});\} \}}]{ }\end{DoxyParamCaption})}
+
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{auth_8js_a7bbfe1897502102516c77cee6f1e05c4}\label{auth_8js_a7bbfe1897502102516c77cee6f1e05c4} 
+\index{auth.js@{auth.js}!router@{router}}
+\index{router@{router}!auth.js@{auth.js}}
+\doxysubsubsection{\texorpdfstring{router}{router}}
+{\footnotesize\ttfamily default router = express.\+Router()}
+

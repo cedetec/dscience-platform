@@ -1,0 +1,9 @@
+<map id="front/src/components/Footer.jsx" name="front/src/components/Footer.jsx">
+<area shape="rect" id="Node000001" title="Pie de página global de la aplicación. @description Muestra la información institucional,..." alt="" coords="51,5,211,45"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,93,57,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="109,48,59,87,56,82,105,43"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="82,93,181,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="134,46,134,79,129,79,129,46"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="205,93,293,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="161,43,222,84,219,88,158,48"/>
+</map>

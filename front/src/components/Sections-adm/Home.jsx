@@ -62,9 +62,15 @@ function Admin() {
       <div className="row mb-4">
         <div className="col-12">
           <h2 className="fw-bold text-dark mb-3">Panel de Administración</h2>
-          <p className="text-muted">
-            Supervisión general del sistema y métricas de actividad.
-          </p>
+          <div 
+                className="p-5 mb-5 rounded-3 shadow-sm text-white" 
+                style={{ backgroundColor: '#112240' }}
+                >
+                <h1 className="fw-bold mb-3">Bienvenido al Laboratorio Virtual</h1>
+                <p className="mb-0 text-light opacity-75" style={{ maxWidth: '700px' }}>
+                    Seleccione un microservicio para comenzar su investigación.
+                </p>
+            </div>
         </div>
       </div>
 

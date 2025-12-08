@@ -1,0 +1,31 @@
+\doxysection{front/src/report\+Web\+Vitals.js File Reference}
+\hypertarget{reportWebVitals_8js}{}\label{reportWebVitals_8js}\index{front/src/reportWebVitals.js@{front/src/reportWebVitals.js}}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \mbox{\hyperlink{reportWebVitals_8js_af2ab7475d36ab3a92fb07330cf74a7d3}{report\+Web\+Vitals}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{reportWebVitals_8js_af2ab7475d36ab3a92fb07330cf74a7d3}\label{reportWebVitals_8js_af2ab7475d36ab3a92fb07330cf74a7d3} 
+\index{reportWebVitals.js@{reportWebVitals.js}!reportWebVitals@{reportWebVitals}}
+\index{reportWebVitals@{reportWebVitals}!reportWebVitals.js@{reportWebVitals.js}}
+\doxysubsubsection{\texorpdfstring{reportWebVitals}{reportWebVitals}}
+{\footnotesize\ttfamily default report\+Web\+Vitals}
+
+{\bfseries Initial value\+:}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{=\ onPerfEntry\ =>\ \{}
+\DoxyCodeLine{\ \ \textcolor{keywordflow}{if}\ (onPerfEntry\ \&\&\ onPerfEntry\ instanceof\ Function)\ \{}
+\DoxyCodeLine{\ \ \ \ \textcolor{keyword}{import}(\textcolor{stringliteral}{'web-\/vitals'}).then((\{\ getCLS,\ getFID,\ getFCP,\ getLCP,\ getTTFB\ \})\ =>\ \{}
+\DoxyCodeLine{\ \ \ \ \ \ getCLS(onPerfEntry);}
+\DoxyCodeLine{\ \ \ \ \ \ getFID(onPerfEntry);}
+\DoxyCodeLine{\ \ \ \ \ \ getFCP(onPerfEntry);}
+\DoxyCodeLine{\ \ \ \ \ \ getLCP(onPerfEntry);}
+\DoxyCodeLine{\ \ \ \ \ \ getTTFB(onPerfEntry);}
+\DoxyCodeLine{\ \ \ \ \});}
+\DoxyCodeLine{\ \ \}}
+\DoxyCodeLine{\}}
+
+\end{DoxyCode}

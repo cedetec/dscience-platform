@@ -1,6 +1,19 @@
+/**
+ * @file Login.jsx
+ * @brief Pantalla de autenticación de usuarios.
+ * @description Permite a los usuarios ingresar sus credenciales para acceder al sistema.
+ * Gestiona la comunicación con la API de autenticación y el almacenamiento del token/usuario en local storage.
+ */
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Style.css"; 
+
+/**
+ * @function Login
+ * @brief Componente de formulario de inicio de sesión.
+ * @returns {JSX.Element} Renderiza el formulario de login con validación y manejo de errores.
+ */
 
 function Login() {
   const [usuario, setUsuario] = useState("");
@@ -8,6 +21,14 @@ function Login() {
   const [mensaje, setMensaje] = useState("");
   const navigate = useNavigate();
 
+  /**
+   * @function handleSubmit
+   * @brief Procesa el envío del formulario.
+   * @description Envía una petición POST a /api/auth/login. Si es exitosa, guarda el usuario
+   * en localStorage y redirige al Dashboard.
+   * @param {Event} e - Evento del formulario.
+   */
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {

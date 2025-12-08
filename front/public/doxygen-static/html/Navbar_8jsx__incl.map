@@ -1,0 +1,11 @@
+<map id="front/src/components/Navbar.jsx" name="front/src/components/Navbar.jsx">
+<area shape="rect" id="Node000001" title="Barra de navegación principal del sistema D&#45;Science." alt="" coords="149,5,309,45"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,93,80,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,48,84,90,82,85,184,43"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="104,93,237,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,47,190,84,186,80,213,44"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="262,93,317,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="246,44,274,81,270,84,242,47"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="341,93,429,119"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="268,43,351,85,349,89,266,48"/>
+</map>

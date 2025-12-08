@@ -1,0 +1,50 @@
+\doxysection{front/src/components/\+Login.jsx File Reference}
+\hypertarget{Login_8jsx}{}\label{Login_8jsx}\index{front/src/components/Login.jsx@{front/src/components/Login.jsx}}
+
+
+Pantalla de autenticación de usuarios. @description Permite a los usuarios ingresar sus credenciales para acceder al sistema. Gestiona la comunicación con la API de autenticación y el almacenamiento del token/usuario en local storage.  
+
+
+{\ttfamily import use\+State;}\newline
+{\ttfamily import "{}react"{};}\newline
+{\ttfamily import "{}react-\/router-\/dom"{};}\newline
+{\ttfamily import "{}./\+Style.\+css"{};}\newline
+Include dependency graph for Login.\+jsx\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{Login_8jsx__incl}
+\end{center}
+\end{figure}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+default \mbox{\hyperlink{Login_8jsx_aa82d6ae1046b4ae39bc73a1da97c987f}{Login}} ()
+\begin{DoxyCompactList}\small\item\em Componente de formulario de inicio de sesión. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Pantalla de autenticación de usuarios. @description Permite a los usuarios ingresar sus credenciales para acceder al sistema. Gestiona la comunicación con la API de autenticación y el almacenamiento del token/usuario en local storage. 
+
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{Login_8jsx_aa82d6ae1046b4ae39bc73a1da97c987f}\label{Login_8jsx_aa82d6ae1046b4ae39bc73a1da97c987f} 
+\index{Login.jsx@{Login.jsx}!Login@{Login}}
+\index{Login@{Login}!Login.jsx@{Login.jsx}}
+\doxysubsubsection{\texorpdfstring{Login}{Login}}
+{\footnotesize\ttfamily function Login (\begin{DoxyParamCaption}{ }\end{DoxyParamCaption})}
+
+
+
+Componente de formulario de inicio de sesión. 
+
+@function Login \begin{DoxyReturn}{Returns}
+\{JSX.\+Element\} Renderiza el formulario de login con validación y manejo de errores. 
+\end{DoxyReturn}
+@function handle\+Submit Procesa el envío del formulario. @description Envía una petición POST a /api/auth/login. Si es exitosa, guarda el usuario en local\+Storage y redirige al Dashboard. 
+\begin{DoxyParams}{Parameters}
+{\em \{\+Event\}} & e -\/ Evento del formulario.\\
+\hline
+\end{DoxyParams}

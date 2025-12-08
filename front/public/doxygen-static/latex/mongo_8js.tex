@@ -1,0 +1,29 @@
+\doxysection{back/src/db/mongo.js File Reference}
+\hypertarget{mongo_8js}{}\label{mongo_8js}\index{back/src/db/mongo.js@{back/src/db/mongo.js}}
+{\ttfamily import mongoose;}\newline
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \mbox{\hyperlink{mongo_8js_a147b4ed325f34055f975553b21a7dc28}{connect\+Mongo}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{mongo_8js_a147b4ed325f34055f975553b21a7dc28}\label{mongo_8js_a147b4ed325f34055f975553b21a7dc28} 
+\index{mongo.js@{mongo.js}!connectMongo@{connectMongo}}
+\index{connectMongo@{connectMongo}!mongo.js@{mongo.js}}
+\doxysubsubsection{\texorpdfstring{connectMongo}{connectMongo}}
+{\footnotesize\ttfamily default connect\+Mongo}
+
+{\bfseries Initial value\+:}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{=\ async\ ()\ =>\ \{}
+\DoxyCodeLine{\ \ \textcolor{keywordflow}{try}\ \{}
+\DoxyCodeLine{\ \ \ \ await\ mongoose.connect(process.env.MONGO\_URI);}
+\DoxyCodeLine{\ \ \ \ console.log(\textcolor{stringliteral}{"{}✅\ MongoDB\ conectado"{}});}
+\DoxyCodeLine{\ \ \}\ \textcolor{keywordflow}{catch}\ (error)\ \{}
+\DoxyCodeLine{\ \ \ \ console.error(\textcolor{stringliteral}{"{}❌\ Error\ al\ conectar\ MongoDB:"{}},\ error);}
+\DoxyCodeLine{\ \ \}}
+\DoxyCodeLine{\}}
+
+\end{DoxyCode}

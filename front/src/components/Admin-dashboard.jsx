@@ -1,4 +1,11 @@
-// src/components/Adm_dashboard.jsx
+/**
+ * @file Adm_dashboard.jsx
+ * @brief Panel de administración del sistema D-Science.
+ * @description Vista exclusiva para usuarios con rol de administrador.
+ * Permite la gestión CRUD de usuarios, supervisión de modelos de IA,
+ * gestión de archivos del sistema y visualización de reportes globales.
+ */
+
 import { useNavigate } from "react-router-dom";
 import "./Style.css";
 import { useState, useEffect } from "react";
@@ -8,19 +15,41 @@ import Modelos from "./Sections-adm/Modelos";
 import Archivos from "./Sections-adm/Archivos";
 import Reportes from "./Sections-adm/Reportes";
 
+/**
+ * @function Adm_dashboard
+ * @brief Contenedor principal para la interfaz de administración.
+ * @details Implementa un menú lateral específico para tareas de mantenimiento y gestión.
+ * - **Usuarios:** Alta y baja de cuentas.
+ * - **Modelos:** Entrenamiento y monitoreo de algoritmos.
+ * - **Archivos:** Gestión del Data Lake o almacenamiento.
+ * @returns {JSX.Element} Renderiza el layout del dashboard administrativo.
+ */
 function Adm_dashboard() {
     const navigate = useNavigate();
+    
+    /** @brief Estado para almacenar datos del administrador logueado. */
     const [user, setUser] = useState(null);
 
+    /**
+     * @function handleLogout
+     * @brief Cierra la sesión del administrador.
+     * @description Redirige al inicio de la aplicación pública.
+     */
     const handleLogout = () => {
-        
         console.log("Sesión cerrada");
         navigate("/");
     };
     
-
+    /** * @brief Estado que controla el módulo administrativo visible. 
+     * @default "home"
+     */
     const [selectedMenu, setSelectedMenu] = useState("home");
 
+    /**
+     * @function renderContent
+     * @brief Switch para renderizar los componentes de administración.
+     * @returns {JSX.Element} El componente de la sección administrativa seleccionada.
+     */
     const renderContent = () => {
         switch (selectedMenu) {
         case "home":
@@ -38,6 +67,10 @@ function Adm_dashboard() {
         }
     };
 
+    /**
+     * @effect CargarAdmin
+     * @brief Verifica y carga la sesión del administrador desde LocalStorage.
+     */
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
         if (storedUser) {

@@ -1,0 +1,35 @@
+\doxysection{back/src/db/postgres.js File Reference}
+\hypertarget{postgres_8js}{}\label{postgres_8js}\index{back/src/db/postgres.js@{back/src/db/postgres.js}}
+{\ttfamily import pkg;}\newline
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \{ Pool \} = pkg
+\item 
+\mbox{\hyperlink{postgres_8js_a92b303b76a3f942ea819498907d5e83c}{const}} \mbox{\hyperlink{postgres_8js_ab17dc81184148856e672178a28ffb5fc}{pool}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{postgres_8js_a92b303b76a3f942ea819498907d5e83c}\label{postgres_8js_a92b303b76a3f942ea819498907d5e83c} 
+\index{postgres.js@{postgres.js}!const@{const}}
+\index{const@{const}!postgres.js@{postgres.js}}
+\doxysubsubsection{\texorpdfstring{const}{const}}
+{\footnotesize\ttfamily const \{ Pool \} = pkg}
+
+\Hypertarget{postgres_8js_ab17dc81184148856e672178a28ffb5fc}\label{postgres_8js_ab17dc81184148856e672178a28ffb5fc} 
+\index{postgres.js@{postgres.js}!pool@{pool}}
+\index{pool@{pool}!postgres.js@{postgres.js}}
+\doxysubsubsection{\texorpdfstring{pool}{pool}}
+{\footnotesize\ttfamily default pool}
+
+{\bfseries Initial value\+:}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{=\ \textcolor{keyword}{new}\ Pool(\{}
+\DoxyCodeLine{\ \ host:\ process.env.POSTGRES\_HOST,}
+\DoxyCodeLine{\ \ user:\ process.env.POSTGRES\_USER,}
+\DoxyCodeLine{\ \ password:\ process.env.POSTGRES\_PASSWORD,}
+\DoxyCodeLine{\ \ database:\ process.env.POSTGRES\_DB,}
+\DoxyCodeLine{\})}
+
+\end{DoxyCode}

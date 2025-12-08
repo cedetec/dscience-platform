@@ -8,6 +8,7 @@ import Dashboard from "./components/Dashboard";
 import Pacientes from "./components/Pacientes";
 import Reportes from "./components/Reportes";
 import Admin from "./components/Admin-dashboard";
+import Docs from "./components/Docs";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
         <Route path="/pacientes" element={<Pacientes />} />
         <Route path="/reportes" element={<Reportes />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/docs" element={<Docs />} />
       </Routes>
     </Router>
   );
