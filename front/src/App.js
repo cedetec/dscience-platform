@@ -5,10 +5,10 @@ import Navbar from "./components/Navbar";
 import Inicio from "./components/Main";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
-import Pacientes from "./components/Pacientes";
-import Reportes from "./components/Reportes";
 import Admin from "./components/Admin-dashboard";
 import Docs from "./components/Docs";
+import ProtectedRoute from "./components/ProtectedRoute";
+import NoAutorizado from "./components/NoAutorizado";
 
 function App() {
   return (
@@ -19,11 +19,12 @@ function App() {
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/pacientes" element={<Pacientes />} />
-        <Route path="/reportes" element={<Reportes />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute> } />
+        <Route path="/admin" element={<ProtectedRoute> <Admin /> </ProtectedRoute>} />
         <Route path="/docs" element={<Docs />} />
+
+        <Route path="/no-autorizado" element={<NoAutorizado/>}/>
+        <Route path="*" element={<h1>Ruta no encontrada</h1>}/>
       </Routes>
     </Router>
   );

@@ -12,14 +12,11 @@ import "./Style.css";
 import { useState, useEffect } from "react";
 import Home from "./Sections/Home";
 import YourWork from "./Sections/YourWork";
-import Ingesta from "./Sections/Ingesta";
+
 import Optimzation from "./Sections/Optimizacion";
 import Prediction from "./Sections/Prediccion";
 import Clustering from "./Sections/Clustering";
 import Clasication from "./Sections/Clasificacion";
-import Messages from "./Sections/Messages";
-import Notifications from "./Sections/Notifications";
-import Graph from "./Sections/Graph";
 
 /**
  * @function Dashboard
@@ -33,7 +30,7 @@ import Graph from "./Sections/Graph";
 
 function Dashboard() {
     const navigate = useNavigate(); // hook para navegar
-    
+
     /** * @state user 
      * @brief Almacena el objeto de usuario recuperado del almacenamiento local.
      */
@@ -69,8 +66,6 @@ function Dashboard() {
             return <Home />;
         case "work":
             return <YourWork />;
-        case "ingesta":
-            return <Ingesta />;
         case "optimization":
             return <Optimzation />;
         case "prediction":
@@ -79,12 +74,6 @@ function Dashboard() {
             return <Clustering />;
         case "clasification":
             return <Clasication />;
-        case "messages":
-            return <Messages />;
-        case "notifications":
-            return <Notifications />;
-        case "graph":
-            return <Graph />;
         default:
             return <Home />;
         }
@@ -115,14 +104,10 @@ function Dashboard() {
             <ul className="menu">
                 <li onClick={() => setSelectedMenu("home")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "home" ? "active" : ""}`}>🏠 Home</li>
                 <li onClick={() => setSelectedMenu("work")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "work" ? "active" : ""}`}>💼 Tu trabajo</li>
-                <li onClick={() => setSelectedMenu("ingesta")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "ingesta" ? "active" : ""}`}>📥 Ingresar Doc.</li>
                 <li onClick={() => setSelectedMenu("optimization")} className={`cursor-pointer hover:text-blue-300" ${selectedMenu === "optimization" ? "active" : ""}`}>⚙️ Optimización</li>
                 <li onClick={() => setSelectedMenu("prediction")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "prediction" ? "active" : ""}`}>🔮 Predicción</li>
                 <li onClick={() => setSelectedMenu("clustering")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "clustering" ? "active" : ""}`}>🧩 Clustering</li>
                 <li onClick={() => setSelectedMenu("clasification")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "clasification" ? "active" : ""}`}>🏷️ Clasificación</li>
-                <li onClick={() => setSelectedMenu("messages")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "messages" ? "active" : ""}`}>💬 Messages</li>
-                <li onClick={() => setSelectedMenu("notifications")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "notifications" ? "active" : ""}`}>🔔 Notifications</li>
-                <li onClick={() => setSelectedMenu("graph")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "graph" ? "active" : ""}`}>📊 Graph</li>
                 <li onClick={handleLogout} style={{ cursor: "pointer", color: "red" }}>
                     🚪 Cerrar sesión
                 </li>

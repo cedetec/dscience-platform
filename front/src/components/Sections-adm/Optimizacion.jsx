@@ -1,0 +1,449 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Play, 
+  Save, 
+  Upload, 
+  Settings, 
+  Activity, 
+  Database, 
+  TrendingUp, // Icono para mejora/optimización
+  CheckCircle,
+  Zap, // Icono principal para Optimización
+  RefreshCw,
+  FileText,
+  LayoutGrid, // Icono para recursos/camas
+  Sliders // Icono para variables/restricciones
+} from 'lucide-react';
+import { 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  Legend
+} from 'recharts';
+
+// --- Componentes UI Reutilizables ---
+
+const Card = ({ children, className = "" }) => (
+  <div className={`card border-0 shadow-sm ${className}`}>
+    <div className="card-body">
+      {children}
+    </div>
+  </div>
+);
+
+const Badge = ({ children, type = "secondary" }) => {
+  const bgClass = {
+    secondary: "bg-secondary",
+    success: "bg-success",
+    primary: "bg-primary",
+    warning: "bg-warning text-dark",
+    slate: "bg-slate text-white" // Custom badge gris
+  };
+  return (
+    <span className={`badge ${bgClass[type]} rounded-pill`} style={type === 'slate' ? { backgroundColor: '#475569' } : {}}>
+      {children}
+    </span>
+  );
+};
+
+// --- Datos Simulados para Optimización ---
+
+const AVAILABLE_DATASETS = [
+  { id: 'camas_restricciones', name: 'restricciones_camas_uci.json', rows: 120, size: '0.4 MB', type: 'Constraints' },
+  { id: 'personal_turnos', name: 'disponibilidad_enfermeria.csv', rows: 450, size: '1.2 MB', type: 'Resources' },
+  { id: 'costos_op', name: 'matriz_costos_operativos.csv', rows: 2500, size: '2.1 MB', type: 'Cost Matrix' },
+];
+
+const MODEL_TYPES = [
+  { id: 'simplex', name: 'Programación Lineal (Simplex)', type: 'Exacto' },
+  { id: 'genetic', name: 'Algoritmo Genético', type: 'Heurístico' },
+  { id: 'sim_annealing', name: 'Simulated Annealing', type: 'Metaheurístico' },
+  { id: 'pulp', name: 'PuLP Solver (CBC)', type: 'Open Source' },
+];
+
+export default function App() {
+  // Estado de Configuración
+  const [selectedDataset, setSelectedDataset] = useState(AVAILABLE_DATASETS[0].id);
+  const [modelType, setModelType] = useState('simplex');
+  const [iterations, setIterations] = useState(1000);
+  const [populationSize, setPopulationSize] = useState(50);
+  
+  // Estado de Ejecución
+  const [status, setStatus] = useState('idle'); 
+  const [progress, setProgress] = useState(0);
+  const [optLogs, setOptLogs] = useState([]); // Logs de optimización
+  const [currentStep, setCurrentStep] = useState('');
+  
+  // Estado de Resultados
+  const [finalMetrics, setFinalMetrics] = useState(null);
+  const [comparisonData, setComparisonData] = useState([]);
+
+  // Referencias
+  const progressInterval = useRef(null);
+
+  // Función para simular proceso de Optimización
+  const startOptimization = () => {
+    setStatus('training'); // Reusamos estado training para "running"
+    setProgress(0);
+    setOptLogs([]);
+    setFinalMetrics(null);
+    setComparisonData([]);
+    
+    let currentIter = 0;
+    const totalIter = 50; // Pasos de visualización
+    
+    // Generar datos para gráfico comparativo (Antes vs Después)
+    // Simulamos asignación de camas en diferentes áreas
+    const departments = ['UCI General', 'UCI Cardio', 'UTI', 'Urgencias', 'Sala Común'];
+    const tempComparison = departments.map(dept => {
+        const capacity = Math.floor(Math.random() * 20) + 10;
+        const currentUsage = Math.floor(capacity * (0.5 + Math.random() * 0.6)); // Puede haber sobrecupo
+        // La optimización intenta balancear al 85-90% de capacidad
+        const optimizedUsage = Math.min(capacity, Math.floor(currentUsage * 0.9)); 
+        return {
+            name: dept,
+            Actual: currentUsage,
+            Optimizado: optimizedUsage,
+            Capacidad: capacity
+        };
+    });
+    
+    progressInterval.current = setInterval(() => {
+      currentIter += 1;
+      const progressPercent = (currentIter / totalIter) * 100;
+      
+      // Simular Función Objetivo (Minimizar Costo/Desperdicio)
+      // Empieza alto y baja asintóticamente
+      const objectiveValue = 1500 * Math.exp(-0.15 * currentIter) + 400 + (Math.random() * 10);
+      
+      // Constraints satisfied %
+      const constraints = Math.min(100, 40 + (currentIter * 1.5));
+
+      const newLog = {
+        iter: currentIter,
+        objective: objectiveValue.toFixed(1),
+        constraints: constraints.toFixed(0)
+      };
+
+      setOptLogs(prev => [...prev, newLog]);
+      setProgress(progressPercent);
+
+      if (progressPercent < 20) setCurrentStep('Parseando variables de decisión y restricciones...');
+      else if (progressPercent < 80) setCurrentStep(`Iterando solución (Gen ${currentIter * 10})...`);
+      else setCurrentStep('Verificando factibilidad y exportando solución...');
+
+      if (currentIter >= totalIter) {
+        clearInterval(progressInterval.current);
+        finishOptimization(tempComparison);
+      }
+    }, 150);
+  };
+
+  const finishOptimization = (data) => {
+    setStatus('completed');
+    setCurrentStep('Solución óptima encontrada.');
+    setComparisonData(data);
+    
+    setFinalMetrics({
+      objective: '412.5',
+      improvement: '24.8%',
+      constraints_met: '100%',
+      solve_time: '1.2s'
+    });
+  };
+
+  useEffect(() => {
+    return () => clearInterval(progressInterval.current);
+  }, []);
+
+  return (
+    <div className="bg-light min-vh-100 py-4">
+      <div className="container-fluid" style={{ maxWidth: '1400px' }}>
+        
+        {/* Header Específico para Optimización */}
+        <div className="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 gap-3">
+          <div>
+            <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
+              <Zap className="text-secondary" size={28} style={{ color: '#475569' }} fill="#cbd5e1" />
+              Motor de Optimización (Solver)
+            </h1>
+            <p className="text-muted mt-1 mb-0">Asignación eficiente de recursos hospitalarios sujeto a restricciones operativas.</p>
+          </div>
+          <div className="d-flex gap-2">
+            <button className="btn btn-outline-secondary d-flex align-items-center gap-2 bg-white">
+              <Settings size={16} />
+              <span className="d-none d-sm-inline">Restricciones</span>
+            </button>
+            <button 
+              disabled={status !== 'completed'}
+              className={`btn d-flex align-items-center gap-2 text-white border-0 ${status === 'completed' ? '' : 'disabled'}`}
+              style={{ backgroundColor: status === 'completed' ? '#475569' : '#cbd5e1' }}
+            >
+              <Save size={16} />
+              Aplicar Solución
+            </button>
+          </div>
+        </div>
+
+        <div className="row g-4">
+          
+          {/* COLUMNA IZQUIERDA: CONFIGURACIÓN */}
+          <div className="col-lg-4">
+            <div className="d-flex flex-column gap-4">
+              
+              {/* Dataset/Scenario Selection */}
+              <Card>
+                <div className="d-flex align-items-center gap-2 mb-3">
+                  <Database style={{ color: '#475569' }} size={20} />
+                  <h5 className="mb-0 fw-bold">1. Escenario de Entrada</h5>
+                </div>
+                
+                <div className="mb-3">
+                  <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Archivo de Parámetros</label>
+                  <div className="d-flex flex-column gap-2">
+                    {AVAILABLE_DATASETS.map((ds) => (
+                      <div 
+                        key={ds.id}
+                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
+                          selectedDataset === ds.id 
+                            ? 'bg-secondary bg-opacity-10' 
+                            : 'border-light bg-white'
+                        } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
+                        style={{ 
+                          borderColor: selectedDataset === ds.id ? '#475569' : '#dee2e6',
+                          cursor: status === 'idle' ? 'pointer' : 'default',
+                          backgroundColor: selectedDataset === ds.id ? '#f1f5f9' : '#fff'
+                        }}
+                      >
+                        <div className="d-flex align-items-center gap-3 overflow-hidden">
+                          <LayoutGrid size={18} style={{ color: selectedDataset === ds.id ? '#475569' : '#94a3b8' }} />
+                          <div className="text-truncate">
+                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
+                              {ds.name}
+                            </p>
+                            <small className="text-muted">{ds.rows} vars • {ds.type}</small>
+                          </div>
+                        </div>
+                        {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#475569' }} />}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+
+              {/* Solver Configuration */}
+              <Card>
+                <div className="d-flex align-items-center gap-2 mb-3">
+                  <Sliders style={{ color: '#475569' }} size={20} />
+                  <h5 className="mb-0 fw-bold">2. Configuración del Solver</h5>
+                </div>
+
+                <div className="d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo</label>
+                    <select 
+                      value={modelType}
+                      onChange={(e) => setModelType(e.target.value)}
+                      disabled={status !== 'idle'}
+                      className="form-select"
+                    >
+                      {MODEL_TYPES.map(m => (
+                        <option key={m.id} value={m.id}>{m.name} ({m.type})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="row g-3">
+                    <div className="col-6">
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Iteraciones</label>
+                      <input 
+                        type="number" 
+                        className="form-control"
+                        value={iterations}
+                        onChange={(e) => setIterations(Number(e.target.value))}
+                        disabled={status !== 'idle'}
+                      />
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Población</label>
+                      <input 
+                        type="number" 
+                        className="form-control"
+                        value={populationSize}
+                        onChange={(e) => setPopulationSize(Number(e.target.value))}
+                        disabled={status !== 'idle'}
+                      />
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={startOptimization}
+                    disabled={status === 'training'}
+                    className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0`}
+                    style={{ 
+                      backgroundColor: status === 'training' ? '#cbd5e1' : '#475569',
+                      cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    {status === 'training' ? (
+                      <>
+                        <RefreshCw className="spin-animation" size={20} /> Optimizando...
+                      </>
+                    ) : (
+                      <>
+                        <Play size={20} /> Ejecutar Solver
+                      </>
+                    )}
+                  </button>
+                </div>
+              </Card>
+            </div>
+          </div>
+
+          {/* COLUMNA DERECHA: VISUALIZACIÓN */}
+          <div className="col-lg-8">
+            <div className="d-flex flex-column gap-4">
+            
+              {/* Status & Progress (Con Objective Curve) */}
+              <Card className="position-relative overflow-hidden">
+                 {status === 'training' && (
+                    <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#475569' }}></div>
+                 )}
+                 
+                 <div className="d-flex justify-content-between align-items-start mb-4">
+                   <div>
+                     <h4 className="fw-bold mb-1">Convergencia de Función Objetivo</h4>
+                     <p className="text-muted small d-flex align-items-center gap-2 mb-0">
+                       {status === 'idle' && <><Badge type="secondary">Inactivo</Badge> Defina función de costo e inicie.</>}
+                       {status === 'training' && <><Badge type="slate">Calculando</Badge> {currentStep}</>}
+                       {status === 'completed' && <><Badge type="success">Óptimo</Badge> Mínimo global (o local) alcanzado.</>}
+                     </p>
+                   </div>
+                   <div className="text-end">
+                      <div className="h2 fw-light font-monospace mb-0" style={{ color: '#475569' }}>
+                        {optLogs.length > 0 ? optLogs[optLogs.length - 1].objective : '0.0'}
+                      </div>
+                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Costo Total (Minimizar)</div>
+                   </div>
+                 </div>
+
+                 {/* Chart Area - Objective Value Curve */}
+                 <div className="bg-light rounded border p-2 position-relative" style={{ height: '250px' }}>
+                   {optLogs.length === 0 ? (
+                     <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
+                       <TrendingUp size={48} className="mb-2 opacity-50" />
+                       <p className="fw-medium mb-0">Ejecute el solver para ver la reducción de costos</p>
+                     </div>
+                   ) : (
+                     <ResponsiveContainer width="100%" height="100%">
+                       <AreaChart data={optLogs}>
+                         <defs>
+                           <linearGradient id="colorObj" x1="0" y1="0" x2="0" y2="1">
+                             <stop offset="5%" stopColor="#64748b" stopOpacity={0.1}/>
+                             <stop offset="95%" stopColor="#64748b" stopOpacity={0}/>
+                           </linearGradient>
+                         </defs>
+                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dee2e6" />
+                         <XAxis dataKey="iter" hide />
+                         <YAxis domain={['auto', 'auto']} hide />
+                         <Tooltip 
+                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                            labelStyle={{ color: '#6c757d' }}
+                         />
+                         <Area 
+                            type="monotone" 
+                            dataKey="objective" 
+                            name="Costo Función"
+                            stroke="#475569" 
+                            strokeWidth={2}
+                            fillOpacity={1} 
+                            fill="url(#colorObj)" 
+                            isAnimationActive={false}
+                          />
+                       </AreaChart>
+                     </ResponsiveContainer>
+                   )}
+                 </div>
+              </Card>
+
+              {/* Results Section */}
+              {status === 'completed' && finalMetrics && (
+                <div className="row g-4">
+                  
+                  {/* Metrics Card */}
+                  <div className="col-md-4">
+                    <Card className="h-100">
+                      <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
+                        <CheckCircle size={18} className="text-success" />
+                        KPIs de Solución
+                      </h5>
+                      <div className="d-flex flex-column gap-3">
+                         <div className="p-3 bg-light rounded border border-start border-4 border-success">
+                            <div className="h2 fw-bold text-dark mb-0">{finalMetrics.improvement}</div>
+                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Eficiencia Ganada</div>
+                         </div>
+                         
+                         <div className="p-3 bg-light rounded border">
+                            <div className="h4 fw-bold text-dark mb-0">{finalMetrics.constraints_met}</div>
+                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Restricciones Cumplidas</div>
+                         </div>
+
+                         <div className="p-3 bg-light rounded border">
+                            <div className="h4 fw-bold text-dark mb-0">{finalMetrics.solve_time}</div>
+                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Tiempo de Cómputo</div>
+                         </div>
+                      </div>
+                    </Card>
+                  </div>
+
+                  {/* Comparative Chart (Before vs After) */}
+                  <div className="col-md-8">
+                    <Card className="h-100">
+                       <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
+                        <LayoutGrid size={18} className="text-secondary" />
+                        Distribución de Camas (Actual vs Optimizada)
+                      </h5>
+                      <div style={{ height: '300px', width: '100%' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={comparisonData}
+                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12}} />
+                            <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12}} />
+                            <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
+                            <Legend wrapperStyle={{ fontSize: '12px' }} />
+                            <Bar dataKey="Actual" fill="#cbd5e1" radius={[4, 4, 0, 0]} name="Asignación Actual" />
+                            <Bar dataKey="Optimizado" fill="#475569" radius={[4, 4, 0, 0]} name="Propuesta Óptima" />
+                            {/* Línea de capacidad podría ir aquí si Recharts soportara multi-tipo fácil en BarChart simple, pero las barras funcionan bien */}
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <p className="text-center text-muted small mt-2 mb-0">La propuesta busca equilibrar la carga sin exceder capacidades críticas.</p>
+                    </Card>
+                  </div>
+
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      <style>{`
+        .spin-animation { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .bg-slate { background-color: #475569 !important; }
+      `}</style>
+    </div>
+  );
+}
