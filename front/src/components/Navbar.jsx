@@ -38,8 +38,6 @@ function Navbar() {
   // Enlaces Internos (Dashboard)
   const internalLinks = [
     { to: "/dashboard", label: "Dashboard" },
-    { to: "/pacientes", label: "Pacientes" },
-    { to: "/reportes", label: "Reportes" },
     { to: "/admin", label: "Administración" },
   ];
 

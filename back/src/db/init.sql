@@ -101,3 +101,6 @@ INSERT INTO rol (nombre) VALUES ('Admin'), ('Investigador'), ('Usuario');
 
 INSERT INTO usuario (email, nombre, password, rol_id)
 VALUES ('admin@dscience.cl', 'Admin DScience', '1234' , 1);
+
+INSERT INTO usuario (email, nombre, password, rol_id)
+VALUES ('user@dscience.cl', 'User DScience', '1234' , 3);

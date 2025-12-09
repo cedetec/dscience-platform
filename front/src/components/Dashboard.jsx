@@ -1,123 +1,112 @@
 /**
  * @file Dashboard.jsx
  * @brief Contenedor principal del panel de control privado.
- * @description Este componente actúa como el "Layout" principal para usuarios autenticados.
- * Implementa un patrón de navegación por pestañas (SideBar) que renderiza dinámicamente
- * los módulos funcionales (Ingesta, Modelos, Gráficos) sin recargar la página.
+ * @description Componente "Layout" principal para usuarios estándar.
  */
 
-// src/components/Dashboard.jsx
 import { useNavigate } from "react-router-dom";
 import "./Style.css";
 import { useState, useEffect } from "react";
+
+// Importación de componentes de secciones
 import Home from "./Sections/Home";
 import YourWork from "./Sections/YourWork";
-
 import Optimzation from "./Sections/Optimizacion";
 import Prediction from "./Sections/Prediccion";
 import Clustering from "./Sections/Clustering";
 import Clasication from "./Sections/Clasificacion";
 
+// Importación de iconos Lucide
+import { 
+    Home as HomeIcon, // Renombrado para evitar conflicto con el componente Home
+    Briefcase, 
+    Zap, 
+    BrainCircuit, 
+    Boxes, 
+    Tags, 
+    LogOut, 
+    User 
+} from "lucide-react";
+
 /**
  * @function Dashboard
  * @brief Componente padre del sistema tras el login.
- * @details
- * - Carga la información del usuario persistida en LocalStorage.
- * - Gestiona el estado 'selectedMenu' para alternar la vista principal.
- * - Provee la barra lateral de navegación y el área de contenido principal.
- * @returns {JSX.Element} Estructura completa del Dashboard (Sidebar + Main).
  */
-
 function Dashboard() {
-    const navigate = useNavigate(); // hook para navegar
-
-    /** * @state user 
-     * @brief Almacena el objeto de usuario recuperado del almacenamiento local.
-     */
+    const navigate = useNavigate();
     const [user, setUser] = useState(null);
-
-    /** * @state selectedMenu 
-     * @brief Controla qué componente se renderiza en el área principal.
-     * @default "home"
-     */
     const [selectedMenu, setSelectedMenu] = useState("home");
 
-    /**
-     * @function handleLogout
-     * @brief Cierra la sesión del usuario.
-     * @description (Nota: Aquí podrías agregar la limpieza del localStorage en el futuro).
-     * Redirige al usuario a la página de inicio/login.
-     */
     const handleLogout = () => {
         console.log("Sesión cerrada");
-        // localStorage.removeItem("user"); // Recomendación: Descomentar esto para limpiar sesión real
+        // localStorage.removeItem("user"); 
         navigate("/"); 
     };
 
-    /**
-     * @function renderContent
-     * @brief Renderizador condicional de secciones.
-     * @description Evalúa el estado 'selectedMenu' y devuelve el componente correspondiente.
-     * @returns {JSX.Element} El componente de la sección seleccionada (Ej: <Ingesta />, <Prediction />).
-     */
     const renderContent = () => {
         switch (selectedMenu) {
-        case "home":
-            return <Home />;
-        case "work":
-            return <YourWork />;
-        case "optimization":
-            return <Optimzation />;
-        case "prediction":
-            return <Prediction />;
-        case "clustering":
-            return <Clustering />;
-        case "clasification":
-            return <Clasication />;
-        default:
-            return <Home />;
+            case "home": return <Home />;
+            case "work": return <YourWork />;
+            case "optimization": return <Optimzation />;
+            case "prediction": return <Prediction />;
+            case "clustering": return <Clustering />;
+            case "clasification": return <Clasication />;
+            default: return <Home />;
         }
     };
-
-    /**
-     * @effect CargarUsuario
-     * @brief Recupera la sesión al montar el componente.
-     * Evita que el usuario pierda sus datos al refrescar la página (siempre que estén en localStorage).
-     */
 
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
         if (storedUser) {
-        setUser(JSON.parse(storedUser));
+            setUser(JSON.parse(storedUser));
         }
     }, []);
 
+    // Helper para clases CSS dinámicas (Mismo estilo que el Admin Dashboard)
+    const menuItemClass = (menuName) => 
+        `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:text-blue-300 ${selectedMenu === menuName ? "active text-blue-400 font-bold" : ""}`;
+
     return (
         <div className="dashboard-container">
-        {/* Sidebar */}
-        <aside className="sidebar">
-            <div className="profile">
-                <div className="avatar">👤</div>
-                <h4>{user ? user.nombre : "Cargando..."}</h4>
-                <p>{user ? user.email : "Cargando..."}</p>
-            </div>
-            <ul className="menu">
-                <li onClick={() => setSelectedMenu("home")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "home" ? "active" : ""}`}>🏠 Home</li>
-                <li onClick={() => setSelectedMenu("work")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "work" ? "active" : ""}`}>💼 Tu trabajo</li>
-                <li onClick={() => setSelectedMenu("optimization")} className={`cursor-pointer hover:text-blue-300" ${selectedMenu === "optimization" ? "active" : ""}`}>⚙️ Optimización</li>
-                <li onClick={() => setSelectedMenu("prediction")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "prediction" ? "active" : ""}`}>🔮 Predicción</li>
-                <li onClick={() => setSelectedMenu("clustering")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "clustering" ? "active" : ""}`}>🧩 Clustering</li>
-                <li onClick={() => setSelectedMenu("clasification")} className={`cursor-pointer hover:text-blue-300 ${selectedMenu === "clasification" ? "active" : ""}`}>🏷️ Clasificación</li>
-                <li onClick={handleLogout} style={{ cursor: "pointer", color: "red" }}>
-                    🚪 Cerrar sesión
-                </li>
-            </ul>
-        </aside>
-        <main className="main-dashboard">{renderContent()}</main>
+            {/* Sidebar */}
+            <aside className="sidebar">
+                <div className="profile flex flex-col items-center mb-6">
+                    <div className="avatar bg-gray-700 p-4 rounded-full mb-2">
+                        <User size={40} className="text-white" />
+                    </div>
+                    <h4 className="font-semibold">{user ? user.nombre : "Cargando..."}</h4>
+                    <p className="text-sm text-gray-400">{user ? user.email : "Cargando..."}</p>
+                </div>
 
-        
+                <ul className="menu space-y-2">
+                    <li onClick={() => setSelectedMenu("home")} className={menuItemClass("home")}>
+                        <HomeIcon size={20} /> Home
+                    </li>
+                    <li onClick={() => setSelectedMenu("work")} className={menuItemClass("work")}>
+                        <Briefcase size={20} /> Tu trabajo
+                    </li>
+                    <li onClick={() => setSelectedMenu("optimization")} className={menuItemClass("optimization")}>
+                        <Zap size={20} /> Optimización
+                    </li>
+                    <li onClick={() => setSelectedMenu("prediction")} className={menuItemClass("prediction")}>
+                        <BrainCircuit size={20} /> Predicción
+                    </li>
+                    <li onClick={() => setSelectedMenu("clustering")} className={menuItemClass("clustering")}>
+                        <Boxes size={20} /> Clustering
+                    </li>
+                    <li onClick={() => setSelectedMenu("clasification")} className={menuItemClass("clasification")}>
+                        <Tags size={20} /> Clasificación
+                    </li>
+
+                    <div className="border-t border-gray-600 my-2 pt-2">
+                        <li onClick={handleLogout} className="flex items-center gap-3 cursor-pointer p-2 text-red-400 hover:text-red-300 transition-colors">
+                            <LogOut size={20} /> Cerrar sesión
+                        </li>
+                    </div>
+                </ul>
+            </aside>
+            <main className="main-dashboard">{renderContent()}</main>
         </div>
-        
     );
 }
 
