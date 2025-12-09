@@ -122,15 +122,7 @@ function Admin() {
                         </h1>
                         <p className="mb-4 text-light opacity-75 fs-5" style={{ maxWidth: '700px' }}>
                             Monitoreo en tiempo real de microservicios, gestión de usuarios y estado de la infraestructura de IA.
-                        </p>
-                        <div className="d-flex gap-3">
-                            <button className="btn btn-success fw-bold px-4">
-                                <Activity size={18} className="me-2" /> Ver Logs
-                            </button>
-                            <button className="btn btn-outline-light px-4">
-                                Documentación API
-                            </button>
-                        </div>
+                        </p>  
                     </div>
                 </div>
             </div>
