@@ -37,6 +37,18 @@ CREATE TABLE documentos (
 );
 
 -- ============================================
+-- 🧪 Tabla: Datasets Procesados (Vectores)
+-- ============================================
+CREATE TABLE datasets_procesados (
+    id SERIAL PRIMARY KEY,
+    documento_original_id INTEGER REFERENCES documentos(id) ON DELETE CASCADE,
+    nombre_configuracion VARCHAR(150), -- Ej: "Normalizado sin columna ID"
+    target_column VARCHAR(100),        -- Ej: "Test Results" (NULL para clustering)
+    mongo_ref VARCHAR(255),            -- referencia al _id de Mongo (Colección: processed_data)
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- ============================================
 -- 🤖 Tabla: Modelos
 -- ============================================
 CREATE TABLE modelos (

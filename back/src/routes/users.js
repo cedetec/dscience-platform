@@ -16,11 +16,11 @@ router.get("/", async (req, res) => {
 
 // Crear usuario
 router.post("/", async (req, res) => {
-  const { nombre, rol } = req.body;
+  const { nombre, email, rol } = req.body;
   try {
     const result = await pool.query(
-      "INSERT INTO usuario (id, nombre, email, rol_id) VALUES ($1, $2) RETURNING *",
-      [nombre, rol]
+      "INSERT INTO usuario ( nombre, email, rol_id) VALUES ($1, $2, $3) RETURNING *",
+      [nombre, email, rol]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
