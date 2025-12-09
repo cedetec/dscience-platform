@@ -15,6 +15,7 @@ import Optimzation from "./Sections/Optimizacion";
 import Prediction from "./Sections/Prediccion";
 import Clustering from "./Sections/Clustering";
 import Clasication from "./Sections/Clasificacion";
+import ComputerVision from "./Sections/ComputerVision";
 
 // Importación de iconos Lucide
 import { 
@@ -25,6 +26,7 @@ import {
     Boxes, 
     Tags, 
     LogOut, 
+    Camera,
     User 
 } from "lucide-react";
 
@@ -51,6 +53,7 @@ function Dashboard() {
             case "prediction": return <Prediction />;
             case "clustering": return <Clustering />;
             case "clasification": return <Clasication />;
+            case "vscomputer": return <ComputerVision />;
             default: return <Home />;
         }
     };
@@ -96,6 +99,9 @@ function Dashboard() {
                     </li>
                     <li onClick={() => setSelectedMenu("clasification")} className={menuItemClass("clasification")}>
                         <Tags size={20} /> Clasificación
+                    </li>
+                    <li onClick={() => setSelectedMenu("vscomputer")} className={menuItemClass("vscomputer")}>
+                        <Camera size={20} /> Visión por Computador
                     </li>
 
                     <div className="border-t border-gray-600 my-2 pt-2">
