@@ -14,6 +14,8 @@ services:
     depends_on:
       - postgres
       - mongo
+      - ingestion_service
+      - preprocessing_service
     networks:
       - dscience-net
 
@@ -27,6 +29,18 @@ services:
       - MONGO_URI=mongodb://mongo:27017
     networks:
       - dscience-net
+
+  preprocessing_service:
+    build:
+      context: ./microservices/preprocessing
+    container_name: dscience-preprocessing
+    ports:
+      - "8005:8005"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
+
 
   postgres:
     image: postgres:16
