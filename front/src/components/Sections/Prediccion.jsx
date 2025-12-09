@@ -26,7 +26,8 @@ import {
   Area,
   BarChart,
   Bar,
-  ReferenceLine
+  ReferenceLine,
+  RefreshCw
 } from 'recharts';
 
 // --- Componentes UI ---

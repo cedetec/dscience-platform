@@ -27,7 +27,8 @@ import {
   PolarAngleAxis, 
   PolarRadiusAxis,
   Legend,
-  ReferenceLine
+  ReferenceLine,
+  Cell
 } from 'recharts';
 
 // --- Componentes UI ---

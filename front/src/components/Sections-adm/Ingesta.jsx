@@ -1,29 +1,21 @@
 import React, { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-// import { handleUpload } from "../../hooks/ingesta"; // Comentado para que funcione el demo visual sin el hook externo
+import { uploadFileService } from "../../services/ingestaService"; // Importamos el servicio
+
 import { 
   UploadCloud, 
   FileSpreadsheet, 
   FileText, 
   Table as TableIcon, 
-  Trash2, 
   CheckCircle, 
   AlertCircle, 
   Database,
   File,
   Image as ImageIcon,
-  FileJson,
   X,
-  Search,
-  Filter,
   BarChart2,
   HardDrive
 } from 'lucide-react';
-
-// --- Simulamos la función de upload si no existe el hook ---
-const handleUpload = (files) => {
-  alert(`Simulando subida de ${files.length} archivos al servidor...`);
-};
 
 // --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "" }) => (
@@ -60,10 +52,14 @@ function Ingesta() {
   const [dragOver, setDragOver] = useState(false);
   const [totalRows, setTotalRows] = useState(null);
 
-  const inputRef = useRef(null);
+  // Estados para la carga
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null);
 
+  const inputRef = useRef(null);
   const acceptAttr = useMemo(() => ALLOWED.join(","), []);
 
+  // --- Lógica de Archivos ---
   const isAllowed = (file) => {
     const name = file.name.toLowerCase();
     const extOk = ALLOWED.some((ext) => name.endsWith(ext));
@@ -83,7 +79,6 @@ function Ingesta() {
   const handleAddFiles = (fileList) => {
     const incoming = Array.from(fileList).filter(isAllowed);
     if (incoming.length === 0) {
-      // Usar un toast sería mejor, pero mantenemos el alert por simplicidad
       alert(`Archivo no soportado o > ${MAX_MB}MB. Permitidos: ${ALLOWED.join(" ")}`);
       return;
     }
@@ -92,6 +87,7 @@ function Ingesta() {
     if (!selectedFile && merged.length) {
       handleSelectFile(merged[0]);
     }
+    setUploadStatus(null); // Limpiar mensajes anteriores
   };
 
   const handleFileChange = (e) => handleAddFiles(e.target.files);
@@ -102,6 +98,45 @@ function Ingesta() {
     handleAddFiles(e.dataTransfer.files);
   };
 
+  const handleRemoveFile = (file, e) => {
+    e.stopPropagation();
+    const updated = files.filter((f) => f !== file);
+    setFiles(updated);
+    if (selectedFile === file) setSelectedFile(updated[0] || null);
+  };
+
+  // --- Lógica de Envío al Backend (Usando el Servicio) ---
+  const handleUploadFiles = async () => {
+    if (files.length === 0) return;
+
+    setIsUploading(true);
+    setUploadStatus(null);
+
+    try {
+      // Subimos todos los archivos en paralelo
+      const uploadPromises = files.map(file => uploadFileService(file));
+      const results = await Promise.all(uploadPromises);
+
+      setUploadStatus({
+        type: 'success',
+        msg: `¡Éxito! Se han procesado ${results.length} documento(s) correctamente.`
+      });
+      
+      // Opcional: Limpiar lista tras éxito
+      // setFiles([]);
+      // setSelectedFile(null);
+
+    } catch (error) {
+      setUploadStatus({
+        type: 'error',
+        msg: `Error en la operación: ${error.message}`
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // --- Lógica de Previsualización CSV ---
   const handleSelectFile = (file) => {
     setSelectedFile(file);
     const isCsv = file.type.includes("csv") || file.name.toLowerCase().endsWith(".csv");
@@ -135,21 +170,9 @@ function Ingesta() {
     }
   };
 
-  const handleRemoveFile = (file, e) => {
-    e.stopPropagation();
-    const updated = files.filter((f) => f !== file);
-    setFiles(updated);
-    if (selectedFile === file) setSelectedFile(updated[0] || null);
-  };
-
   const formatSize = (bytes) =>
-    bytes < 1024
-      ? `${bytes} B`
-      : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 
-  // Helper para icono según tipo
   const getFileIcon = (file) => {
     const name = file.name.toLowerCase();
     if (name.endsWith('.csv') || name.endsWith('.xlsx')) return <FileSpreadsheet size={20} className="text-success" />;
@@ -176,7 +199,6 @@ function Ingesta() {
     const isCsv = selectedFile.type.includes("csv") || selectedFile.name.toLowerCase().endsWith(".csv");
     const isTxt = selectedFile.type.includes("text") || selectedFile.name.toLowerCase().endsWith(".txt");
 
-    // --- Header de Estadísticas (Solo para CSV) ---
     const renderStats = () => {
       if (!isCsv || !csvData) return null;
       return (
@@ -227,30 +249,15 @@ function Ingesta() {
       );
     };
 
-    // --- Contenido Principal ---
     let content = null;
-
     if (isImg) {
       content = (
         <div className="d-flex justify-content-center bg-light rounded p-4 border">
-            <img
-            src={URL.createObjectURL(selectedFile)}
-            alt="preview"
-            className="img-fluid rounded shadow-sm"
-            style={{ maxHeight: 600, objectFit: "contain" }}
-            />
+            <img src={URL.createObjectURL(selectedFile)} alt="preview" className="img-fluid rounded shadow-sm" style={{ maxHeight: 600, objectFit: "contain" }} />
         </div>
       );
     } else if (isPdf) {
-      content = (
-        <embed
-          src={URL.createObjectURL(selectedFile)}
-          type="application/pdf"
-          width="100%"
-          height="600px"
-          className="border rounded bg-light"
-        />
-      );
+      content = <embed src={URL.createObjectURL(selectedFile)} type="application/pdf" width="100%" height="600px" className="border rounded bg-light" />;
     } else if (isCsv && csvData) {
       content = (
         <div className="table-responsive rounded-3 border bg-white" style={{maxHeight: '600px'}}>
@@ -276,13 +283,7 @@ function Ingesta() {
       );
     } else if (isTxt) {
       content = (
-        <object
-          data={URL.createObjectURL(selectedFile)}
-          type="text/plain"
-          width="100%"
-          height="400px"
-          className="border rounded bg-white p-3 font-monospace"
-        >
+        <object data={URL.createObjectURL(selectedFile)} type="text/plain" width="100%" height="400px" className="border rounded bg-white p-3 font-monospace">
           No preview available.
         </object>
       );
@@ -293,17 +294,12 @@ function Ingesta() {
     return (
         <div className="animate-fade-in">
             {renderStats()}
-            
             <Card className="flex-grow-1">
                  <div className="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h5 className="fw-bold text-dark mb-1">{selectedFile.name}</h5>
                         {isCsv && <p className="text-muted small mb-0">Mostrando primeras {MAX_PREVIEW_ROWS} filas</p>}
                     </div>
-                    {isCsv && (
-                        <div className="d-flex gap-2">
-                        </div>
-                    )}
                 </div>
                 {content}
             </Card>
@@ -324,28 +320,32 @@ function Ingesta() {
               </div>
               Ingesta de Datos
             </h1>
-            <p className="text-muted ms-1 mb-0">Centralización de las fuentes de datos que requiere el sistema.</p>
-          </div>
-          <div className="d-flex gap-3">
-             <div className="bg-white px-3 py-2 rounded-pill border d-flex align-items-center gap-2 shadow-sm">
-                <span className="status-dot bg-success rounded-circle" style={{width: 8, height: 8}}></span>
-             </div>
+            <p className="text-muted ms-1 mb-0">Panel de Administrador: Centralización de fuentes de datos.</p>
           </div>
         </div>
+
+        {/* FEEDBACK DE CARGA */}
+        {uploadStatus && (
+            <div className={`alert ${uploadStatus.type === 'success' ? 'alert-success' : 'alert-danger'} mb-4 shadow-sm d-flex align-items-center`}>
+                {uploadStatus.type === 'success' ? <CheckCircle size={24} className="me-3"/> : <AlertCircle size={24} className="me-3"/>}
+                <div>
+                    <h6 className="fw-bold mb-0">{uploadStatus.type === 'success' ? 'Operación Exitosa' : 'Error'}</h6>
+                    <small>{uploadStatus.msg}</small>
+                </div>
+            </div>
+        )}
 
         <div className="row g-4">
           
           {/* COLUMNA IZQUIERDA: CONTROL DE ARCHIVOS */}
           <div className="col-lg-4 col-xl-3">
             <div className="d-flex flex-column gap-4">
-              
               <Card>
                 <h6 className="fw-bold mb-4 d-flex align-items-center gap-2">
                   <HardDrive size={18} className="text-primary" />
                   Origen de Datos
                 </h6>
 
-                {/* Dropzone */}
                 <div
                   className={`upload-zone text-center p-4 rounded-4 border-2 border-dashed transition-all mb-4 position-relative ${dragOver ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary border-opacity-25 bg-light'}`}
                   onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -354,14 +354,7 @@ function Ingesta() {
                   onClick={() => inputRef.current?.click()}
                   style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
                 >
-                    <input
-                        ref={inputRef}
-                        type="file"
-                        multiple
-                        accept={acceptAttr}
-                        onChange={handleFileChange}
-                        className="d-none"
-                    />
+                    <input ref={inputRef} type="file" multiple accept={acceptAttr} onChange={handleFileChange} className="d-none" />
                     <div className="mb-3">
                         <div className="bg-white p-3 rounded-circle shadow-sm d-inline-block">
                             <UploadCloud size={32} className="text-primary" />
@@ -376,13 +369,8 @@ function Ingesta() {
                     </div>
                 </div>
 
-                {/* Lista de Archivos */}
                 <div className="d-flex flex-column gap-2 mb-4">
-                    {files.length === 0 && (
-                        <div className="text-center text-muted py-4 small">
-                            No hay archivos en cola
-                        </div>
-                    )}
+                    {files.length === 0 && <div className="text-center text-muted py-4 small">No hay archivos en cola</div>}
                     {files.map((file) => {
                         const active = file === selectedFile;
                         return (
@@ -390,14 +378,13 @@ function Ingesta() {
                                 key={`${file.name}-${file.size}`} 
                                 onClick={() => handleSelectFile(file)}
                                 className={`d-flex align-items-center gap-3 p-3 border rounded-3 shadow-sm position-relative overflow-hidden cursor-pointer transition-all ${active ? 'border-primary bg-primary bg-opacity-5 ring-1 ring-primary' : 'bg-white border-light hover-border-secondary'}`}
-                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
                             >
                                 <div className={`p-2 rounded-2 ${active ? 'bg-white' : 'bg-light'}`}>
                                     {getFileIcon(file)}
                                 </div>
                                 <div className="flex-grow-1 min-w-0">
                                     <div className="d-flex justify-content-between align-items-center">
-                                        <p className={`mb-0 fw-bold text-truncate small ${active ? 'text-dark' : 'text-dark'}`} title={file.name}>{file.name}</p>
+                                        <p className="mb-0 fw-bold text-truncate small text-dark" title={file.name}>{file.name}</p>
                                         <button onClick={(e) => handleRemoveFile(file, e)} className="btn btn-link p-0 text-muted hover-danger">
                                             <X size={14} />
                                         </button>
@@ -410,27 +397,34 @@ function Ingesta() {
                 </div>
 
                 <button 
-                    disabled={files.length === 0}
-                    onClick={() => handleUpload(files)}
+                    disabled={files.length === 0 || isUploading}
+                    onClick={handleUploadFiles}
                     className="btn btn-primary w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
                 >
-                    <Database size={18} /> Ingresar Datos
+                    {isUploading ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                          Ingestando...
+                        </>
+                    ) : (
+                        <>
+                          <Database size={18} /> Iniciar Ingesta
+                        </>
+                    )}
                 </button>
               </Card>
 
-              {/* Tips Card */}
               <Card className="bg-primary bg-opacity-10 border-primary border-opacity-10">
                  <div className="d-flex gap-3">
                     <AlertCircle className="text-primary flex-shrink-0" size={24} />
                     <div>
-                        <h6 className="fw-bold text-primary mb-1">Nota Importante</h6>
+                        <h6 className="fw-bold text-primary mb-1">Nota de Administrador</h6>
                         <p className="small text-muted mb-0" style={{lineHeight: '1.4'}}>
-                            Los archivos CSV deben usar codificación UTF-8. El límite máximo es {MAX_MB}MB por archivo.
+                            Los datos ingestados estarán disponibles inmediatamente para los investigadores en los módulos de Clustering y Clasificación.
                         </p>
                     </div>
                  </div>
               </Card>
-
             </div>
           </div>
 
@@ -446,7 +440,6 @@ function Ingesta() {
         .hover-border-secondary:hover { border-color: #adb5bd !important; }
         .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-        /* Scrollbar custom */
         .table-responsive::-webkit-scrollbar { width: 6px; height: 6px; }
         .table-responsive::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .table-responsive::-webkit-scrollbar-track { background: #f1f5f9; }

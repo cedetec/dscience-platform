@@ -24,6 +24,8 @@ import {
   Area,
   ScatterChart,
   Scatter
+
+
 } from 'recharts';
 
 // --- Componentes UI Reutilizables (Adaptados a Bootstrap) ---

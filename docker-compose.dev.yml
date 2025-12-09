@@ -17,6 +17,17 @@ services:
     networks:
       - dscience-net
 
+  ingestion_service:
+    build:
+      context: ./microservices/ingestion
+    container_name: dscience-ingestion
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
+
   postgres:
     image: postgres:16
     container_name: dscience-postgres-dev
