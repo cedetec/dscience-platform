@@ -3,11 +3,7 @@ import { getDocumentos, procesarDataset, getColumnasDocumento } from "../../serv
 import { 
   Database, Sliders, AlertTriangle, Download, 
   CheckCircle, Loader2, CheckSquare, Square, Target,
-  // Iconos para los modelos
-  Layers,       // Clustering
-  BrainCircuit, // Clasificación
-  TrendingUp,   // Predicción/Regresión
-  Zap           // Optimización
+  Layers, BrainCircuit, TrendingUp, Zap
 } from 'lucide-react';
 
 const Card = ({ children, className = "" }) => (
@@ -16,36 +12,35 @@ const Card = ({ children, className = "" }) => (
   </div>
 );
 
-// --- CONFIGURACIÓN DE MODELOS (ESCALABLE) ---
-// Aquí agregas futuros modelos sin romper el código
+// --- CONFIGURACIÓN DE MODELOS ---
 const TASK_TYPES = [
   {
     id: 'clustering',
     label: 'Agrupamiento',
     desc: 'Clustering (K-Means, DBSCAN)',
     icon: Layers,
-    requiresTarget: false // No necesita columna objetivo
+    requiresTarget: false 
   },
   {
     id: 'classification',
     label: 'Clasificación',
-    desc: 'Predecir categorías (Si/No, A/B/C)',
+    desc: 'Predecir categorías (Si/No, A/B)',
     icon: BrainCircuit,
-    requiresTarget: true // Sí necesita target
+    requiresTarget: true 
   },
   {
     id: 'prediction',
     label: 'Predicción',
-    desc: 'Regresión numérica (Costos, Tiempos)',
+    desc: 'Regresión numérica (Costos)',
     icon: TrendingUp,
-    requiresTarget: true // Sí necesita target (variable continua)
+    requiresTarget: true 
   },
   {
     id: 'optimization',
     label: 'Optimización',
-    desc: 'Maximizar/Minimizar recursos',
+    desc: 'Maximizar recursos',
     icon: Zap,
-    requiresTarget: true // Generalmente requiere una función objetivo
+    requiresTarget: true 
   }
 ];
 
@@ -57,7 +52,6 @@ export default function Preprocesamiento() {
   const [selectedDocId, setSelectedDocId] = useState("");
   const [configName, setConfigName] = useState("");
   
-  // Estado para el tipo de tarea seleccionado (objeto completo)
   const [selectedTask, setSelectedTask] = useState(TASK_TYPES[0]); 
   
   const [targetColumn, setTargetColumn] = useState("");
@@ -68,12 +62,12 @@ export default function Preprocesamiento() {
   const [loadingCols, setLoadingCols] = useState(false);
   const [resultMsg, setResultMsg] = useState(null);
 
-  // 1. Carga inicial
+  // 1. Cargar inicial
   useEffect(() => {
     getDocumentos().then(setDocs).catch(console.error);
   }, []);
 
-  // 2. Carga de columnas
+  // 2. Cargar columnas
   useEffect(() => {
     if (!selectedDocId) {
         setColumns([]);
@@ -106,6 +100,7 @@ export default function Preprocesamiento() {
     const newSet = new Set(selectedFeatures);
     if (newSet.has(col)) {
         newSet.delete(col);
+        // Si borro la columna target, limpiar selección target
         if (targetColumn === col) setTargetColumn("");
     } else {
         newSet.add(col);
@@ -114,14 +109,13 @@ export default function Preprocesamiento() {
   };
 
   const handleSetTarget = (col) => {
-    // Si la tarea actual no requiere target, no hacemos nada
     if (!selectedTask.requiresTarget) return;
 
     if (targetColumn === col) {
         setTargetColumn("");
     } else {
         setTargetColumn(col);
-        // Aseguramos que el target sea parte de las columnas seleccionadas
+        // Aseguramos que target sea feature también
         const newSet = new Set(selectedFeatures);
         newSet.add(col);
         setSelectedFeatures(newSet);
@@ -129,10 +123,10 @@ export default function Preprocesamiento() {
   };
 
   const handleProcess = async () => {
+    // Validaciones
     if (!selectedDocId) return alert("Falta seleccionar documento");
     if (!configName) return alert("Falta nombre de configuración");
     
-    // Validación dinámica según el tipo de tarea
     if (selectedTask.requiresTarget && !targetColumn) {
         return alert(`Para ${selectedTask.label} debes seleccionar una columna Objetivo (Target)`);
     }
@@ -142,22 +136,22 @@ export default function Preprocesamiento() {
     setProcessing(true);
     setResultMsg(null);
 
+    // Filtramos las columnas que NO están seleccionadas (para enviarlas como drop_cols)
     const dropCols = columns.filter(col => !selectedFeatures.has(col));
 
     try {
+        // Llamada Síncrona (Esperamos a que el backend responda)
         const result = await procesarDataset({
             documento_id: selectedDocId,
             config_name: configName,
-            // Enviamos el target solo si la tarea lo requiere
             target: selectedTask.requiresTarget ? targetColumn : null,
             drop_cols: dropCols,
-            // Opcional: Podrías enviar también el task_type al backend si quieres guardarlo
             task_type: selectedTask.id 
         });
 
         setResultMsg({ 
             type: 'success', 
-            text: `¡Éxito! Dataset procesado (ID: ${result.id_procesado}).` 
+            text: `¡Éxito! Dataset procesado (ID: ${result.id_procesado}). Filas: ${result.detalles?.filas}, Cols: ${result.detalles?.columnas}` 
         });
     } catch (error) {
         setResultMsg({ type: 'error', text: error.message });
@@ -199,14 +193,18 @@ export default function Preprocesamiento() {
                     </select>
                 </div>
 
-                {/* SELECTOR DE TIPO DE PROCESO (GRID DINÁMICO) */}
+                {/* SELECTOR DE TIPO DE PROCESO (ESTILOS CORREGIDOS) */}
                 <div className="mb-4">
                     <label className="form-label small fw-bold text-muted text-uppercase mb-2">Modelo a Entrenar</label>
                     <div className="row g-2">
                         {TASK_TYPES.map(task => (
                             <div className="col-6" key={task.id}>
                                 <button 
-                                    className={`btn w-100 h-100 d-flex flex-column align-items-center p-2 border text-center transition-all ${selectedTask.id === task.id ? 'btn-primary bg-opacity-10 border-primary text-primary shadow-sm' : 'btn-light text-muted bg-white'}`}
+                                    className={`btn w-100 h-100 d-flex flex-column align-items-center p-2 border text-center transition-all 
+                                    ${selectedTask.id === task.id 
+                                        ? 'border-primary bg-primary bg-opacity-10 text-primary shadow-sm' // Fondo sutil, texto azul
+                                        : 'btn-light text-muted bg-white border-light' // Inactivo
+                                    }`}
                                     onClick={() => handleTaskChange(task)}
                                     style={{minHeight: '80px'}}
                                 >
@@ -237,7 +235,7 @@ export default function Preprocesamiento() {
                     <div className={`alert ${resultMsg.type === 'success' ? 'alert-success' : 'alert-danger'} small mb-3`}>
                         <div className="d-flex align-items-center gap-2">
                             {resultMsg.type === 'success' ? <CheckCircle size={16}/> : <AlertTriangle size={16}/>}
-                            <strong>{resultMsg.type === 'success' ? 'Listo' : 'Error'}</strong>
+                            <strong>{resultMsg.type === 'success' ? 'Proceso Terminado' : 'Error'}</strong>
                         </div>
                         <div className="mt-1">{resultMsg.text}</div>
                     </div>
@@ -249,7 +247,7 @@ export default function Preprocesamiento() {
                     disabled={processing || !selectedDocId || !configName}
                 >
                     {processing ? <Loader2 className="animate-spin" /> : <Download size={18} />}
-                    {processing ? "Vectorizando..." : "Ejecutar Procesamiento"}
+                    {processing ? "Procesando..." : "Ejecutar Procesamiento"}
                 </button>
             </Card>
         </div>
@@ -266,7 +264,6 @@ export default function Preprocesamiento() {
                         <div className="d-flex align-items-center gap-1">
                             <CheckSquare size={14} className="text-primary"/> Feature (X)
                         </div>
-                        {/* Renderizado condicional de la leyenda Target */}
                         {selectedTask.requiresTarget && (
                             <div className="d-flex align-items-center gap-1">
                                 <Target size={14} className="text-danger"/> Target (y)
@@ -292,7 +289,6 @@ export default function Preprocesamiento() {
                                 <tr>
                                     <th className="ps-4 py-3">Variable</th>
                                     <th className="text-center" style={{width: '100px'}}>Usar</th>
-                                    {/* Renderizado condicional de la columna Target */}
                                     {selectedTask.requiresTarget && (
                                         <th className="text-center" style={{width: '100px'}}>Objetivo</th>
                                     )}
@@ -308,7 +304,7 @@ export default function Preprocesamiento() {
                                         <tr key={col} className={isDimmed ? "bg-light text-muted" : "fw-medium"}>
                                             <td className="ps-4">
                                                 {col}
-                                                {isTarget && <span className="badge bg-danger ms-2 text-white" style={{fontSize:'0.6rem'}}>TARGET</span>}
+                                                {isTarget && <span className="badge bg-danger ms-2" style={{fontSize:'0.6rem'}}>TARGET</span>}
                                             </td>
                                             
                                             <td className="text-center cursor-pointer" onClick={() => toggleFeature(col)}>
@@ -318,7 +314,6 @@ export default function Preprocesamiento() {
                                                 }
                                             </td>
 
-                                            {/* Renderizado condicional del botón Target */}
                                             {selectedTask.requiresTarget && (
                                                 <td className="text-center cursor-pointer" onClick={() => handleSetTarget(col)}>
                                                     <div 
@@ -339,6 +334,17 @@ export default function Preprocesamiento() {
             </Card>
         </div>
       </div>
+      
+      {/* Estilos para animar el spinner */}
+      <style>{`
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+      `}</style>
     </div>
   );
 }
