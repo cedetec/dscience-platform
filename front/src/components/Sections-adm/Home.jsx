@@ -102,7 +102,7 @@ function Admin() {
         <div className="row mb-5">
             <div className="col-12">
                 <div className="d-flex justify-content-between align-items-end mb-3">
-                    <h2 className="fw-bold text-dark mb-0">Panel de Control</h2>
+                    <h2 className="fw-bold text-dark mb-0"> </h2>
                     <span className="text-muted small d-flex align-items-center gap-1">
                         <Clock size={14} /> Última actualización: {new Date().toLocaleTimeString()}
                     </span>

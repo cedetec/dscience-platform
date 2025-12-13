@@ -19,7 +19,7 @@ router.post("/", async (req, res) => {
   const { nombre, email, rol } = req.body;
   try {
     const result = await pool.query(
-      "INSERT INTO usuario ( nombre, email, rol_id) VALUES ($1, $2, $3) RETURNING *",
+      "INSERT INTO usuario ( nombre, email, rol_id, password) VALUES ($1, $2, $3, 1234) RETURNING *",
       [nombre, email, rol]
     );
     res.status(201).json(result.rows[0]);

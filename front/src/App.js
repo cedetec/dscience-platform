@@ -8,6 +8,7 @@ import Dashboard from "./components/Dashboard";
 import Admin from "./components/Admin-dashboard";
 import Docs from "./components/Docs";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ProtectedAdm from "./components/ProtectedRouteAdm";
 import NoAutorizado from "./components/NoAutorizado";
 
 function App() {
@@ -20,10 +21,10 @@ function App() {
         <Route path="/" element={<Inicio />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute> } />
-        <Route path="/admin" element={<ProtectedRoute> <Admin /> </ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedAdm> <Admin /> </ProtectedAdm>} />
         <Route path="/docs" element={<Docs />} />
 
-        <Route path="/no-autorizado" element={<NoAutorizado/>}/>
+        <Route path="/unauthorized" element={<NoAutorizado/>}/>
         <Route path="*" element={<h1>Ruta no encontrada</h1>}/>
       </Routes>
     </Router>

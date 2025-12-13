@@ -107,7 +107,7 @@ function Admin_usuarios() {
     setError(null);
     setSuccessMsg(null);
     
-    const { nombre, email, rol } = nuevoUsuario;
+    const { nombre, email,rol } = nuevoUsuario;
     if (!nombre || !email || !rol) {
       setError("Todos los campos son obligatorios.");
       return;
