@@ -1,21 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
-  Users, 
-  Box, // Para modelos/contenedores
-  FileText, 
-  AlertTriangle, 
-  Activity, // Para estado del sistema
-  Server, // Para Docker
-  Cpu, 
-  Globe,
-  Clock,
-  CheckCircle,
-  XCircle,
-  PlayCircle,
-  StopCircle,
-  RefreshCw,
-  Terminal,
-  Shield
+  Users, Box, FileText, Activity, Server, Clock, 
+  PlayCircle, StopCircle, RefreshCw, Terminal, Shield 
 } from 'lucide-react';
 
 // --- Componentes UI Reutilizables ---
@@ -27,74 +13,99 @@ const Card = ({ children, className = "", noPadding = false }) => (
   </div>
 );
 
+// Componente Badge optimizado
 const StatusBadge = ({ status }) => {
-  const isRunning = status === 'running' || status === 'active';
+  // Aseguramos que status exista y lo pasamos a minúsculas
+  const s = status ? status.toLowerCase() : 'unknown';
+  const isRunning = s === 'running' || s === 'active';
+  
   return (
-    <span className={`badge rounded-pill fw-medium px-2 py-1 d-flex align-items-center gap-1 fit-content ${isRunning ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'}`} style={{ width: 'fit-content' }}>
+    <span className={`badge rounded-pill fw-medium px-2 py-1 d-flex align-items-center gap-1 fit-content ${isRunning ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary'}`} style={{ width: 'fit-content' }}>
       {isRunning ? <PlayCircle size={10} /> : <StopCircle size={10} />}
-      {status.toUpperCase()}
+      {s.toUpperCase()}
     </span>
   );
 };
 
-// --- Mock Data para Docker (Simulación) ---
+// --- Mock Data (Respaldo si falla el backend) ---
 const MOCK_DOCKER_STATS = [
   { id: 'c1', name: 'api-gateway', image: 'nginx:alpine', status: 'running', port: '80:80', cpu: '0.5%', mem: '12 MB', uptime: '4d 2h' },
   { id: 'c2', name: 'auth-service', image: 'node:18-alpine', status: 'running', port: '3000:3000', cpu: '2.1%', mem: '145 MB', uptime: '4d 2h' },
   { id: 'c3', name: 'ingestion-worker', image: 'python:3.9-slim', status: 'running', port: '-', cpu: '15.4%', mem: '450 MB', uptime: '2h 15m' },
-  { id: 'c4', name: 'model-trainer', image: 'tensorflow/tf:latest-gpu', status: 'exited', port: '-', cpu: '0.0%', mem: '0 MB', uptime: '-' },
   { id: 'c5', name: 'postgres-db', image: 'postgres:15', status: 'running', port: '5432:5432', cpu: '1.2%', mem: '210 MB', uptime: '15d' },
 ];
 
 function Admin() {
   const [usuarios, setUsuarios] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const [dockerContainers, setDockerContainers] = useState(MOCK_DOCKER_STATS);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
   
-  // Estadísticas (Simuladas si falla el fetch)
+  // CORRECCIÓN 1: Inicializamos vacío para intentar carga real primero
+  const [dockerContainers, setDockerContainers] = useState([]); 
+  
+  const [loading, setLoading] = useState(false); // Carga general (Usuarios)
+  
+  // CORRECCIÓN 2: Estado específico para la carga de Docker
+  const [dockerLoading, setDockerLoading] = useState(false); 
+  
   const [estadisticas, setEstadisticas] = useState({
-    totalUsuarios: 12,
-    modelosEntrenados: 8,
-    archivosSubidos: 156,
-    errores: 0,
-    systemHealth: '98%'
+    totalUsuarios: 12, modelosEntrenados: 8, archivosSubidos: 156, errores: 0, systemHealth: '98%'
   });
 
+  // Carga de Usuarios
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Intentar conectar al backend real
         const resUsers = await fetch("http://localhost:3000/api/usuarios");
         if (resUsers.ok) {
             const dataUsers = await resUsers.json();
             setUsuarios(dataUsers);
             setEstadisticas(prev => ({...prev, totalUsuarios: dataUsers.length}));
         } else {
-             // Fallback Mock Data para Usuarios
+             // Fallback Mock Data
              setUsuarios([
-                { _id: '1', nombre: 'Admin Master', email: 'admin@sys.com', rol: 'Admin', created_at: new Date().toISOString() },
-                { _id: '2', nombre: 'Data Scientist 1', email: 'ds1@sys.com', rol: 'Editor', created_at: new Date().toISOString() },
+                { _id: '1', nombre: 'Admin Master', email: 'admin@sys.com', rol: 'Admin' },
+                { _id: '2', nombre: 'Data Scientist', email: 'ds1@sys.com', rol: 'Editor' },
              ]);
         }
-
-        // Simular carga de Docker real aquí si tuvieras un endpoint
-        // const resDocker = await fetch("http://localhost:3000/api/docker/status"); ...
-
       } catch (err) {
-        setError("Modo Offline: Visualizando datos simulados.");
-        console.warn(err);
+        console.warn("Modo Offline activado para usuarios");
       } finally {
         setLoading(false);
       }
     };
-
     fetchData();
   }, []);
 
-  return (
+  // Función separada para Docker
+  const fetchDockerStats = async () => {
+    setDockerLoading(true); // Ahora sí existe esta variable
+    try {
+        const res = await fetch('http://localhost:3000/api/infra/docker-stats');
+        const data = await res.json();
+        if (data.ok) {
+            const filteredData = data.data.filter(c => c.name.includes('dscience-'));
+            setDockerContainers(filteredData);
+        }
+    } catch (error) {
+        console.warn("Backend no disponible. Usando datos MOCK.");
+        // CORRECCIÓN 3: Si falla la conexión, usamos el array MOCK
+        const filteredMock = MOCK_DOCKER_STATS.filter(c => c.name.includes('dscience-'));
+        setDockerContainers(filteredMock);
+    } finally {
+        setDockerLoading(false);
+    }
+  };
+
+  // Intervalo para Docker
+  useEffect(() => {
+      fetchDockerStats();
+      const interval = setInterval(fetchDockerStats, 10000); 
+      return () => clearInterval(interval);
+  }, []);
+
+  const runningCount = dockerContainers.filter(c => c.status === 'running').length;
+  const stoppedCount = dockerContainers.filter(c => c.status !== 'running').length;
+    return (
     <div className="bg-light min-vh-100 py-4 font-sans text-dark">
       <div className="container-fluid" style={{ maxWidth: '1600px' }}>
         
@@ -203,21 +214,21 @@ function Admin() {
             
             {/* DOCKER STATUS SECTION */}
             <div className="col-xl-8">
-                <Card className="h-100" noPadding>
+                <div className="card h-100 border-0 shadow-sm rounded-4">
                     <div className="p-4 border-bottom d-flex justify-content-between align-items-center">
                         <h5 className="fw-bold m-0 d-flex align-items-center gap-2">
                             <Server size={20} className="text-primary" />
                             Infraestructura Docker
                         </h5>
                         <div className="d-flex gap-2">
-                             <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
+                            <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
                                 <div className="rounded-circle bg-success" style={{width: 8, height: 8}}></div> 
-                                4 Running
-                             </span>
-                             <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
+                                {runningCount} Running
+                            </span>
+                            <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
                                 <div className="rounded-circle bg-danger" style={{width: 8, height: 8}}></div> 
-                                1 Stopped
-                             </span>
+                                {stoppedCount} Stopped
+                            </span>
                         </div>
                     </div>
                     
@@ -238,14 +249,21 @@ function Admin() {
                                         <td className="px-4">
                                             <div className="d-flex align-items-center gap-2">
                                                 <Box size={16} className="text-muted" />
-                                                <span className="fw-medium font-monospace">{c.name}</span>
+                                                <span className="fw-medium font-monospace text-truncate" style={{maxWidth: '150px'}} title={c.name}>
+                                                    {c.name}
+                                                </span>
                                             </div>
                                         </td>
-                                        <td className="px-4 text-muted small">{c.image}</td>
+                                        <td className="px-4 text-muted small text-truncate" style={{maxWidth: '120px'}} title={c.image}>
+                                            {c.image}
+                                        </td>
                                         <td className="px-4">
+                                            {/* CORRECCIÓN 4: Usamos el componente StatusBadge */}
                                             <StatusBadge status={c.status} />
                                         </td>
-                                        <td className="px-4 font-monospace small text-muted">{c.port}</td>
+                                        <td className="px-4 font-monospace small text-muted text-truncate" style={{maxWidth: '120px'}}>
+                                            {c.port}
+                                        </td>
                                         <td className="px-4">
                                             {c.status === 'running' ? (
                                                 <div className="d-flex flex-column" style={{width: '100px'}}>
@@ -254,12 +272,13 @@ function Admin() {
                                                         <span>{c.cpu}</span>
                                                     </div>
                                                     <div className="progress" style={{height: '4px'}}>
-                                                        <div className="progress-bar bg-info" style={{width: parseFloat(c.cpu) * 5 + '%'}}></div>
+                                                        <div 
+                                                            className="progress-bar bg-info" 
+                                                            style={{width: `${Math.min(parseFloat(c.cpu) * 5, 100)}%`}}
+                                                        ></div>
                                                     </div>
                                                 </div>
-                                            ) : (
-                                                <span className="text-muted small">-</span>
-                                            )}
+                                            ) : <span className="text-muted small">-</span>}
                                         </td>
                                     </tr>
                                 ))}
@@ -267,11 +286,16 @@ function Admin() {
                         </table>
                     </div>
                     <div className="p-3 bg-light border-top text-center">
-                        <button className="btn btn-link text-decoration-none text-muted small d-flex align-items-center justify-content-center gap-2">
-                            <RefreshCw size={14} /> Actualizar estado de contenedores
+                        <button 
+                            onClick={fetchDockerStats}
+                            disabled={dockerLoading}
+                            className="btn btn-link text-decoration-none text-muted small d-flex align-items-center justify-content-center gap-2"
+                        >
+                            <RefreshCw size={14} className={dockerLoading ? "spin-animation" : ""} /> 
+                            {dockerLoading ? "Actualizando..." : "Actualizar estado de contenedores"}
                         </button>
                     </div>
-                </Card>
+                </div>
             </div>
 
             {/* USERS QUICK VIEW */}
@@ -316,6 +340,14 @@ function Admin() {
       <style>{`
         .fit-content { width: fit-content; }
         .hover-bg-light:hover { background-color: #f8f9fa; }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-animation {
+            animation: spin 1s linear infinite;
+        }
       `}</style>
     </div>
   );

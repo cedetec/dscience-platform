@@ -1,34 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
-  Folder, 
-  FileText, 
-  FileSpreadsheet, 
-  FileJson,
-  Image as ImageIcon,
-  MoreVertical, 
-  Search, 
-  Filter, 
-  Download, 
-  Trash2, 
-  Play, 
-  CheckCircle, 
-  Clock, 
-  AlertCircle,
-  HardDrive,
-  Database,
-  ArrowRight,
-  Archive,
-  RefreshCw,
-  Cpu
+  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon,
+  MoreVertical, Search, Filter, Download, Trash2, CheckCircle, 
+  Clock, AlertCircle, HardDrive, Database, ArrowRight, Archive, 
+  RefreshCw, Cpu
 } from 'lucide-react';
 
-// --- Componentes UI ---
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
+// --- Funciones API (Definidas fuera del componente o dentro de un archivo de servicios) ---
+const getDocumentos = async () => {  
+  const res = await fetch(`${BASE_URL}/ingesta/documentos`);
+  if (!res.ok) throw new Error("Error al obtener la lista de documentos");
+  return await res.json();
+};
+
+const getDocumentosProce = async () => {  
+  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
+  if (!res.ok) throw new Error("Error al obtener la lista de documentos procesados");
+  return await res.json();
+};
+
+// --- Utilidades ---
+const formatBytes = (bytes, decimals = 2) => {
+    if (!+bytes) return '-'; // Si no hay size, mostramos guión
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+};
+
+const formatDate = (dateString) => {
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleDateString('es-CL', { 
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' 
+    });
+};
+
+const getExtension = (filename) => {
+    if (!filename) return "unknown";
+    // Si no tiene punto, devolvemos 'dataset' genérico
+    if (filename.indexOf('.') === -1) return 'dataset';
+    return filename.slice((filename.lastIndexOf(".") - 1 >>> 0) + 2);
+};
+
+// --- Componentes UI ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px' }}>
-    <div className="card-body p-4">
-      {children}
-    </div>
+    <div className="card-body p-4">{children}</div>
   </div>
 );
 
@@ -48,47 +68,81 @@ const Badge = ({ children, type = "light" }) => {
   );
 };
 
-// --- Datos Simulados ---
+export default function FileManager() {
+  const [rawFiles, setRawFiles] = useState([]);
+  const [processedFiles, setProcessedFiles] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-const MOCK_FILES = [
-  // --- RAW (NO PROCESADOS) ---
-  { id: 1, name: 'ingresos_urgencias_2024_S1.csv', size: '4.2 MB', date: 'Hace 2 horas', type: 'csv', zone: 'raw', status: 'pending' },
-  { id: 2, name: 'notas_clinicas_lote_88.json', size: '12.5 MB', date: 'Hace 5 horas', type: 'json', zone: 'raw', status: 'error' },
-  { id: 3, name: 'imagenes_dermato_batch01.zip', size: '1.8 GB', date: 'Ayer', type: 'zip', zone: 'raw', status: 'pending' },
-  { id: 4, name: 'export_sistema_antiguo.xlsx', size: '890 KB', date: 'Ayer', type: 'xlsx', zone: 'raw', status: 'processing' },
-  
-  // --- PROCESSED (LISTOS) ---
-  { id: 101, name: 'dataset_entrenamiento_v2.parquet', size: '2.1 MB', date: 'Hoy, 10:30 AM', type: 'parquet', zone: 'processed', status: 'ready', origin: 'ingresos_urgencias_2024.csv' },
-  { id: 102, name: 'features_pacientes_norm.csv', size: '3.5 MB', date: 'Ayer, 18:45 PM', type: 'csv', zone: 'processed', status: 'ready', origin: 'export_sistema_antiguo.xlsx' },
-  { id: 103, name: 'vectores_nlp_embeddings.bin', size: '450 MB', date: '08 Oct 2024', type: 'bin', zone: 'processed', status: 'ready', origin: 'notas_clinicas.json' },
-];
-
-export default function App() {
-  const [activeZone, setActiveZone] = useState('raw'); // 'raw' | 'processed'
+  const [activeZone, setActiveZone] = useState('raw');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
 
-  // Filtrar archivos
-  const filteredFiles = MOCK_FILES.filter(f => 
-    f.zone === activeZone && 
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+        const [rawRes, proceRes] = await Promise.all([
+            getDocumentos(),
+            getDocumentosProce()
+        ]);
+
+        // Mapeo Inteligente según la tabla SQL
+        const mapFile = (item, zone) => {
+            // Lógica para RAW (Tabla documentos)
+            if (zone === 'raw') {
+                return {
+                    id: item.id,
+                    name: item.titulo,
+                    size: formatBytes(item.size),  
+                    date: formatDate(item.creado_en),
+                    type: getExtension(item.titulo),
+                    status: 'pending',
+                    zone: 'raw',
+                    rawObject: item
+                };
+            }
+            // Lógica para PROCESSED (Tabla datasets_procesados)
+            return {
+                id: item.id,
+                name: item.nombre_configuracion, 
+                size: item.size ? formatBytes(item.size) : '-', 
+                date: formatDate(item.created_at),
+                type: 'parquet', // Asumimos parquet o vector para procesados
+                status: 'ready',
+                origin: `Doc ID: ${item.documento_original_id}`,
+                zone: 'processed',
+                rawObject: item
+            };
+        };
+
+        setRawFiles(Array.isArray(rawRes) ? rawRes.map(f => mapFile(f, 'raw')) : []);
+        setProcessedFiles(Array.isArray(proceRes) ? proceRes.map(f => mapFile(f, 'processed')) : []);
+
+    } catch (err) {
+        console.error(err);
+        setError("Error de conexión al cargar archivos.");
+    } finally {
+        setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const currentList = activeZone === 'raw' ? rawFiles : processedFiles;
+  const filteredFiles = currentList.filter(f => 
     f.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Stats por zona
-  const stats = {
-    raw: MOCK_FILES.filter(f => f.zone === 'raw').length,
-    processed: MOCK_FILES.filter(f => f.zone === 'processed').length,
-    storage: '2.4 GB'
-  };
-
   const getIcon = (type) => {
-    switch(type) {
-      case 'csv': case 'xlsx': return <FileSpreadsheet size={20} className="text-success" />;
-      case 'json': return <FileJson size={20} className="text-warning" />;
-      case 'zip': case 'bin': case 'parquet': return <Database size={20} className="text-primary" />;
-      case 'png': case 'jpg': return <ImageIcon size={20} className="text-info" />;
-      default: return <FileText size={20} className="text-secondary" />;
-    }
+    const t = type.toLowerCase();
+    if (['csv', 'xlsx', 'xls'].includes(t)) return <FileSpreadsheet size={20} className="text-success" />;
+    if (['json', 'xml'].includes(t)) return <FileJson size={20} className="text-warning" />;
+    if (['zip', 'rar', 'parquet', 'bin', 'dataset'].includes(t)) return <Database size={20} className="text-primary" />;
+    if (['png', 'jpg', 'jpeg'].includes(t)) return <ImageIcon size={20} className="text-info" />;
+    return <FileText size={20} className="text-secondary" />;
   };
 
   const getStatusBadge = (status) => {
@@ -96,8 +150,8 @@ export default function App() {
       case 'pending': return <Badge type="light"><Clock size={10} /> Pendiente</Badge>;
       case 'processing': return <Badge type="primary"><RefreshCw size={10} className="spin-animation" /> Procesando</Badge>;
       case 'ready': return <Badge type="success"><CheckCircle size={10} /> Listo para IA</Badge>;
-      case 'error': return <Badge type="warning"><AlertCircle size={10} /> Revisar Formato</Badge>;
-      default: return null;
+      case 'error': return <Badge type="warning"><AlertCircle size={10} /> Error</Badge>;
+      default: return <Badge type="light">{status}</Badge>;
     }
   };
 
@@ -114,39 +168,33 @@ export default function App() {
               </div>
               Gestor de Archivos (Data Lake)
             </h1>
-            <p className="text-muted ms-1 mb-0">Explora, organiza y gestiona el ciclo de vida de los datos del sistema.</p>
+            <p className="text-muted ms-1 mb-0">Explora, organiza y gestiona el ciclo de vida de los datos.</p>
           </div>
           
           <div className="d-flex gap-4 align-items-center">
-             <div className="d-flex gap-3 text-end">
-                <div>
-                    <span className="d-block h5 fw-bold mb-0 text-dark">{stats.raw}</span>
-                    <span className="text-muted small">Pendientes</span>
-                </div>
-                <div className="vr opacity-25"></div>
-                <div>
-                    <span className="d-block h5 fw-bold mb-0 text-dark">{stats.processed}</span>
-                    <span className="text-muted small">Procesados</span>
-                </div>
-                <div className="vr opacity-25"></div>
-                 <div>
-                    <span className="d-block h5 fw-bold mb-0 text-dark">{stats.storage}</span>
-                    <span className="text-muted small">Uso Total</span>
-                </div>
-             </div>
-             <button className="btn btn-primary d-flex align-items-center gap-2">
-                <RefreshCw size={18} /> Sincronizar
+             <button 
+                onClick={loadData} 
+                disabled={loading}
+                className="btn btn-primary d-flex align-items-center gap-2"
+             >
+                <RefreshCw size={18} className={loading ? "spin-animation" : ""} /> 
+                {loading ? "Sincronizando..." : "Sincronizar"}
              </button>
           </div>
         </div>
 
+        {error && (
+            <div className="alert alert-danger d-flex align-items-center gap-2 mb-4">
+                <AlertCircle size={18} /> {error}
+            </div>
+        )}
+
         <div className="row g-4">
-          
-          {/* SIDEBAR DE ZONAS */}
+          {/* SIDEBAR */}
           <div className="col-lg-3 col-xl-2">
              <div className="d-flex flex-column gap-3">
                 <button 
-                    onClick={() => setActiveZone('raw')}
+                    onClick={() => { setActiveZone('raw'); setSelectedFile(null); }}
                     className={`d-flex align-items-center justify-content-between p-3 rounded-3 border transition-all text-start ${activeZone === 'raw' ? 'bg-primary text-white border-primary shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
                 >
                     <div className="d-flex align-items-center gap-3">
@@ -156,13 +204,13 @@ export default function App() {
                             <div className={`small ${activeZone === 'raw' ? 'text-white opacity-75' : 'text-muted'}`}>No procesados</div>
                         </div>
                     </div>
-                    {stats.raw > 0 && (
-                        <span className={`badge rounded-pill ${activeZone === 'raw' ? 'bg-white text-primary' : 'bg-light text-dark'}`}>{stats.raw}</span>
-                    )}
+                    <span className={`badge rounded-pill ${activeZone === 'raw' ? 'bg-white text-primary' : 'bg-light text-dark'}`}>
+                        {rawFiles.length}
+                    </span>
                 </button>
 
                 <button 
-                    onClick={() => setActiveZone('processed')}
+                    onClick={() => { setActiveZone('processed'); setSelectedFile(null); }}
                     className={`d-flex align-items-center justify-content-between p-3 rounded-3 border transition-all text-start ${activeZone === 'processed' ? 'bg-success text-white border-success shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
                 >
                      <div className="d-flex align-items-center gap-3">
@@ -172,24 +220,16 @@ export default function App() {
                             <div className={`small ${activeZone === 'processed' ? 'text-white opacity-75' : 'text-muted'}`}>Listos para ML</div>
                         </div>
                     </div>
-                    <span className={`badge rounded-pill ${activeZone === 'processed' ? 'bg-white text-success' : 'bg-light text-dark'}`}>{stats.processed}</span>
+                    <span className={`badge rounded-pill ${activeZone === 'processed' ? 'bg-white text-success' : 'bg-light text-dark'}`}>
+                        {processedFiles.length}
+                    </span>
                 </button>
-
-                <div className="mt-4 pt-4 border-top">
-                    <button className="btn btn-link text-muted text-decoration-none d-flex align-items-center gap-3 w-100 px-3 hover-dark">
-                        <Archive size={18} /> Archivo Histórico
-                    </button>
-                    <button className="btn btn-link text-muted text-decoration-none d-flex align-items-center gap-3 w-100 px-3 hover-dark mt-2">
-                        <Trash2 size={18} /> Papelera
-                    </button>
-                </div>
              </div>
           </div>
 
-          {/* LISTA DE ARCHIVOS */}
+          {/* LISTA */}
           <div className="col-lg-9 col-xl-10">
             <Card className="h-100">
-                {/* Toolbar */}
                 <div className="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
                     <h5 className="fw-bold mb-0">
                         {activeZone === 'raw' ? 'Archivos sin Procesar' : 'Datasets Procesados'}
@@ -205,90 +245,66 @@ export default function App() {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
-                        <button className="btn btn-outline-secondary d-flex align-items-center gap-2">
-                            <Filter size={16} /> <span className="d-none d-md-inline">Filtros</span>
-                        </button>
                     </div>
                 </div>
 
-                {/* File Grid/List */}
-                {filteredFiles.length === 0 ? (
+                {loading && filteredFiles.length === 0 ? (
                     <div className="text-center py-5 text-muted">
-                        <Folder size={48} className="mb-3 opacity-25" />
-                        <p>No se encontraron archivos en esta zona.</p>
+                        <RefreshCw size={32} className="spin-animation mb-3 opacity-50" />
+                        <p>Cargando datos...</p>
                     </div>
                 ) : (
-                    <div className="d-flex flex-column gap-2">
-                        {/* Header de la lista (opcional, estilo tabla) */}
-                        <div className="d-flex px-3 py-2 text-muted small fw-bold text-uppercase border-bottom mb-1">
-                            <div style={{width: '40%'}}>Nombre</div>
-                            <div style={{width: '15%'}}>Estado</div>
-                            <div style={{width: '15%'}}>Tamaño</div>
-                            <div style={{width: '20%'}}>Fecha</div>
-                            <div style={{width: '10%'}} className="text-end">Acciones</div>
-                        </div>
-
-                        {filteredFiles.map((file) => (
-                            <div 
-                                key={file.id} 
-                                onClick={() => setSelectedFile(file)}
-                                className={`d-flex align-items-center px-3 py-3 rounded-3 border bg-white transition-all cursor-pointer ${selectedFile?.id === file.id ? 'border-primary ring-1 shadow-sm' : 'border-light hover-bg-light'}`}
-                            >
-                                {/* Name & Icon */}
-                                <div className="d-flex align-items-center gap-3" style={{width: '40%'}}>
-                                    <div className="p-2 rounded bg-light border">
-                                        {getIcon(file.type)}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <div className="fw-bold text-dark text-truncate">{file.name}</div>
-                                        {file.origin && <div className="text-muted small text-truncate" style={{fontSize: '0.75rem'}}>Origen: {file.origin}</div>}
-                                    </div>
-                                </div>
-
-                                {/* Status */}
-                                <div style={{width: '15%'}}>
-                                    {getStatusBadge(file.status)}
-                                </div>
-
-                                {/* Size */}
-                                <div className="text-muted small" style={{width: '15%'}}>
-                                    {file.size}
-                                </div>
-
-                                {/* Date */}
-                                <div className="text-muted small" style={{width: '20%'}}>
-                                    {file.date}
-                                </div>
-
-                                {/* Actions */}
-                                <div style={{width: '10%'}} className="d-flex justify-content-end gap-2">
-                                    {activeZone === 'raw' ? (
-                                        <>
-                                            <button className="btn btn-sm btn-light text-primary" title="Procesar ahora">
-                                                <RefreshCw size={16} />
-                                            </button>
-                                            <button className="btn btn-sm btn-light text-secondary" title="Más opciones">
-                                                <MoreVertical size={16} />
-                                            </button>
-                                        </>
-                                    ) : (
-                                         <>
-                                            <button className="btn btn-sm btn-light text-success" title="Entrenar Modelo">
-                                                <Cpu size={16} />
-                                            </button>
-                                            <button className="btn btn-sm btn-light text-secondary" title="Descargar">
-                                                <Download size={16} />
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
+                    <>
+                        {filteredFiles.length === 0 ? (
+                            <div className="text-center py-5 text-muted">
+                                <Folder size={48} className="mb-3 opacity-25" />
+                                <p>No se encontraron archivos.</p>
                             </div>
-                        ))}
-                    </div>
+                        ) : (
+                            <div className="d-flex flex-column gap-2">
+                                <div className="d-flex px-3 py-2 text-muted small fw-bold text-uppercase border-bottom mb-1">
+                                    <div style={{width: '40%'}}>Nombre</div>
+                                    <div style={{width: '15%'}}>Estado</div>
+                                    <div style={{width: '15%'}}>Tamaño</div>
+                                    <div style={{width: '20%'}}>Fecha</div>
+                                    <div style={{width: '10%'}} className="text-end">Acciones</div>
+                                </div>
+
+                                {filteredFiles.map((file) => (
+                                    <div 
+                                        key={file.id} 
+                                        onClick={() => setSelectedFile(file)}
+                                        className={`d-flex align-items-center px-3 py-3 rounded-3 border bg-white transition-all cursor-pointer ${selectedFile?.id === file.id ? 'border-primary ring-1 shadow-sm' : 'border-light hover-bg-light'}`}
+                                    >
+                                        <div className="d-flex align-items-center gap-3" style={{width: '40%'}}>
+                                            <div className="p-2 rounded bg-light border">
+                                                {getIcon(file.type)}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="fw-bold text-dark text-truncate" title={file.name}>{file.name}</div>
+                                                {file.origin && <div className="text-muted small text-truncate" style={{fontSize: '0.75rem'}}>Origen: {file.origin}</div>}
+                                            </div>
+                                        </div>
+                                        <div style={{width: '15%'}}>{getStatusBadge(file.status)}</div>
+                                        <div className="text-muted small" style={{width: '15%'}}>
+                                            {file.size || <span className="text-muted opacity-50">-</span>}
+                                        </div>
+                                        <div className="text-muted small" style={{width: '20%'}}>{file.date}</div>
+                                        <div style={{width: '10%'}} className="d-flex justify-content-end gap-2">
+                                            {activeZone === 'raw' ? (
+                                                <button className="btn btn-sm btn-light text-primary" title="Procesar"><RefreshCw size={16} /></button>
+                                            ) : (
+                                                <button className="btn btn-sm btn-light text-success" title="Entrenar"><Cpu size={16} /></button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
                 )}
             </Card>
 
-            {/* Preview Panel (Condicional si hay selección) */}
             {selectedFile && (
                 <div className="mt-4 animate-slide-up">
                     <div className="alert alert-light border shadow-sm d-flex align-items-center justify-content-between">
@@ -298,18 +314,18 @@ export default function App() {
                             </div>
                             <div>
                                 <span className="fw-bold d-block">
-                                    {activeZone === 'raw' ? '¿Deseas limpiar este archivo?' : '¿Usar para entrenamiento?'}
+                                    {activeZone === 'raw' ? 'Acción Requerida' : 'Modelo IA'}
                                 </span>
                                 <span className="small text-muted">
-                                    Archivo seleccionado: <strong>{selectedFile.name}</strong>
+                                    Archivo: <strong>{selectedFile.name}</strong>
                                 </span>
                             </div>
                          </div>
                          <div className="d-flex gap-2">
-                            <button className="btn btn-outline-secondary btn-sm" onClick={() => setSelectedFile(null)}>Cancelar</button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => setSelectedFile(null)}>Cerrar</button>
                             <button className={`btn btn-sm ${activeZone === 'raw' ? 'btn-primary' : 'btn-success'} d-flex align-items-center gap-2`}>
                                 {activeZone === 'raw' ? (
-                                    <>Ir a Preprocesamiento <ArrowRight size={16} /></>
+                                    <>Preprocesar Datos <ArrowRight size={16} /></>
                                 ) : (
                                     <>Configurar Modelo <ArrowRight size={16} /></>
                                 )}
@@ -319,13 +335,11 @@ export default function App() {
                 </div>
             )}
           </div>
-
         </div>
       </div>
       <style>{`
         .hover-lift:hover { transform: translateY(-2px); transition: all 0.2s; }
         .hover-bg-light:hover { background-color: #f8f9fa !important; }
-        .hover-dark:hover { color: #212529 !important; background-color: #e9ecef; border-radius: 4px; }
         .spin-animation { animation: spin 2s linear infinite; }
         .animate-slide-up { animation: slideUp 0.3s ease-out; }
         @keyframes spin { 100% { transform: rotate(360deg); } }

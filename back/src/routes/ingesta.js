@@ -20,13 +20,22 @@ const DB_NAME = "dscience_db"; // Debe coincidir con el usado en Python
 // Subir archivo al microservicio de ingesta
 // ==========================================
 router.post("/upload", upload.single("file"), async (req, res) => {
+  // 1. Validar que venga el archivo
   if (!req.file) {
     return res.status(400).json({ ok: false, msg: "No se envió ningún archivo" });
   }
 
+  // 2. Obtener el ID del usuario (asegúrate de que el front lo envíe o sácalo del token)
+  // Si no viene, puedes poner null o un valor por defecto temporalmente para probar
   const { usuario_id } = req.body; 
+  
+  // Validacion de seguridad basica
+  if (!usuario_id) {
+     return res.status(400).json({ ok: false, msg: "Falta el ID del usuario (owner_id)" });
+  }
 
   try {
+    // 3. Enviar al microservicio de ingesta (Python/FastAPI o similar)
     const formData = new FormData();
     formData.append("file", req.file.buffer, req.file.originalname);
 
@@ -40,10 +49,17 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 
     const { mongo_id, rows } = response.data;
 
+    // 4. GUARDAR EN POSTGRES (Aquí estaba el error)
+    // Agregamos req.file.size en la 4ta posición del array para que calce con $4
     const pgResult = await pool.query(
-      `INSERT INTO documentos (titulo, owner_id, mongo_ref, creado_en) 
-       VALUES ($1, $2, $3, NOW()) RETURNING *`,
-      [req.file.originalname, usuario_id, mongo_id]
+      `INSERT INTO documentos (titulo, owner_id, mongo_ref, size, creado_en) 
+       VALUES ($1, $2, $3, $4, NOW()) RETURNING *`,
+      [
+        req.file.originalname,  // $1
+        usuario_id,             // $2
+        mongo_id,               // $3
+        req.file.size           // $4 <--- AQUÍ AGREGAMOS EL TAMAÑO
+      ]
     );
 
     res.json({
@@ -66,7 +82,7 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 router.get("/documentos", async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, titulo, creado_en FROM documentos ORDER BY creado_en DESC"
+      "SELECT id, titulo, size, creado_en FROM documentos ORDER BY creado_en DESC"
     );
     res.json(result.rows);
   } catch (error) {
@@ -75,6 +91,18 @@ router.get("/documentos", async (req, res) => {
   }
 });
 
+router.get("/documentosprocesados", async (req, res) => {
+  try {
+    // CORRECCIÓN AQUÍ: ORDER BY created_at (no creado_en)
+    const result = await pool.query(
+      "SELECT id, documento_original_id, nombre_configuracion, mongo_ref, created_at FROM datasets_procesados ORDER BY created_at DESC"
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Error al obtener documentos procesados" });
+  }
+});
 // ==========================================
 // 3. GET /api/ingesta/documentos/:id/columnas
 // Obtener columnas detectadas (desde Mongo)

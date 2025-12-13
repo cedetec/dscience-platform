@@ -33,6 +33,7 @@ CREATE TABLE documentos (
     titulo VARCHAR(255),
     owner_id INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
     mongo_ref VARCHAR(255),  -- referencia al _id de Mongo
+    size BIGINT,          -- tamaño en bytes
     creado_en TIMESTAMP DEFAULT NOW()
 );
 
@@ -45,6 +46,7 @@ CREATE TABLE datasets_procesados (
     nombre_configuracion VARCHAR(150), -- Ej: "Normalizado sin columna ID"
     target_column VARCHAR(100),        -- Ej: "Test Results" (NULL para clustering)
     mongo_ref VARCHAR(255),            -- referencia al _id de Mongo (Colección: processed_data)
+    size BIGINT,                      -- tamaño en bytes        
     created_at TIMESTAMP DEFAULT NOW()
 );
 
