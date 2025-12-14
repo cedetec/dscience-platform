@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Users, Box, FileText, Activity, Server, Clock, 
-  PlayCircle, StopCircle, RefreshCw, Terminal, Shield 
+  PlayCircle, StopCircle, RefreshCw, Terminal, Shield, CheckCircle
 } from 'lucide-react';
 
 // --- Componentes UI Reutilizables ---
@@ -105,7 +105,31 @@ function Admin() {
 
   const runningCount = dockerContainers.filter(c => c.status === 'running').length;
   const stoppedCount = dockerContainers.filter(c => c.status !== 'running').length;
-    return (
+
+  const [stats, setFileStats] = useState({
+    total: 0,
+    procesados: 0,
+    pendientes: 0
+  });
+
+  // 2. Obtener datos al cargar
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch("http://localhost:3000/api/ingesta/stats"); // Ajusta tu URL
+        const data = await res.json();
+        if (data.ok) {
+          setFileStats(data.stats);
+        }
+      } catch (error) {
+        console.error("Error cargando stats de archivos", error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  return (
     <div className="bg-light min-vh-100 py-4 font-sans text-dark">
       <div className="container-fluid" style={{ maxWidth: '1600px' }}>
         
@@ -171,23 +195,55 @@ function Admin() {
                     </div>
                     <div className="mt-3 small text-muted">
                         8 listos para inferencia
-                    </div>
+                    </div>  
                 </Card>
             </div>
 
             <div className="col-md-6 col-lg-3">
                 <Card className="h-100 border-start border-4 border-warning">
-                    <div className="d-flex justify-content-between align-items-start">
-                        <div>
-                            <p className="text-uppercase text-muted small fw-bold mb-1">Data Ingestada</p>
-                            <h2 className="fw-bold text-dark mb-0">{estadisticas.archivosSubidos}</h2>
+        
+                    {/* PARTE SUPERIOR: TOTAL GENERAL */}
+                    <div className="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <p className="text-uppercase text-muted small fw-bold mb-1">Data Ingestada</p>
+                        <h2 className="fw-bold text-dark mb-0 display-6" style={{ fontSize: '2rem' }}>
+                        {stats.total}
+                        </h2>
+                        <span className="small text-muted">Documentos totales</span>
+                    </div>
+                    <div className="p-3 bg-warning bg-opacity-10 rounded-3 text-warning">
+                        <FileText size={24} />
+                    </div>
+                    </div>
+
+                    {/* PARTE INFERIOR: DETALLE (Procesados vs Pendientes) */}
+                    <div className="pt-3 border-top d-flex justify-content-between align-items-center">
+                    
+                    {/* Procesados (Verde) */}
+                    <div className="d-flex align-items-center gap-2">
+                        <div className="bg-success bg-opacity-10 p-1 rounded-circle d-flex align-items-center justify-content-center" style={{width: 24, height: 24}}>
+                            <CheckCircle size={14} className="text-success" />
                         </div>
-                        <div className="p-2 bg-warning bg-opacity-10 rounded text-warning">
-                            <FileText size={24} />
+                        <div className="d-flex flex-column" style={{ lineHeight: '1.2' }}>
+                        <span className="fw-bold text-dark">{stats.procesados}</span>
+                        <span className="text-muted text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.5px' }}>Listos</span>
                         </div>
                     </div>
-                    <div className="mt-3 small text-muted">
-                        Archivos procesados correctamente
+
+                    {/* Separador Vertical */}
+                    <div className="vr opacity-25" style={{ height: '25px' }}></div>
+
+                    {/* Pendientes (Naranja/Amarillo) */}
+                    <div className="d-flex align-items-center gap-2">
+                        <div className="d-flex flex-column text-end" style={{ lineHeight: '1.2' }}>
+                        <span className="fw-bold text-dark">{stats.pendientes}</span>
+                        <span className="text-muted text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.5px' }}>Pendientes</span>
+                        </div>
+                        <div className="bg-warning bg-opacity-10 p-1 rounded-circle d-flex align-items-center justify-content-center" style={{width: 24, height: 24}}>
+                            <Clock size={14} className="text-warning" />
+                        </div>
+                    </div>
+
                     </div>
                 </Card>
             </div>

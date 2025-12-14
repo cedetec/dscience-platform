@@ -103,6 +103,33 @@ router.get("/documentosprocesados", async (req, res) => {
     res.status(500).json({ error: "Error al obtener documentos procesados" });
   }
 });
+
+router.get("/stats", async (req, res) => {
+  try {
+    // Ejecutamos ambas consultas en paralelo
+    const [totalDocsRes, totalProcRes] = await Promise.all([
+      pool.query("SELECT COUNT(*) FROM documentos"),
+      pool.query("SELECT COUNT(*) FROM datasets_procesados")
+    ]);
+
+    const procesados = parseInt(totalProcRes.rows[0].count, 10);
+    const pendientes = parseInt(totalDocsRes.rows[0].count, 10);
+    const total  = procesados + pendientes;
+    res.json({
+      ok: true,
+      stats: {
+        total,
+        procesados,
+        pendientes
+      }
+    });
+
+  } catch (error) {
+    console.error("Error obteniendo estadísticas:", error);
+    res.status(500).json({ ok: false, error: "Error de servidor" });
+  }
+});
+
 // ==========================================
 // 3. GET /api/ingesta/documentos/:id/columnas
 // Obtener columnas detectadas (desde Mongo)

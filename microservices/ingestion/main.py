@@ -22,7 +22,11 @@ async def ingest_document(file: UploadFile = File(...)):
         
         # 2. Crear DataFrame
         if filename.endswith('.csv'):
-            df = pd.read_csv(io.BytesIO(contents))
+            df = pd.read_csv(
+                io.BytesIO(contents),
+                sep=None,
+                engine='python'
+            )
         elif filename.endswith(('.xls', '.xlsx')):
             df = pd.read_excel(io.BytesIO(contents))
         else:
