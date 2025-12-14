@@ -48,14 +48,15 @@ router.post("/procesar", async (req, res) => {
     // 4. Guardar en PostgreSQL incluyendo el SIZE
     await pool.query(
         `INSERT INTO datasets_procesados 
-        (documento_original_id, nombre_configuracion, target_column, mongo_ref, size, created_at)
-        VALUES ($1, $2, $3, $4, $5, NOW())`,
+        (documento_original_id, nombre_configuracion, target_column, mongo_ref, size, task_type, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
         [
             documento_id, 
             config_name, 
             target, 
             processed_id, 
-            file_size || 0 // Si Python no lo manda, guardamos 0 para que no falle
+            file_size || 0 ,// Si Python no lo manda, guardamos 0 para que no falle
+            task_type || 'clustering'
         ]
     );
 

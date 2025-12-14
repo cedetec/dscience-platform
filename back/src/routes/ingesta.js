@@ -95,7 +95,7 @@ router.get("/documentosprocesados", async (req, res) => {
   try {
     // CORRECCIÓN AQUÍ: ORDER BY created_at (no creado_en)
     const result = await pool.query(
-      "SELECT id, documento_original_id, nombre_configuracion, mongo_ref, created_at FROM datasets_procesados ORDER BY created_at DESC"
+      "SELECT id, documento_original_id, nombre_configuracion, mongo_ref, task_type, size, created_at FROM datasets_procesados ORDER BY created_at DESC"
     );
     res.json(result.rows);
   } catch (error) {

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon,
   MoreVertical, Search, Filter, Download, Trash2, CheckCircle, 
-  Clock, AlertCircle, HardDrive, Database, ArrowRight, Archive, 
+  Clock, AlertCircle, HardDrive, Database, ArrowRight, Archive, Layers, 
+  BrainCircuit, TrendingUp, Sliders,
   RefreshCw, Cpu
 } from 'lucide-react';
 
@@ -94,6 +95,7 @@ export default function FileManager() {
                 return {
                     id: item.id,
                     name: item.titulo,
+                    task: item.task_type,
                     size: formatBytes(item.size),  
                     date: formatDate(item.creado_en),
                     type: getExtension(item.titulo),
@@ -106,6 +108,7 @@ export default function FileManager() {
             return {
                 id: item.id,
                 name: item.nombre_configuracion, 
+                task: item.task_type,
                 size: item.size ? formatBytes(item.size) : '-', 
                 date: formatDate(item.created_at),
                 type: 'parquet', // Asumimos parquet o vector para procesados
@@ -152,6 +155,21 @@ export default function FileManager() {
       case 'ready': return <Badge type="success"><CheckCircle size={10} /> Listo para IA</Badge>;
       case 'error': return <Badge type="warning"><AlertCircle size={10} /> Error</Badge>;
       default: return <Badge type="light">{status}</Badge>;
+    }
+  };
+
+  const getModeloBadge = (taskType) => {
+    switch(taskType) {
+        case 'clustering': 
+            return <Badge type="purple"><Layers size={10}/> Agrupamiento</Badge>;
+        case 'classification': 
+            return <Badge type="warning"><BrainCircuit size={10}/> Clasificación</Badge>;
+        case 'prediction': 
+            return <Badge type="success"><TrendingUp size={10}/> Predicción</Badge>;
+        case 'optimization': 
+            return <Badge type="primary"><Sliders size={10}/> Optimización</Badge>;
+        default: 
+            return <Badge type="light">General</Badge>;
     }
   };
 
@@ -265,11 +283,12 @@ export default function FileManager() {
                                 <div className="d-flex px-3 py-2 text-muted small fw-bold text-uppercase border-bottom mb-1">
                                     <div style={{width: '40%'}}>Nombre</div>
                                     <div style={{width: '15%'}}>Estado</div>
-                                    <div style={{width: '15%'}}>Tamaño</div>
-                                    <div style={{width: '20%'}}>Fecha</div>
+                                    <div style={{width: '10%'}}>Modelo</div>
+                                    <div style={{width: '10%'}}>Tamaño</div>
+                                    <div style={{width: '15%'}}>Fecha</div>
                                     <div style={{width: '10%'}} className="text-end">Acciones</div>
                                 </div>
-
+                                
                                 {filteredFiles.map((file) => (
                                     <div 
                                         key={file.id} 
@@ -285,11 +304,12 @@ export default function FileManager() {
                                                 {file.origin && <div className="text-muted small text-truncate" style={{fontSize: '0.75rem'}}>Origen: {file.origin}</div>}
                                             </div>
                                         </div>
-                                        <div style={{width: '15%'}}>{getStatusBadge(file.status)}</div>
-                                        <div className="text-muted small" style={{width: '15%'}}>
+                                        <div style={{ width: '15%', paddingInline: '8px' }}>{getStatusBadge(file.status)}</div>
+                                        <div style={{width: '10%'}}>{getModeloBadge(file.task)}</div>
+                                        <div className="text-muted small" style={{width: '10%'}}>
                                             {file.size || <span className="text-muted opacity-50">-</span>}
                                         </div>
-                                        <div className="text-muted small" style={{width: '20%'}}>{file.date}</div>
+                                        <div className="text-muted small" style={{width: '15%'}}>{file.date}</div>
                                         <div style={{width: '10%'}} className="d-flex justify-content-end gap-2">
                                             {activeZone === 'raw' ? (
                                                 <button className="btn btn-sm btn-light text-primary" title="Procesar"><RefreshCw size={16} /></button>

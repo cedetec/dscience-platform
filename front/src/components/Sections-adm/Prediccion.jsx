@@ -10,7 +10,8 @@ import {
   CheckCircle,
   Cpu,
   RefreshCw,
-  FileText
+  FileText,
+  AlertTriangle
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -28,8 +29,26 @@ import {
 
 } from 'recharts';
 
-// --- Componentes UI Reutilizables (Adaptados a Bootstrap) ---
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
+// --- SERVICIOS ---
+const getDocumentosProce = async () => {  
+  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
+  if (!res.ok) throw new Error("Error al obtener documentos");
+  return await res.json();
+};
+
+// --- UTILIDADES ---
+const formatBytes = (bytes, decimals = 2) => {
+    if (!+bytes) return '0 B';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+};
+
+// --- Componentes UI Reutilizables (Adaptados a Bootstrap) ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">
@@ -68,6 +87,10 @@ const MODEL_TYPES = [
 ];
 
 export default function App() {
+  // 1. ESTADO DE DATASETS (En lugar de la constante)
+  const [datasets, setDatasets] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+
   // Estado de Configuración
   const [selectedDataset, setSelectedDataset] = useState(AVAILABLE_DATASETS[0].id);
   const [modelType, setModelType] = useState('rf');
@@ -87,6 +110,42 @@ export default function App() {
 
   // Referencias para animación
   const progressInterval = useRef(null);
+
+   // 2. CARGAR Y FILTRAR DATASETS AL INICIO
+    useEffect(() => {
+      const fetchData = async () => {
+        setLoadingData(true);
+        try {
+          const docs = await getDocumentosProce();
+          
+          // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
+          const clusteringDocs = docs.filter(doc => doc.task_type === 'prediction');
+  
+          // B. MAPEO: Transformamos al formato visual
+          const formatted = clusteringDocs.map(doc => ({
+            id: doc.id,
+            name: doc.nombre_configuracion || "Sin nombre",
+            rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+            size: formatBytes(doc.size),
+            type: 'Vectorizado' // O el formato que prefieras
+          }));
+  
+          setDatasets(formatted);
+  
+          // Seleccionar el primero por defecto si existe
+          if (formatted.length > 0) {
+            setSelectedDataset(formatted[0].id);
+          }
+  
+        } catch (error) {
+          console.error("Error cargando datasets:", error);
+        } finally {
+          setLoadingData(false);
+        }
+      };
+  
+      fetchData();
+    }, []);
 
   // Función para simular entrenamiento
   const startTraining = () => {
@@ -193,31 +252,56 @@ export default function App() {
                 
                 <div className="mb-3">
                   <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Archivo Fuente</label>
-                  <div className="d-flex flex-column gap-2">
-                    {AVAILABLE_DATASETS.map((ds) => (
-                      <div 
-                        key={ds.id}
-                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
-                          selectedDataset === ds.id 
-                            ? 'border-primary bg-primary bg-opacity-10' 
-                            : 'border-light bg-white'
-                        } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                        style={{ cursor: status === 'idle' ? 'pointer' : 'default' }}
-                      >
-                        <div className="d-flex align-items-center gap-3 overflow-hidden">
-                          <FileText size={18} className={selectedDataset === ds.id ? 'text-primary' : 'text-muted'} />
-                          <div className="text-truncate">
-                            <p className={`mb-0 fw-medium text-truncate ${selectedDataset === ds.id ? 'text-primary' : 'text-dark'}`} style={{ fontSize: '0.9rem' }}>
-                              {ds.name}
-                            </p>
-                            <small className="text-muted">{ds.rows.toLocaleString()} filas • {ds.size}</small>
-                          </div>
-                        </div>
-                        {selectedDataset === ds.id && <CheckCircle size={16} className="text-primary flex-shrink-0" />}
+                  
+                  {/* --- INICIO DE LA LÓGICA DINÁMICA --- */}
+                  
+                  {loadingData ? (
+                      // A. ESTADO DE CARGA
+                      <div className="text-center py-4 text-muted">
+                          <RefreshCw className="spin-animation mb-2" />
+                          <p className="small mb-0">Buscando archivos de predicción...</p>
                       </div>
-                    ))}
-                  </div>
+                  ) : datasets.length === 0 ? (
+                      // B. ESTADO VACÍO (LO QUE PEDISTE)
+                      <div className="alert alert-warning d-flex align-items-start gap-2 small p-3">
+                          <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
+                          <div>
+                              <strong>No hay archivos disponibles.</strong>
+                              <div className="mt-1">
+                                  Para usar este módulo, debes subir y preprocesar un archivo seleccionando el modelo <b>"Predicción"</b>.
+                              </div>
+                          </div>
+                      </div>
+                  ) : (
+                      // C. LISTA DE ARCHIVOS (SI HAY DATOS)
+                      <div className="d-flex flex-column gap-2">
+                        {datasets.map((ds) => (
+                          <div 
+                            key={ds.id}
+                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
+                              selectedDataset === ds.id 
+                                ? 'border-primary bg-primary bg-opacity-10' 
+                                : 'border-light bg-white'
+                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
+                            style={{ cursor: status === 'idle' ? 'pointer' : 'default' }}
+                          >
+                            <div className="d-flex align-items-center gap-3 overflow-hidden">
+                              <FileText size={18} className={selectedDataset === ds.id ? 'text-primary' : 'text-muted'} />
+                              <div className="text-truncate">
+                                <p className={`mb-0 fw-medium text-truncate ${selectedDataset === ds.id ? 'text-primary' : 'text-dark'}`} style={{ fontSize: '0.9rem' }}>
+                                  {ds.name}
+                                </p>
+                                <small className="text-muted">{ds.rows} filas • {ds.size}</small>
+                              </div>
+                            </div>
+                            {selectedDataset === ds.id && <CheckCircle size={16} className="text-primary flex-shrink-0" />}
+                          </div>
+                        ))}
+                      </div>
+                  )}
+                  
+                  {/* --- FIN DE LA LÓGICA DINÁMICA --- */}
                 </div>
               </Card>
 

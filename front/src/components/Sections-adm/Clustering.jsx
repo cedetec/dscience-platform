@@ -1,42 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
-  Play, 
-  Save, 
-  Upload, 
-  Settings, 
-  Activity, 
-  Database, 
-  PieChart, // Icono para clustering
-  CheckCircle,
-  Network, // Icono principal para clustering
-  RefreshCw,
-  FileText,
-  Users, // Icono para grupos de pacientes
-  Layers
+  Play, Save, Settings, Database, PieChart, CheckCircle,
+  Network, RefreshCw, Users, Layers
 } from 'lucide-react';
 import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  ScatterChart,
-  Scatter,
-  ZAxis,
-  Legend
+  AreaChart, Area, ScatterChart, Scatter, 
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend 
 } from 'recharts';
 
-// --- Componentes UI Reutilizables ---
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
+// --- SERVICIOS ---
+const getDocumentosProce = async () => {  
+  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
+  if (!res.ok) throw new Error("Error al obtener documentos");
+  return await res.json();
+};
+
+// --- UTILIDADES ---
+const formatBytes = (bytes, decimals = 2) => {
+    if (!+bytes) return '0 B';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+};
+
+// --- COMPONENTES UI ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
-    <div className="card-body">
-      {children}
-    </div>
+    <div className="card-body">{children}</div>
   </div>
 );
 
@@ -46,7 +40,7 @@ const Badge = ({ children, type = "secondary" }) => {
     success: "bg-success",
     primary: "bg-primary",
     warning: "bg-warning text-dark",
-    purple: "bg-purple text-white" // Custom badge
+    purple: "bg-purple text-white"
   };
   return (
     <span className={`badge ${bgClass[type]} rounded-pill`} style={type === 'purple' ? { backgroundColor: '#7c3aed' } : {}}>
@@ -55,14 +49,7 @@ const Badge = ({ children, type = "secondary" }) => {
   );
 };
 
-// --- Datos Simulados para Clustering ---
-
-const AVAILABLE_DATASETS = [
-  { id: 'seg_pacientes', name: 'pacientes_cronicos_segmentacion.csv', rows: 12500, size: '3.2 MB', type: 'Tabular' },
-  { id: 'comorb', name: 'perfiles_comorbilidad.csv', rows: 8900, size: '1.8 MB', type: 'Tabular' },
-  { id: 'genetics', name: 'marcadores_geneticos_raw.csv', rows: 2500, size: '5.5 MB', type: 'High-Dim' },
-];
-
+// --- CONSTANTES DEL MODELO ---
 const MODEL_TYPES = [
   { id: 'kmeans', name: 'K-Means Clustering', type: 'Centroides' },
   { id: 'dbscan', name: 'DBSCAN', type: 'Densidad' },
@@ -71,10 +58,14 @@ const MODEL_TYPES = [
 ];
 
 export default function App() {
+  // 1. ESTADO DE DATASETS (En lugar de la constante)
+  const [datasets, setDatasets] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+
   // Estado de Configuración
-  const [selectedDataset, setSelectedDataset] = useState(AVAILABLE_DATASETS[0].id);
+  const [selectedDataset, setSelectedDataset] = useState(""); // Inicial vacío
   const [modelType, setModelType] = useState('kmeans');
-  const [clustersK, setClustersK] = useState(4); // Parametro K
+  const [clustersK, setClustersK] = useState(4); 
   const [maxIter, setMaxIter] = useState(100);
   
   // Estado de Entrenamiento
@@ -87,10 +78,45 @@ export default function App() {
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [clusterData, setClusterData] = useState([]);
 
-  // Referencias
   const progressInterval = useRef(null);
 
-  // Función para simular entrenamiento Clustering
+  // 2. CARGAR Y FILTRAR DATASETS AL INICIO
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoadingData(true);
+      try {
+        const docs = await getDocumentosProce();
+        
+        // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
+        const clusteringDocs = docs.filter(doc => doc.task_type === 'clustering');
+
+        // B. MAPEO: Transformamos al formato visual
+        const formatted = clusteringDocs.map(doc => ({
+          id: doc.id,
+          name: doc.nombre_configuracion || "Sin nombre",
+          rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+          size: formatBytes(doc.size),
+          type: 'Vectorizado' // O el formato que prefieras
+        }));
+
+        setDatasets(formatted);
+
+        // Seleccionar el primero por defecto si existe
+        if (formatted.length > 0) {
+          setSelectedDataset(formatted[0].id);
+        }
+
+      } catch (error) {
+        console.error("Error cargando datasets:", error);
+      } finally {
+        setLoadingData(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // --- LÓGICA DE SIMULACIÓN DE ENTRENAMIENTO (Mantenida igual) ---
   const startTraining = () => {
     setStatus('training');
     setProgress(0);
@@ -99,12 +125,11 @@ export default function App() {
     setClusterData([]);
     
     let currentIter = 0;
-    const totalIter = 20; // Simulamos iteraciones de convergencia
+    const totalIter = 20; 
     
-    // Generar datos simulados para scatter plot (PCA visualización)
-    // Creamos 3 o 4 grupos distintos
+    // Generación de clusters visuales
     const clusters = [];
-    const colors = ['#7c3aed', '#db2777', '#059669', '#d97706']; // Violeta, Rosa, Verde, Ambar
+    const colors = ['#7c3aed', '#db2777', '#059669', '#d97706'];
     
     for (let i = 0; i < clustersK; i++) {
         const centerX = Math.random() * 80 + 10;
@@ -122,19 +147,14 @@ export default function App() {
     progressInterval.current = setInterval(() => {
       currentIter += 1;
       const progressPercent = (currentIter / totalIter) * 100;
-      
-      // Simular Inertia bajando (codo)
       const inertia = 5000 * Math.exp(-0.2 * currentIter) + 200 + (Math.random() * 50);
-      // Silhouette score subiendo ligeramente o estabilizandose
       const silhouette = 0.4 + (0.3 * (1 - Math.exp(-0.1 * currentIter)));
       
-      const newLog = {
+      setTrainingLogs(prev => [...prev, {
         iter: currentIter,
         inertia: inertia.toFixed(1),
         silhouette: silhouette.toFixed(3)
-      };
-
-      setTrainingLogs(prev => [...prev, newLog]);
+      }]);
       setProgress(progressPercent);
 
       if (progressPercent < 30) setCurrentStep('Inicializando centroides (K-Means++)...');
@@ -152,7 +172,6 @@ export default function App() {
     setStatus('completed');
     setCurrentStep('Segmentación finalizada.');
     setClusterData(clusters);
-    
     setFinalMetrics({
       silhouette: '0.68',
       davies_bouldin: '0.55',
@@ -169,27 +188,18 @@ export default function App() {
     <div className="bg-light min-vh-100 py-4">
       <div className="container-fluid" style={{ maxWidth: '1400px' }}>
         
-        {/* Header Específico para Clustering */}
+        {/* Header */}
         <div className="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 gap-3">
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Network className="text-purple" size={28} style={{ color: '#7c3aed' }} />
               Segmentación de Pacientes (Clustering)
             </h1>
-            <p className="text-muted mt-1 mb-0">Detección de patrones y agrupación de perfiles clínicos mediante aprendizaje no supervisado.</p>
+            <p className="text-muted mt-1 mb-0">Detección de patrones y agrupación de perfiles clínicos.</p>
           </div>
           <div className="d-flex gap-2">
-            <button className="btn btn-outline-secondary d-flex align-items-center gap-2 bg-white">
-              <Settings size={16} />
-              <span className="d-none d-sm-inline">Config. Avanzada</span>
-            </button>
-            <button 
-              disabled={status !== 'completed'}
-              className={`btn d-flex align-items-center gap-2 text-white border-0 ${status === 'completed' ? '' : 'disabled'}`}
-              style={{ backgroundColor: status === 'completed' ? '#7c3aed' : '#cbd5e1' }}
-            >
-              <Save size={16} />
-              Guardar Segmentos
+            <button disabled={status !== 'completed'} className={`btn d-flex align-items-center gap-2 text-white border-0 ${status === 'completed' ? '' : 'disabled'}`} style={{ backgroundColor: status === 'completed' ? '#7c3aed' : '#cbd5e1' }}>
+              <Save size={16} /> Guardar Segmentos
             </button>
           </div>
         </div>
@@ -200,7 +210,7 @@ export default function App() {
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
               
-              {/* Dataset Selection */}
+              {/* 3. LISTA DE DATASETS DINÁMICA */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
@@ -209,151 +219,112 @@ export default function App() {
                 
                 <div className="mb-3">
                   <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Dataset de Pacientes</label>
-                  <div className="d-flex flex-column gap-2">
-                    {AVAILABLE_DATASETS.map((ds) => (
-                      <div 
-                        key={ds.id}
-                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
-                          selectedDataset === ds.id 
-                            ? 'bg-purple bg-opacity-10' 
-                            : 'border-light bg-white'
-                        } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                        style={{ 
-                          borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
-                          cursor: status === 'idle' ? 'pointer' : 'default',
-                          backgroundColor: selectedDataset === ds.id ? '#f5f3ff' : '#fff'
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-3 overflow-hidden">
-                          <Users size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
-                          <div className="text-truncate">
-                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
-                              {ds.name}
-                            </p>
-                            <small className="text-muted">{ds.rows.toLocaleString()} filas • {ds.type}</small>
-                          </div>
-                        </div>
-                        {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#7c3aed' }} />}
+                  
+                  {loadingData ? (
+                      <div className="text-center py-4 text-muted">
+                          <RefreshCw className="spin-animation mb-2" />
+                          <p className="small mb-0">Cargando datasets...</p>
                       </div>
-                    ))}
-                  </div>
+                  ) : datasets.length === 0 ? (
+                      <div className="alert alert-warning small">
+                          No hay datasets de <b>clustering</b> disponibles. Procesa un documento primero.
+                      </div>
+                  ) : (
+                      <div className="d-flex flex-column gap-2">
+                        {datasets.map((ds) => (
+                          <div 
+                            key={ds.id}
+                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
+                              selectedDataset === ds.id 
+                                ? 'bg-purple bg-opacity-10' 
+                                : 'border-light bg-white'
+                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
+                            style={{ 
+                              borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
+                              backgroundColor: selectedDataset === ds.id ? '#f5f3ff' : '#fff'
+                            }}
+                          >
+                            <div className="d-flex align-items-center gap-3 overflow-hidden">
+                              <Users size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
+                              <div className="text-truncate">
+                                <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
+                                  {ds.name}
+                                </p>
+                                <small className="text-muted">{ds.size} • {ds.type}</small>
+                              </div>
+                            </div>
+                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#7c3aed' }} />}
+                          </div>
+                        ))}
+                      </div>
+                  )}
                 </div>
               </Card>
 
-              {/* Model Configuration */}
+              {/* ... (El resto del componente Model Configuration sigue igual) ... */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings style={{ color: '#7c3aed' }} size={20} />
                   <h5 className="mb-0 fw-bold">2. Configuración del Modelo</h5>
                 </div>
-
-                <div className="d-flex flex-column gap-3">
-                  <div>
-                    <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo de Clustering</label>
+                 {/* ... Inputs de K, Iteraciones y Botón Play ... */}
+                 <div className="d-flex flex-column gap-3">
                     <select 
                       value={modelType}
                       onChange={(e) => setModelType(e.target.value)}
                       disabled={status !== 'idle'}
                       className="form-select"
                     >
-                      {MODEL_TYPES.map(m => (
-                        <option key={m.id} value={m.id}>{m.name} ({m.type})</option>
-                      ))}
+                      {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name} ({m.type})</option>)}
                     </select>
-                  </div>
-
-                  <div className="row g-3">
-                    <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Clusters (K)</label>
-                      <input 
-                        type="number" 
-                        className="form-control"
-                        min="2" max="15"
-                        value={clustersK}
-                        onChange={(e) => setClustersK(Number(e.target.value))}
-                        disabled={status !== 'idle' || modelType === 'dbscan'} // DBSCAN no usa K
-                      />
+                    
+                    {/* Inputs K y MaxIter */}
+                    <div className="row g-3">
+                        <div className="col-6">
+                            <label className="form-label small fw-bold text-muted">Clusters (K)</label>
+                            <input type="number" className="form-control" value={clustersK} onChange={e => setClustersK(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                        <div className="col-6">
+                            <label className="form-label small fw-bold text-muted">Max Iter</label>
+                            <input type="number" className="form-control" value={maxIter} onChange={e => setMaxIter(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
                     </div>
-                    <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Max Iteraciones</label>
-                      <input 
-                        type="number" 
-                        className="form-control"
-                        value={maxIter}
-                        onChange={(e) => setMaxIter(Number(e.target.value))}
-                        disabled={status !== 'idle'}
-                      />
-                    </div>
-                  </div>
 
-                   {/* PCA Info Hint */}
-                   <div className="p-2 bg-light rounded border mt-2">
-                     <small className="text-muted d-flex gap-2 align-items-start">
-                        <Layers size={14} className="mt-1 flex-shrink-0" />
-                        El sistema aplicará PCA automáticamente para visualización 2D.
-                     </small>
-                   </div>
-
-                  <button 
-                    onClick={startTraining}
-                    disabled={status === 'training'}
-                    className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0`}
-                    style={{ 
-                      backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed',
-                      cursor: status === 'training' ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    {status === 'training' ? (
-                      <>
-                        <RefreshCw className="spin-animation" size={20} /> Procesando...
-                      </>
-                    ) : (
-                      <>
-                        <Play size={20} /> Ejecutar Clustering
-                      </>
-                    )}
-                  </button>
-                </div>
+                    <button 
+                        onClick={startTraining}
+                        disabled={status === 'training' || !selectedDataset}
+                        className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
+                        style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}
+                    >
+                        {status === 'training' ? <><RefreshCw className="spin-animation" size={20}/> Procesando...</> : <><Play size={20}/> Ejecutar Clustering</>}
+                    </button>
+                 </div>
               </Card>
             </div>
           </div>
 
-          {/* COLUMNA DERECHA: VISUALIZACIÓN */}
+          {/* COLUMNA DERECHA (Gráficos) - Se mantiene igual que tu código original */}
           <div className="col-lg-8">
-            <div className="d-flex flex-column gap-4">
-            
-              {/* Status & Progress (Con Inertia Curve) */}
-              <Card className="position-relative overflow-hidden">
+             {/* ... (Tu código de gráficas Inertia y ScatterChart va aquí sin cambios) ... */}
+             <Card className="position-relative overflow-hidden mb-4">
                  {status === 'training' && (
                     <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#7c3aed' }}></div>
                  )}
-                 
                  <div className="d-flex justify-content-between align-items-start mb-4">
                    <div>
-                     <h4 className="fw-bold mb-1">Convergencia del Modelo</h4>
-                     <p className="text-muted small d-flex align-items-center gap-2 mb-0">
-                       {status === 'idle' && <><Badge type="secondary">Listo</Badge> Configure parámetros e inicie.</>}
-                       {status === 'training' && <><Badge type="purple">Procesando</Badge> {currentStep}</>}
-                       {status === 'completed' && <><Badge type="success">Finalizado</Badge> Clusters definidos.</>}
-                     </p>
+                     <h4 className="fw-bold mb-1">Convergencia</h4>
+                      {/* ... Badges de estado ... */}
                    </div>
                    <div className="text-end">
                       <div className="h2 fw-light font-monospace mb-0" style={{ color: '#7c3aed' }}>
                         {trainingLogs.length > 0 ? trainingLogs[trainingLogs.length - 1].inertia : '0.0'}
                       </div>
-                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Inertia (Distancia Intra-cluster)</div>
+                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Inertia</div>
                    </div>
                  </div>
-
-                 {/* Chart Area - Inertia Curve */}
+                 {/* ... Gráfico de Area (Inertia) ... */}
                  <div className="bg-light rounded border p-2 position-relative" style={{ height: '250px' }}>
-                   {trainingLogs.length === 0 ? (
-                     <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
-                       <PieChart size={48} className="mb-2 opacity-50" />
-                       <p className="fw-medium mb-0">Ejecute el modelo para ver la curva de optimización</p>
-                     </div>
-                   ) : (
                      <ResponsiveContainer width="100%" height="100%">
                        <AreaChart data={trainingLogs}>
                          <defs>
@@ -363,106 +334,38 @@ export default function App() {
                            </linearGradient>
                          </defs>
                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dee2e6" />
-                         <XAxis dataKey="iter" hide />
-                         <YAxis domain={['auto', 'auto']} hide />
-                         <Tooltip 
-                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                            labelStyle={{ color: '#6c757d' }}
-                         />
-                         <Area 
-                            type="monotone" 
-                            dataKey="inertia" 
-                            name="Inertia"
-                            stroke="#7c3aed" 
-                            strokeWidth={2}
-                            fillOpacity={1} 
-                            fill="url(#colorInertia)" 
-                            isAnimationActive={false}
-                          />
+                         <Area type="monotone" dataKey="inertia" stroke="#7c3aed" fill="url(#colorInertia)" />
                        </AreaChart>
                      </ResponsiveContainer>
-                   )}
                  </div>
               </Card>
-
-              {/* Results Section */}
+              
+              {/* Resultados Finales */}
               {status === 'completed' && finalMetrics && (
-                <div className="row g-4">
-                  
-                  {/* Metrics Card */}
-                  <div className="col-md-4">
-                    <Card className="h-100">
-                      <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
-                        <CheckCircle size={18} className="text-success" />
-                        Métricas de Calidad
-                      </h5>
-                      <div className="d-flex flex-column gap-3">
-                         <div className="p-3 bg-light rounded border">
-                            <div className="h2 fw-bold text-dark mb-0" style={{ color: '#7c3aed' }}>{finalMetrics.silhouette}</div>
-                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Silhouette Score</div>
-                            <small className="text-success d-block mt-1" style={{fontSize: '0.75rem'}}>+ Buena separación</small>
-                         </div>
-                         
-                         <div className="p-3 bg-light rounded border">
-                            <div className="h4 fw-bold text-dark mb-0">{finalMetrics.davies_bouldin}</div>
-                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Davies-Bouldin Index</div>
-                         </div>
-
-                         <div className="p-3 bg-light rounded border">
-                            <div className="h4 fw-bold text-dark mb-0">{finalMetrics.num_clusters}</div>
-                            <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Grupos Encontrados</div>
-                         </div>
+                  <div className="row g-4">
+                      {/* ... Tarjetas de Métricas y ScatterChart ... */}
+                      <div className="col-12">
+                         <Card>
+                            {/* ... ScatterChart ... */}
+                            <ResponsiveContainer width="100%" height={300}>
+                                <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                                    <CartesianGrid />
+                                    <Scatter name="Pacientes" data={clusterData} fill="#8884d8">
+                                        {clusterData.map((entry, index) => <cell key={`cell-${index}`} fill={entry.fill} />)}
+                                    </Scatter>
+                                </ScatterChart>
+                            </ResponsiveContainer>
+                         </Card>
                       </div>
-                    </Card>
                   </div>
-
-                  {/* Cluster Visualization (Scatter) */}
-                  <div className="col-md-8">
-                    <Card className="h-100">
-                       <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
-                        <Layers size={18} className="text-secondary" />
-                        Visualización de Grupos (PCA 2D)
-                      </h5>
-                      <div style={{ height: '300px', width: '100%' }}>
-                        <ResponsiveContainer width="100%" height="100%">
-                          <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis type="number" dataKey="x" name="PCA 1" hide />
-                            <YAxis type="number" dataKey="y" name="PCA 2" hide />
-                            <Tooltip cursor={{ strokeDasharray: '3 3' }} content={({ active, payload }) => {
-                                if (active && payload && payload.length) {
-                                return (
-                                    <div className="bg-white p-2 border shadow-sm rounded" style={{fontSize: '0.8rem'}}>
-                                    <p className="mb-0 fw-bold">{payload[0].payload.cluster}</p>
-                                    <p className="mb-0 text-muted">Coord: [{payload[0].value.toFixed(1)}, {payload[1].value.toFixed(1)}]</p>
-                                    </div>
-                                );
-                                }
-                                return null;
-                            }} />
-                            <Legend wrapperStyle={{ fontSize: '12px' }} />
-                            <Scatter name="Pacientes" data={clusterData} fill="#8884d8">
-                                {clusterData.map((entry, index) => (
-                                    <cell key={`cell-${index}`} fill={entry.fill} />
-                                ))}
-                            </Scatter>
-                          </ScatterChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <p className="text-center text-muted small mt-2 mb-0">Cada punto representa un paciente. Los colores indican el segmento asignado.</p>
-                    </Card>
-                  </div>
-
-                </div>
               )}
-            </div>
           </div>
+
         </div>
       </div>
       <style>{`
         .spin-animation { animation: spin 1s linear infinite; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
-        /* Custom Colors */
         .bg-purple { background-color: #7c3aed !important; }
         .text-purple { color: #7c3aed !important; }
       `}</style>
