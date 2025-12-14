@@ -12,7 +12,8 @@ import {
   Share2,
   FileText,
   Cpu,
-  ArrowRight
+  ArrowRight,
+  RefreshCw
 } from 'lucide-react';
 import { 
   LineChart, 

@@ -301,7 +301,6 @@ export default function App() {
                       </div>
                   )}
                   
-                  {/* --- FIN DE LA LÓGICA DINÁMICA --- */}
                 </div>
               </Card>
 

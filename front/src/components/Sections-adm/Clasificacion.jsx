@@ -11,8 +11,8 @@ import {
   Brain, // Cambiado Cpu por Brain para NLP
   RefreshCw,
   FileText,
-  MessageSquare, // Icono para texto
-  AlertTriangle // Icono para alertas
+  MessageSquare,
+  AlertTriangle 
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -29,8 +29,26 @@ import {
   Legend
 } from 'recharts';
 
-// --- Componentes UI Reutilizables ---
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
+// --- SERVICIOS ---
+const getDocumentosProce = async () => {  
+  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
+  if (!res.ok) throw new Error("Error al obtener documentos");
+  return await res.json();
+};
+
+// --- UTILIDADES ---
+const formatBytes = (bytes, decimals = 2) => {
+    if (!+bytes) return '0 B';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+};
+
+// --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">
@@ -70,6 +88,10 @@ const MODEL_TYPES = [
 ];
 
 export default function App() {
+  // 1. ESTADO DE DATASETS (En lugar de la constante)
+  const [datasets, setDatasets] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+
   // Estado de Configuración
   const [selectedDataset, setSelectedDataset] = useState(AVAILABLE_DATASETS[0].id);
   const [modelType, setModelType] = useState('bert');
@@ -89,6 +111,40 @@ export default function App() {
 
   // Referencias
   const progressInterval = useRef(null);
+
+  // 2. CARGAR Y FILTRAR DATASETS AL INICIO
+  useEffect(() => {
+      const fetchData = async () => {
+        setLoadingData(true);
+        try {
+          const docs = await getDocumentosProce();
+            
+          // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
+          const clusteringDocs = docs.filter(doc => doc.task_type === 'classification');
+    
+          // B. MAPEO: Transformamos al formato visual
+          const formatted = clusteringDocs.map(doc => ({
+            id: doc.id,
+            name: doc.nombre_configuracion || "Sin nombre",
+            rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+            size: formatBytes(doc.size),
+            type: 'Vectorizado' // O el formato que prefieras
+          }));
+    
+          setDatasets(formatted);
+    
+          // Seleccionar el primero por defecto si existe
+          if (formatted.length > 0) {
+            setSelectedDataset(formatted[0].id);
+          }
+        } catch (error) {
+          console.error("Error cargando datasets:", error);
+        } finally {
+          setLoadingData(false);
+        }
+      };    
+    fetchData();
+  }, []);
 
   // Función para simular entrenamiento NLP
   const startTraining = () => {
@@ -211,36 +267,60 @@ export default function App() {
                 
                 <div className="mb-3">
                   <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Dataset Clínico</label>
-                  <div className="d-flex flex-column gap-2">
-                    {AVAILABLE_DATASETS.map((ds) => (
-                      <div 
-                        key={ds.id}
-                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
-                          selectedDataset === ds.id 
-                            ? 'bg-warning bg-opacity-10' 
-                            : 'border-light bg-white'
-                        } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                        style={{ 
-                          borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
-                          cursor: status === 'idle' ? 'pointer' : 'default' 
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-3 overflow-hidden">
-                          <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#f97316' : '#94a3b8' }} />
-                          <div className="text-truncate">
-                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
-                              {ds.name}
-                            </p>
-                            <small className="text-muted">{ds.rows.toLocaleString()} registros • {ds.type}</small>
-                          </div>
-                        </div>
-                        {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}
+                  
+                  {/* --- LÓGICA DINÁMICA --- */}
+                  
+                  {loadingData ? (
+                      // A. ESTADO DE CARGA
+                      <div className="text-center py-4 text-muted">
+                          <RefreshCw className="spin-animation mb-2" />
+                          <p className="small mb-0">Buscando corpus de texto...</p>
                       </div>
-                    ))}
-                  </div>
+                  ) : datasets.length === 0 ? (
+                      // B. ESTADO VACÍO
+                      <div className="alert alert-warning d-flex align-items-start gap-2 small p-3" style={{ backgroundColor: '#fff7ed', borderColor: '#fed7aa', color: '#9a3412' }}>
+                          <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
+                          <div>
+                              <strong>No hay datasets disponibles.</strong>
+                              <div className="mt-1">
+                                  Para entrenar NLP, debes subir y procesar un archivo seleccionando el modelo <b>"Clasificación"</b>.
+                              </div>
+                          </div>
+                      </div>
+                  ) : (
+                      // C. LISTA DE DATASETS
+                      <div className="d-flex flex-column gap-2">
+                        {datasets.map((ds) => (
+                          <div 
+                            key={ds.id}
+                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
+                              selectedDataset === ds.id 
+                                ? 'bg-warning bg-opacity-10' // Base Bootstrap amarillo tenue
+                                : 'border-light bg-white'
+                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
+                            style={{ 
+                              // Sobreescribimos el borde y fondo con el Naranja específico (#f97316)
+                              borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
+                              backgroundColor: selectedDataset === ds.id ? '#fff7ed' : '#fff', // Naranja muy claro
+                              cursor: status === 'idle' ? 'pointer' : 'default' 
+                            }}
+                          >
+                            <div className="d-flex align-items-center gap-3 overflow-hidden">
+                              <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#f97316' : '#94a3b8' }} />
+                              <div className="text-truncate">
+                                <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
+                                  {ds.name}
+                                </p>
+                                <small className="text-muted">{ds.rows} registros • {ds.size}</small>
+                              </div>
+                            </div>
+                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}
+                          </div>
+                        ))}
+                      </div>
+                  )}
                 </div>
-                
               </Card>
 
               {/* Model Configuration */}

@@ -231,32 +231,46 @@ export default function App() {
                       </div>
                   ) : (
                       <div className="d-flex flex-column gap-2">
-                        {datasets.map((ds) => (
-                          <div 
-                            key={ds.id}
-                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
-                              selectedDataset === ds.id 
-                                ? 'bg-purple bg-opacity-10' 
-                                : 'border-light bg-white'
-                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                            style={{ 
-                              borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
-                              backgroundColor: selectedDataset === ds.id ? '#f5f3ff' : '#fff'
-                            }}
-                          >
-                            <div className="d-flex align-items-center gap-3 overflow-hidden">
-                              <Users size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
-                              <div className="text-truncate">
-                                <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
-                                  {ds.name}
-                                </p>
-                                <small className="text-muted">{ds.size} • {ds.type}</small>
+                        {datasets.map((ds) => {
+                          const isSelected = selectedDataset === ds.id;
+                          
+                          return (
+                            <div 
+                              key={ds.id}
+                              onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                              // Agregamos 'shadow-sm' para darle profundidad y 'transition-all' para suavidad
+                              className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all ${
+                                status !== 'idle' ? 'opacity-50 pe-none' : ''
+                              }`}
+                              style={{ 
+                                // Lógica principal: Fondo morado sólido si es seleccionado, blanco si no
+                                backgroundColor: isSelected ? '#7c3aed' : '#fff', 
+                                borderColor: isSelected ? '#7c3aed' : '#dee2e6',
+                                // El color del texto base cambia a blanco
+                                color: isSelected ? '#fff' : '#212529',
+                                boxShadow: isSelected ? '0 4px 6px -1px rgba(124, 58, 237, 0.4)' : 'none'
+                              }}
+                            >
+                              <div className="d-flex align-items-center gap-3 overflow-hidden">
+                                {/* El icono cambia a blanco puro si está seleccionado */}
+                                <Users size={18} style={{ color: isSelected ? '#fff' : '#94a3b8' }} />
+                                
+                                <div className="text-truncate">
+                                  <p className="mb-0 fw-medium text-truncate" style={{ fontSize: '0.9rem' }}>
+                                    {ds.name}
+                                  </p>
+                                  {/* El subtexto usa opacidad para verse bien sobre el morado o sobre el blanco */}
+                                  <small style={{ opacity: isSelected ? 0.9 : 0.6 }}>
+                                    {ds.size} • {ds.type}
+                                  </small>
+                                </div>
                               </div>
+                              
+                              {/* El check también debe ser blanco para resaltar sobre el fondo morado */}
+                              {isSelected && <CheckCircle size={16} color="#fff" />}
                             </div>
-                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#7c3aed' }} />}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                   )}
                 </div>

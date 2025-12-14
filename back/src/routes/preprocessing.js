@@ -9,7 +9,7 @@ const PREPROCESSING_URL = "http://preprocessing_service:8005";
 
 // POST /api/preprocessing/procesar
 router.post("/procesar", async (req, res) => {
-  const { documento_id, config_name, target, drop_cols } = req.body;
+  const { documento_id, config_name, target, drop_cols, task_type } = req.body;
 
   try {
     // 1. Validaciones básicas
