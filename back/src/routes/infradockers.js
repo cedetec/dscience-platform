@@ -1,18 +1,16 @@
 import express from "express";
-import { exec } from "child_process"; // Usar import
-import util from "util"; // Usar import
+import { exec } from "child_process";
+import util from "util"; 
 
 const router = express.Router();
 const execPromise = util.promisify(exec);
 
 router.get('/docker-stats', async (req, res) => {
     try {
-        console.log("Intentando leer Docker..."); // Log para depurar
+        console.log("Intentando leer Docker..."); 
 
         // 1. Obtener lista de todos los contenedores
         const { stdout: psOut } = await execPromise('docker ps -a --format "{{json .}}"');
-        
-        // 2. Obtener estadísticas
         const { stdout: statsOut } = await execPromise('docker stats --no-stream --format "{{json .}}"');
 
         const parseDockerOutput = (output) => {
@@ -44,11 +42,11 @@ router.get('/docker-stats', async (req, res) => {
             };
         });
 
-        console.log("Datos Docker obtenidos:", finalData.length); // Log éxito
+        console.log("Datos Docker obtenidos:", finalData.length); 
         res.json({ ok: true, data: finalData });
 
     } catch (error) {
-        console.error("Error FATAL Docker:", error); // Esto saldrá en la consola del servidor
+        console.error("Error FATAL Docker:", error); 
         res.status(500).json({ ok: false, msg: "Error leyendo Docker daemon", error: error.message });
     }
 });

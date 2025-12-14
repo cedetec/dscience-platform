@@ -42,7 +42,6 @@ router.post("/procesar", async (req, res) => {
     }
 
     // --- AQUÍ RECIBIMOS EL SIZE ---
-    // Asegúrate que tu Python devuelva 'file_size' o 'size_bytes'
     const { processed_id, features_count, rows_count, file_size } = response.data;
 
     // 4. Guardar en PostgreSQL incluyendo el SIZE
@@ -55,7 +54,7 @@ router.post("/procesar", async (req, res) => {
             config_name, 
             target, 
             processed_id, 
-            file_size || 0 ,// Si Python no lo manda, guardamos 0 para que no falle
+            file_size || 0 ,
             task_type || 'clustering'
         ]
     );
@@ -68,7 +67,7 @@ router.post("/procesar", async (req, res) => {
         detalles: {
             filas: rows_count,
             columnas: features_count,
-            size: file_size // También se lo devolvemos al front por si acaso
+            size: file_size 
         }
     });
 

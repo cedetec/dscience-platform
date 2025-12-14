@@ -2,12 +2,11 @@ import express from "express";
 import pool from "../db/postgres.js";
 const router = express.Router();
 
-// POST /api/login
+
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Buscar usuario en la tabla
     const result = await pool.query(
       "SELECT * FROM usuario WHERE email = $1",
       [email]
@@ -18,13 +17,9 @@ router.post("/login", async (req, res) => {
     }
 
     const user = result.rows[0];
-
-    // 🔐 Por ahora validamos texto plano (luego se usa bcrypt)
     if (user.password !== password) {
       return res.status(401).json({ ok: false, msg: "Contraseña incorrecta" });
     }
-
-    // Enviar respuesta exitosa
     res.json({
       ok: true,
       msg: "Login exitoso",
