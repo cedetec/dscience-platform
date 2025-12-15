@@ -94,7 +94,6 @@ export default function App() {
         const formatted = clusteringDocs.map(doc => ({
           id: doc.id,
           name: doc.nombre_configuracion || "Sin nombre",
-          rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
           size: formatBytes(doc.size),
           type: 'Vectorizado' // O el formato que prefieras
         }));

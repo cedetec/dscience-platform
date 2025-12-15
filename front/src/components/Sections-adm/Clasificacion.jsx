@@ -126,7 +126,6 @@ export default function App() {
           const formatted = clusteringDocs.map(doc => ({
             id: doc.id,
             name: doc.nombre_configuracion || "Sin nombre",
-            rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
             size: formatBytes(doc.size),
             type: 'Vectorizado' // O el formato que prefieras
           }));
@@ -312,7 +311,7 @@ export default function App() {
                                 <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
                                   {ds.name}
                                 </p>
-                                <small className="text-muted">{ds.rows} registros • {ds.size}</small>
+                                <small className="text-muted">• {ds.size}</small>
                               </div>
                             </div>
                             {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}

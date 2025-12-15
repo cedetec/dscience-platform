@@ -125,10 +125,9 @@ export default function App() {
           // B. MAPEO: Transformamos al formato visual
           const formatted = clusteringDocs.map(doc => ({
             id: doc.id,
-            name: doc.config_name || "Sin nombre",
+            name: doc.nombre_configuracion || "Sin nombre",
             fileName: doc.config_name,
-            targetColumn: doc.target_name || null,
-            rows: doc.stats?.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+            targetColumn: doc.target_column || null,
             size: formatBytes(doc.size),
             type: 'Supervisado' 
           }));
@@ -164,10 +163,8 @@ export default function App() {
         throw new Error("Selecciona un dataset primero");
       }
       // 1. Preparamos los datos para enviar al Python
-      // NOTA: Aquí hardcodeamos "data/hospital.csv" para que funcione con tu archivo local
-      // tal como lo configuramos en el volumen de Docker.
       const payload = {
-        filename: `data/${currentDataset.fileName}`, // <--- TU ARCHIVO LOCAL EN DOCKER
+        filename: `data/${currentDataset.name}`, // <--- TU ARCHIVO LOCAL EN DOCKER
         targetColumn: currentDataset.targetColumn,
         algorithm: modelType,          // 'lr', 'rf', etc.
         testSize: (100 - splitRatio) / 100, // Convertimos 80 a 0.2
@@ -349,7 +346,7 @@ export default function App() {
                                 <p className={`mb-0 fw-medium text-truncate ${selectedDataset === ds.id ? 'text-primary' : 'text-dark'}`} style={{ fontSize: '0.9rem' }}>
                                   {ds.name}
                                 </p>
-                                <small className="text-muted">{ds.rows} filas • {ds.size}</small>
+                                <small className="text-muted">{ds.targetColumn} • {ds.size}</small>
                               </div>
                             </div>
                             {selectedDataset === ds.id && <CheckCircle size={16} className="text-primary flex-shrink-0" />}
