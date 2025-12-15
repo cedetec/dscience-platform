@@ -2,6 +2,6 @@ fastapi
 uvicorn
 pandas
 scikit-learn
-pymongo
+numpy
 pydantic
-pyarrow
+python-multipart

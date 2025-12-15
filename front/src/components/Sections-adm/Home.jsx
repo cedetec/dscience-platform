@@ -306,7 +306,7 @@ function Admin() {
                                             <div className="d-flex align-items-center gap-2">
                                                 <Box size={16} className="text-muted" />
                                                 <span className="fw-medium font-monospace text-truncate" style={{maxWidth: '150px'}} title={c.name}>
-                                                    {c.name}
+                                                    {c.name.replace('dscience-', '')}
                                                 </span>
                                             </div>
                                         </td>

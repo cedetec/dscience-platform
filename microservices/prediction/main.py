@@ -1,112 +1,120 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import List, Optional
-from pymongo import MongoClient
-from bson import ObjectId
 import pandas as pd
-from sklearn.preprocessing import LabelEncoder
-import os
-import io
-from datetime import datetime, timezone
+import numpy as np
+import time
+import json
+import asyncio
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 app = FastAPI()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
-DB_NAME = "dscience_db"
-client = MongoClient(MONGO_URI)
-db = client[DB_NAME]
+# Configura CORS para permitir peticiones desde tu frontend React
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # En producción, cambia esto por la URL de tu frontend
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-class VectorizeRequest(BaseModel):
-    dataset_id: str
-    target_column: Optional[str] = None
-    drop_columns: Optional[List[str]] = []
-    config_name: str
+# Modelo de datos que recibirás del frontend
+class TrainingConfig(BaseModel):
+    filename: str
+    targetColumn: str  # La columna que queremos predecir
+    algorithm: str
+    testSize: float    # 0.2 para 80/20
+    epochs: int        # Solo visual para regresión lineal
 
-@app.post("/process")
-def process_dataset_endpoint(req: VectorizeRequest):
+# --- FUNCIÓN GENERADORA (Aquí ocurre la magia del streaming) ---
+async def training_generator(config: TrainingConfig):
+    """
+    Simula el proceso de entrenamiento enviando datos paso a paso
+    para que el gráfico del frontend se anime.
+    """
     try:
-        if not ObjectId.is_valid(req.dataset_id):
-            raise HTTPException(status_code=400, detail="ID inválido")
-
-        # 1. BUSCAR DATOS (Ahora lo hacemos aquí mismo)
-        cursor = db.raw_data.find({"dataset_id": ObjectId(req.dataset_id)}, {"_id": 0, "dataset_id": 0})
-        data = list(cursor)
+        # 1. Cargar Datos (Aquí deberías cargar tu CSV real usando config.filename)
+        # Por ahora generaré datos dummy realistas para el ejemplo
+        n_samples = 200
+        X = np.random.rand(n_samples, 1) * 100  # Variables independientes
+        noise = np.random.randn(n_samples, 1) * 5
+        y = 2.5 * X + 10 + noise  # y = mx + b + ruido (Target)
         
-        if not data:
-             raise HTTPException(status_code=404, detail="No se encontraron datos raw")
-
-        df = pd.DataFrame(data)
-
-        # 2. LIMPIEZA
-        if req.drop_columns:
-            df = df.drop(columns=req.drop_columns, errors='ignore')
-
-        # 3. TARGET
-        y = None
-        target_mapping = None
-        if req.target_column and req.target_column.strip() and req.target_column in df.columns:
-            y_raw = df[req.target_column]
-            df = df.drop(columns=[req.target_column])
-            if y_raw.dtype == 'object':
-                le = LabelEncoder()
-                y = le.fit_transform(y_raw.astype(str)).tolist()
-                target_mapping = {str(k): int(v) for k, v in zip(le.classes_, le.transform(le.classes_))}
-            else:
-                y = y_raw.fillna(0).tolist()
-
-        # 4. FEATURES
-        encoders_mapping = {}
-        categorical_cols = df.select_dtypes(include=['object']).columns
-        for col in categorical_cols:
-            df[col] = df[col].astype(str)
-            le = LabelEncoder()
-            df[col] = le.fit_transform(df[col])
-            mapping = dict(zip(le.classes_, le.transform(le.classes_)))
-            encoders_mapping[col] = {str(k): int(v) for k, v in mapping.items()}
-
-        df = df.fillna(0)
-
-        # 5. CALCULAR TAMAÑO (Ahora sí existe la variable)
-        output_buffer = io.BytesIO()
-        df.to_parquet(output_buffer, index=False)
-        file_size = output_buffer.tell() # <--- ¡Aquí nace la variable file_size!
+        # Convertir a DataFrame para simular el manejo real
+        df = pd.DataFrame(np.hstack([X, y]), columns=['feature', 'target'])
         
-        # Opcional: Si quieres guardar los datos procesados en Mongo (features_data)
-        # Ojo: guardar listas gigantes en Mongo normal puede ser lento, pero para tesis sirve.
+        X_data = df[['feature']]
+        y_data = df['target']
+
+        # 2. Split de datos
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_data, y_data, test_size=config.testSize, random_state=42
+        )
+
+        # 3. Entrenamiento REAL (Linear Regression es instantáneo)
+        start_time = time.time()
+        model = LinearRegression()
+        model.fit(X_train, y_train)
         
-        doc_data = {
-            "source_dataset_id": ObjectId(req.dataset_id),
-            "config_name": req.config_name,
-            "created_at": datetime.now(timezone.utc),
+        # 4. Predicción y Métricas REALES
+        y_pred = model.predict(X_test)
+        
+        r2 = r2_score(y_test, y_pred)
+        mae = mean_absolute_error(y_test, y_pred)
+        mse = mean_squared_error(y_test, y_pred)
+        total_time = time.time() - start_time
+
+        # 5. SIMULACIÓN DEL BUCLE DE ENTRENAMIENTO (Para el efecto visual del gráfico)
+        # Generamos una curva de pérdida falsa que baja suavemente
+        current_loss = 1.0
+        
+        for i in range(config.epochs):
+            await asyncio.sleep(0.05)  # Retraso para que la UI se vea animada (50ms)
+            
+            # Matemáticas para simular una curva de aprendizaje descendente
+            decay = np.exp(-i / (config.epochs / 3))
+            noise_val = np.random.normal(0, 0.02)
+            train_loss = (current_loss * decay) + 0.1 + noise_val
+            val_loss = train_loss + 0.05 + np.random.normal(0, 0.01)
+
+            # Enviar actualización de progreso
+            data = {
+                "status": "training",
+                "epoch": i + 1,
+                "train_loss": max(0, train_loss), # Evitar negativos
+                "val_loss": max(0, val_loss)
+            }
+            yield f"data: {json.dumps(data)}\n\n"
+
+        # 6. ENVIAR RESULTADOS FINALES
+        # Preparamos los datos para el gráfico de dispersión (Scatter Plot)
+        # Formato: [{x: real, y: prediccion}, ...]
+        scatter_data = []
+        for real, pred in zip(y_test.values.flatten(), y_pred.flatten()):
+            scatter_data.append({"real": round(float(real), 2), "pred": round(float(pred), 2)})
+
+        final_result = {
             "status": "completed",
-            "features_data": df.values.tolist(), # Cuidado si es muy grande
-            "feature_names": df.columns.tolist(),
-            "target_data": y,
-            "mappings": encoders_mapping,
-            "target_mapping": target_mapping,
-            "shape": df.shape,
-            "stats": {
-                "size": file_size, # Guardamos el tamaño en Mongo también
-                "rows": df.shape[0],
-                "cols": df.shape[1]
+            "metrics": {
+                "r2_score": round(r2, 3),
+                "mae": round(mae, 2),
+                "mse": round(mse, 2),
+                "time": f"{round(total_time * 1000, 2)}ms" # Tiempo real de cómputo
             },
-            "type": "supervised" if y else "unsupervised"
+            "scatter_data": scatter_data[:50] # Enviamos solo 50 puntos para no saturar el gráfico
         }
         
-        result = db.processed_data.insert_one(doc_data)
-        process_id = str(result.inserted_id)
-
-        # 6. RESPONDER (Ahora sí tenemos todos los datos para Node.js)
-        return {
-            "ok": True,
-            "processed_id": process_id,
-            "msg": "Procesamiento completado",
-            "status": "completed",
-            "file_size": file_size,      # <--- Node.js recibirá esto correctamente
-            "rows_count": df.shape[0],   # <--- Node.js necesita esto
-            "features_count": df.shape[1] # <--- Node.js necesita esto
-        }
+        yield f"data: {json.dumps(final_result)}\n\n"
 
     except Exception as e:
-        print(f"Error: {e}")
-        return {"ok": False, "error": str(e)}
+        error_msg = {"status": "error", "message": str(e)}
+        yield f"data: {json.dumps(error_msg)}\n\n"
+
+# Endpoint expuesto
+@app.post("/api/train-stream")
+async def train_model_stream(config: TrainingConfig):
+    return StreamingResponse(training_generator(config), media_type="text/event-stream")

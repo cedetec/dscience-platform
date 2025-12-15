@@ -17,6 +17,7 @@ services:
       - mongo
       - ingestion_service
       - preprocessing_service
+      - prediction_service
     networks:
       - dscience-net
 
@@ -42,6 +43,19 @@ services:
     networks:
       - dscience-net
 
+  prediction_service:
+    build:
+      context: ./microservices/prediction
+    container_name: dscience-prediction
+    ports:
+      - "8006:8006"
+    volumes:
+      # Esto mapea la carpeta local 'data' dentro del contenedor
+      - ./microservices/prediction/data:/app/data
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
 
   postgres:
     image: postgres:16

@@ -79,6 +79,7 @@ def process_dataset_endpoint(req: VectorizeRequest):
             "config_name": req.config_name,
             "created_at": datetime.now(timezone.utc),
             "status": "completed",
+            "target_name": req.target_column,
             "features_data": df.values.tolist(), # Cuidado si es muy grande
             "feature_names": df.columns.tolist(),
             "target_data": y,

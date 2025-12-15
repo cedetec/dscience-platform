@@ -89,7 +89,7 @@ router.get("/documentos", async (req, res) => {
 router.get("/documentosprocesados", async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, documento_original_id, nombre_configuracion, mongo_ref, task_type, size, created_at FROM datasets_procesados ORDER BY created_at DESC"
+      "SELECT id, documento_original_id, nombre_configuracion, mongo_ref, task_type, size, target_column, created_at FROM datasets_procesados ORDER BY created_at DESC"
     );
     res.json(result.rows);
   } catch (error) {

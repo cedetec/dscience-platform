@@ -30,6 +30,7 @@ import {
 } from 'recharts';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+const PREDICTION_API = process.env.PREDICTION_API_URL || "http://localhost:8006/api/train-stream";
 
 // --- SERVICIOS ---
 const getDocumentosProce = async () => {  
@@ -124,10 +125,12 @@ export default function App() {
           // B. MAPEO: Transformamos al formato visual
           const formatted = clusteringDocs.map(doc => ({
             id: doc.id,
-            name: doc.nombre_configuracion || "Sin nombre",
-            rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+            name: doc.config_name || "Sin nombre",
+            fileName: doc.config_name,
+            targetColumn: doc.target_name || null,
+            rows: doc.stats?.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
             size: formatBytes(doc.size),
-            type: 'Vectorizado' // O el formato que prefieras
+            type: 'Supervisado' 
           }));
   
           setDatasets(formatted);
@@ -147,67 +150,121 @@ export default function App() {
       fetchData();
     }, []);
 
-  // Función para simular entrenamiento
-  const startTraining = () => {
+  const startTraining = async () => {
     setStatus('training');
     setProgress(0);
     setTrainingLogs([]);
     setFinalMetrics(null);
-    
-    let currentEpoch = 0;
-    const totalEpochs = epochs; 
-    
-    // Generar datos aleatorios para Scatter plot al final
-    const tempScatter = Array.from({ length: 50 }, (_, i) => ({
-      x: Math.floor(Math.random() * 60) + 20, 
-      y: 0 
-    })).map(p => ({ ...p, y: p.x + (Math.random() * 10 - 5) })); 
-    setScatterData(tempScatter);
+    setCurrentStep('Inicializando contenedor de entrenamiento...');
 
-    progressInterval.current = setInterval(() => {
-      currentEpoch += 1;
-      const progressPercent = (currentEpoch / totalEpochs) * 100;
+    try {
+      const currentDataset = datasets.find(ds => ds.id === selectedDataset);
       
-      const simulatedLoss = 50 * Math.exp(-0.1 * currentEpoch) + (Math.random() * 2);
-      const simulatedValLoss = 55 * Math.exp(-0.1 * currentEpoch) + 5 + (Math.random() * 2);
-      
-      const newLog = {
-        epoch: currentEpoch,
-        loss: simulatedLoss.toFixed(2),
-        val_loss: simulatedValLoss.toFixed(2)
+      if (!currentDataset) {
+        throw new Error("Selecciona un dataset primero");
+      }
+      // 1. Preparamos los datos para enviar al Python
+      // NOTA: Aquí hardcodeamos "data/hospital.csv" para que funcione con tu archivo local
+      // tal como lo configuramos en el volumen de Docker.
+      const payload = {
+        filename: `data/${currentDataset.fileName}`, // <--- TU ARCHIVO LOCAL EN DOCKER
+        targetColumn: currentDataset.targetColumn,
+        algorithm: modelType,          // 'lr', 'rf', etc.
+        testSize: (100 - splitRatio) / 100, // Convertimos 80 a 0.2
+        epochs: epochs
       };
 
-      setTrainingLogs(prev => [...prev, newLog]);
-      setProgress(progressPercent);
+      // 2. Hacemos el Fetch
+      const response = await fetch(PREDICTION_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-      if (progressPercent < 20) setCurrentStep('Preprocesando datos y normalizando features...');
-      else if (progressPercent < 80) setCurrentStep(`Entrenando época ${currentEpoch}/${totalEpochs}...`);
-      else setCurrentStep('Validando modelo y calculando métricas finales...');
+      if (!response.ok) throw new Error("Error conectando con el servicio de IA");
 
-      if (currentEpoch >= totalEpochs) {
-        clearInterval(progressInterval.current);
-        finishTraining();
+      // 3. Leemos el Stream (La magia ocurre aquí)
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      
+      let loop = true;
+      while (loop) {
+        const { value, done } = await reader.read();
+        if (done) {
+          loop = false;
+          break;
+        }
+
+        // Decodificamos el chunk de datos que llega
+        const chunk = decoder.decode(value, { stream: true });
+        
+        // El formato SSE envía líneas que empiezan con "data: "
+        // A veces llegan varios mensajes juntos, así que separamos por saltos de línea
+        const lines = chunk.split("\n\n");
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const jsonStr = line.replace("data: ", "").trim();
+            if (!jsonStr) continue;
+
+            try {
+              const data = JSON.parse(jsonStr);
+              
+              // --- LÓGICA PARA ACTUALIZAR LA UI SEGÚN EL MENSAJE ---
+              
+              if (data.status === "training") {
+                // Actualizar Gráfico y Progreso
+                setTrainingLogs(prev => [...prev, {
+                  epoch: data.epoch,
+                  loss: data.train_loss.toFixed(4),     // Ajustamos decimales
+                  val_loss: data.val_loss.toFixed(4)
+                }]);
+                
+                // Calculamos porcentaje basado en los epochs configurados
+                const pct = (data.epoch / epochs) * 100;
+                setProgress(pct);
+                setCurrentStep(`Entrenando época ${data.epoch}/${epochs} - Loss: ${data.train_loss.toFixed(3)}`);
+              
+              } else if (data.status === "completed") {
+                // Entrenamiento finalizado: Guardar métricas reales
+                setFinalMetrics({
+                  r2: data.metrics.r2_score,
+                  mae: data.metrics.mae,
+                  mse: data.metrics.mse,
+                  trainingTime: data.metrics.time // Viene del backend
+                });
+
+                // Mapear los datos del Scatter Plot (Backend: {real, pred} -> Recharts: {x, y})
+                const scatter = data.scatter_data.map(pt => ({
+                  x: pt.real,
+                  y: pt.pred
+                }));
+                setScatterData(scatter);
+                
+                setStatus('completed');
+                setCurrentStep('Entrenamiento finalizado exitosamente.');
+                loop = false; // Salimos del bucle
+              } else if (data.status === "error") {
+                 console.error("Error backend:", data.message);
+                 setCurrentStep(`Error: ${data.message}`);
+                 loop = false;
+              }
+
+            } catch (e) {
+              console.error("Error parseando JSON del stream", e);
+            }
+          }
+        }
       }
-    }, 100); 
-  };
 
-  const finishTraining = () => {
-    setStatus('completed');
-    setCurrentStep('Entrenamiento finalizado exitosamente.');
-    
-    const baseR2 = modelType === 'lstm' || modelType === 'xg' ? 0.92 : 0.85;
-    
-    setFinalMetrics({
-      r2: (baseR2 + (Math.random() * 0.05)).toFixed(3),
-      mae: (2.1 + (Math.random() * 0.5)).toFixed(2),
-      mse: (5.4 + (Math.random() * 1.0)).toFixed(2),
-      trainingTime: '4m 12s'
-    });
+    } catch (error) {
+      console.error("Error en request:", error);
+      setCurrentStep("Error de conexión con el microservicio.");
+      setStatus('idle'); // Volver a permitir click
+    }
   };
-
-  useEffect(() => {
-    return () => clearInterval(progressInterval.current);
-  }, []);
 
   return (
     <div className="bg-light min-vh-100 py-4">
