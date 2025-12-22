@@ -1,35 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Play, 
-  Save, 
-  Upload, 
-  Settings, 
-  Activity, 
-  Database, 
-  BarChart2, 
-  CheckCircle,
-  Brain, // Cambiado Cpu por Brain para NLP
-  RefreshCw,
-  FileText,
-  MessageSquare,
-  AlertTriangle 
+  Play, Save, Settings, Database, 
+  Brain, RefreshCw, MessageSquare, CheckCircle, Activity, BarChart2, AlertTriangle
 } from 'lucide-react';
 import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  Legend
+  AreaChart, Area, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+// CONEXIÓN REAL AL BACKEND DE CLASIFICACIÓN (Puerto 8008 o Nginx)
+const CLASSIFY_API = process.env.CLASSIFY_API_URL || "http://localhost:8008/api/classify-stream";
 
 // --- SERVICIOS ---
 const getDocumentosProce = async () => {  
@@ -38,7 +19,6 @@ const getDocumentosProce = async () => {
   return await res.json();
 };
 
-// --- UTILIDADES ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -48,12 +28,10 @@ const formatBytes = (bytes, decimals = 2) => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-// --- Componentes UI Reutilizables ---
+// --- UI COMPONENTS ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
-    <div className="card-body">
-      {children}
-    </div>
+    <div className="card-body">{children}</div>
   </div>
 );
 
@@ -61,9 +39,7 @@ const Badge = ({ children, type = "secondary" }) => {
   const bgClass = {
     secondary: "bg-secondary",
     success: "bg-success",
-    primary: "bg-primary",
-    warning: "bg-warning text-dark",
-    orange: "bg-orange text-white" // Custom badge
+    orange: "bg-orange text-white" 
   };
   return (
     <span className={`badge ${bgClass[type]} rounded-pill`} style={type === 'orange' ? { backgroundColor: '#f97316' } : {}}>
@@ -72,70 +48,58 @@ const Badge = ({ children, type = "secondary" }) => {
   );
 };
 
-// --- Datos Simulados para NLP ---
-
-const AVAILABLE_DATASETS = [
-  { id: 'triage_2023', name: 'triage_historico_textos.csv', rows: 85000, size: '12.4 MB', type: 'NLP' },
-  { id: 'clinical_notes', name: 'notas_clinicas_urgencias.jsonl', rows: 45200, size: '28.1 MB', type: 'NLP' },
-  { id: 'synth_data', name: 'datos_sinteticos_esi.csv', rows: 10000, size: '1.5 MB', type: 'Augmented' },
-];
-
+// Mapeamos los modelos del Frontend a los que soporta tu backend Python
 const MODEL_TYPES = [
-  { id: 'bert', name: 'BioBERT (Pre-entrenado)', type: 'Transformer' },
-  { id: 'lstm', name: 'Bi-LSTM + Attention', type: 'Deep Learning' },
-  { id: 'svm', name: 'TF-IDF + SVM Linear', type: 'Clásico' },
-  { id: 'rf', name: 'Random Forest Classifier', type: 'Ensamble' },
+  { id: 'rf', name: 'Random Forest (Ensamble)', type: 'Bagging' },
+  { id: 'svm', name: 'Support Vector Machine', type: 'Linear' },
+  { id: 'lr', name: 'Regresión Logística', type: 'Probabilístico' },
+  { id: 'knn', name: 'K-Nearest Neighbors', type: 'Instancia' },
 ];
 
 export default function App() {
-  // 1. ESTADO DE DATASETS (En lugar de la constante)
+  // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
-  // Estado de Configuración
-  const [selectedDataset, setSelectedDataset] = useState(AVAILABLE_DATASETS[0].id);
-  const [modelType, setModelType] = useState('bert');
+  // Estados de Configuración
+  const [selectedDataset, setSelectedDataset] = useState("");
+  const [modelType, setModelType] = useState('rf');
   const [splitRatio, setSplitRatio] = useState(80);
-  const [epochs, setEpochs] = useState(10); // Menos epochs para BERT usualmente
-  const [learningRate, setLearningRate] = useState(0.0002); // LR más bajo para fine-tuning
+  const [learningRate, setLearningRate] = useState(0.001); // (Visual, feature request futura)
   
-  // Estado de Entrenamiento
+  // Estado Entrenamiento
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]);
   const [currentStep, setCurrentStep] = useState('');
   
-  // Estado de Resultados
+  // Resultados Reales
   const [finalMetrics, setFinalMetrics] = useState(null);
-  const [classPerformance, setClassPerformance] = useState([]);
+  const [featureImportance, setFeatureImportance] = useState([]);
 
-  // Referencias
-  const progressInterval = useRef(null);
-
-  // 2. CARGAR Y FILTRAR DATASETS AL INICIO
+  // 1. CARGA REAL DE DATASETS
   useEffect(() => {
       const fetchData = async () => {
         setLoadingData(true);
         try {
           const docs = await getDocumentosProce();
-            
-          // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
-          const clusteringDocs = docs.filter(doc => doc.task_type === 'classification');
+          
+          // Filtramos documentos de Clasificación (NLP o Tabular)
+          const validDocs = docs.filter(doc => 
+             doc.task_type === 'classification' || doc.task_type === 'supervised'
+          );
     
-          // B. MAPEO: Transformamos al formato visual
-          const formatted = clusteringDocs.map(doc => ({
-            id: doc.id,
+          const formatted = validDocs.map(doc => ({
+            // CRÍTICO: Usamos mongo_ref para que Python encuentre el archivo
+            id: doc.mongo_ref || doc._id || doc.id,
             name: doc.nombre_configuracion || "Sin nombre",
             size: formatBytes(doc.size),
-            type: 'Vectorizado' // O el formato que prefieras
+            type: 'Etiquetado'
           }));
     
           setDatasets(formatted);
-    
-          // Seleccionar el primero por defecto si existe
-          if (formatted.length > 0) {
-            setSelectedDataset(formatted[0].id);
-          }
+          if (formatted.length > 0) setSelectedDataset(formatted[0].id);
+
         } catch (error) {
           console.error("Error cargando datasets:", error);
         } finally {
@@ -145,100 +109,118 @@ export default function App() {
     fetchData();
   }, []);
 
-  // Función para simular entrenamiento NLP
-  const startTraining = () => {
+  // 2. LÓGICA DE ENTRENAMIENTO REAL (FETCH + STREAM)
+  const startTraining = async () => {
+    if (!selectedDataset) return;
+    
     setStatus('training');
     setProgress(0);
     setTrainingLogs([]);
     setFinalMetrics(null);
-    
-    let currentEpoch = 0;
-    const totalEpochs = epochs; 
-    
-    // Generar datos aleatorios para gráfico de barras final (Performance por clase ESI)
-    const tempClassPerf = [
-      { name: 'ESI 1 (Resuscitación)', precision: 0.95, recall: 0.98, f1: 0.96 },
-      { name: 'ESI 2 (Emergencia)', precision: 0.88, recall: 0.85, f1: 0.86 },
-      { name: 'ESI 3 (Urgencia)', precision: 0.78, recall: 0.82, f1: 0.80 },
-      { name: 'ESI 4 (Menos Urgente)', precision: 0.85, recall: 0.80, f1: 0.82 },
-      { name: 'ESI 5 (No Urgente)', precision: 0.92, recall: 0.90, f1: 0.91 },
-    ];
-    // Añadir un poco de ruido aleatorio
-    const randomizedPerf = tempClassPerf.map(item => ({
-      ...item,
-      precision: +(item.precision + (Math.random() * 0.05 - 0.025)).toFixed(2),
-      recall: +(item.recall + (Math.random() * 0.05 - 0.025)).toFixed(2),
-      f1: +(item.f1 + (Math.random() * 0.05 - 0.025)).toFixed(2),
-    }));
-    setClassPerformance(randomizedPerf);
+    setFeatureImportance([]);
+    setCurrentStep('Inicializando backend NLP...');
 
-    progressInterval.current = setInterval(() => {
-      currentEpoch += 1;
-      const progressPercent = (currentEpoch / totalEpochs) * 100;
-      
-      // Simular Accuracy subiendo y Loss bajando
-      // Accuracy empieza en 0.4 y sube a 0.9
-      const baseAcc = 0.4 + (0.5 * (1 - Math.exp(-0.3 * currentEpoch)));
-      const simulatedAcc = baseAcc + (Math.random() * 0.02);
-      const simulatedValAcc = baseAcc - 0.03 + (Math.random() * 0.02); // Val acc un poco menor
+    try {
+        // Preparamos el payload real
+        const payload = {
+            datasetId: selectedDataset,
+            algorithm: modelType,
+            testSize: (100 - splitRatio) / 100
+        };
 
-      // Loss empieza en 1.5 y baja a 0.2
-      const simulatedLoss = 1.5 * Math.exp(-0.2 * currentEpoch) + 0.1;
-      
-      const newLog = {
-        epoch: currentEpoch,
-        loss: simulatedLoss.toFixed(3),
-        accuracy: simulatedAcc.toFixed(3),
-        val_accuracy: simulatedValAcc.toFixed(3)
-      };
+        // LLAMADA AL BACKEND REAL (Puerto 8008)
+        const response = await fetch(CLASSIFY_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
 
-      setTrainingLogs(prev => [...prev, newLog]);
-      setProgress(progressPercent);
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.detail || "Error conectando al servicio de clasificación");
+        }
 
-      if (progressPercent < 15) setCurrentStep('Tokenizando textos y generando embeddings...');
-      else if (progressPercent < 85) setCurrentStep(`Fine-tuning capas de atención (Epoch ${currentEpoch}/${totalEpochs})...`);
-      else setCurrentStep('Calculando matriz de confusión y F1-Scores...');
+        // LECTURA DEL STREAM SSE
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let loop = true;
 
-      if (currentEpoch >= totalEpochs) {
-        clearInterval(progressInterval.current);
-        finishTraining();
-      }
-    }, 400); // Un poco más lento para dar sensación de NLP pesado
+        while(loop) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            
+            const chunk = decoder.decode(value, { stream: true });
+            const lines = chunk.split("\n\n");
+
+            for (const line of lines) {
+                if (!line.startsWith("data: ")) continue;
+                const jsonStr = line.replace("data: ", "").trim();
+                if (!jsonStr) continue;
+
+                try {
+                    const data = JSON.parse(jsonStr);
+
+                    if (data.status === "training") {
+                        // ACTUALIZACIÓN EN VIVO
+                        setTrainingLogs(prev => [...prev, { 
+                            epoch: data.epoch, 
+                            accuracy: data.accuracy 
+                        }]);
+                        // Barra de progreso basada en el mensaje del backend
+                        setProgress(old => Math.min(old + 5, 95));
+                        if (data.message) setCurrentStep(data.message);
+
+                    } else if (data.status === "completed") {
+                        // PROCESO FINALIZADO - GUARDAR DATOS REALES
+                        setFinalMetrics({
+                            accuracy: (data.results.metrics.accuracy * 100).toFixed(1) + '%',
+                            f1_weighted: data.results.metrics.f1.toFixed(3),
+                            precision: data.results.metrics.precision.toFixed(3),
+                            recall: data.results.metrics.recall.toFixed(3)
+                        });
+                        
+                        // Mapeamos Feature Importance para el gráfico de barras
+                        if (data.results.feature_importance) {
+                            setFeatureImportance(data.results.feature_importance);
+                        }
+
+                        setStatus('completed');
+                        setProgress(100);
+                        loop = false;
+
+                    } else if (data.status === "error") {
+                        throw new Error(data.message);
+                    }
+                } catch (e) {
+                    console.error("Error parseando stream:", e);
+                }
+            }
+        }
+
+    } catch (error) {
+        console.error(error);
+        setCurrentStep(`Error: ${error.message}`);
+        setStatus('idle');
+    }
   };
-
-  const finishTraining = () => {
-    setStatus('completed');
-    setCurrentStep('Entrenamiento NLP finalizado.');
-    
-    setFinalMetrics({
-      accuracy: '0.89',
-      f1_weighted: '0.87',
-      log_loss: '0.24',
-      trainingTime: '18m 45s' // NLP toma más tiempo
-    });
-  };
-
-  useEffect(() => {
-    return () => clearInterval(progressInterval.current);
-  }, []);
 
   return (
     <div className="bg-light min-vh-100 py-4">
       <div className="container-fluid" style={{ maxWidth: '1400px' }}>
         
-        {/* Header Específico para Clasificación NLP */}
+        {/* Header */}
         <div className="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 gap-3">
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Brain className="text-warning" size={28} style={{ color: '#f97316' }} />
-              Entrenamiento Clasificador Triage (NLP)
+              Clasificación Supervisada (Real)
             </h1>
-            <p className="text-muted mt-1 mb-0">Entrenamiento de modelos de lenguaje para clasificación de urgencia ESI basada en texto clínico.</p>
+            <p className="text-muted mt-1 mb-0">Entrenamiento conectado a microservicio Python (Puerto 8008).</p>
           </div>
           <div className="d-flex gap-2">
             <button className="btn btn-outline-secondary d-flex align-items-center gap-2 bg-white">
               <Settings size={16} />
-              <span className="d-none d-sm-inline">Parámetros NLP</span>
+              <span className="d-none d-sm-inline">Parámetros</span>
             </button>
             <button 
               disabled={status !== 'completed'}
@@ -246,7 +228,7 @@ export default function App() {
               style={{ backgroundColor: status === 'completed' ? '#f97316' : '#cbd5e1' }}
             >
               <Save size={16} />
-              Guardar Modelo v3.0
+              Guardar Modelo
             </button>
           </div>
         </div>
@@ -257,96 +239,68 @@ export default function App() {
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
               
-              {/* Dataset Selection */}
+              {/* Selector de Dataset */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#f97316' }} size={20} />
-                  <h5 className="mb-0 fw-bold">1. Corpus de Texto</h5>
+                  <h5 className="mb-0 fw-bold">1. Corpus de Datos</h5>
                 </div>
                 
-                <div className="mb-3">
-                  <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Dataset Clínico</label>
-                  
-                  {/* --- LÓGICA DINÁMICA --- */}
-                  
-                  {loadingData ? (
-                      // A. ESTADO DE CARGA
-                      <div className="text-center py-4 text-muted">
-                          <RefreshCw className="spin-animation mb-2" />
-                          <p className="small mb-0">Buscando corpus de texto...</p>
-                      </div>
-                  ) : datasets.length === 0 ? (
-                      // B. ESTADO VACÍO
-                      <div className="alert alert-warning d-flex align-items-start gap-2 small p-3" style={{ backgroundColor: '#fff7ed', borderColor: '#fed7aa', color: '#9a3412' }}>
-                          <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
-                          <div>
-                              <strong>No hay datasets disponibles.</strong>
-                              <div className="mt-1">
-                                  Para entrenar NLP, debes subir y procesar un archivo seleccionando el modelo <b>"Clasificación"</b>.
-                              </div>
+                <div className="d-flex flex-column gap-2">
+                    {loadingData && <div className="text-center py-4 text-muted small"><RefreshCw className="spin-animation mb-1"/> Cargando...</div>}
+                    
+                    {!loadingData && datasets.length === 0 && (
+                        <div className="alert alert-warning small" style={{backgroundColor: '#fff7ed', color: '#c2410c', borderColor: '#fdba74'}}>
+                           No hay datasets de clasificación disponibles.
+                        </div>
+                    )}
+
+                    {datasets.map((ds) => (
+                      <div 
+                        key={ds.id}
+                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
+                        style={{ 
+                          borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
+                          backgroundColor: selectedDataset === ds.id ? '#fff7ed' : '#fff'
+                        }}
+                      >
+                        <div className="d-flex align-items-center gap-3 overflow-hidden">
+                          <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#f97316' : '#94a3b8' }} />
+                          <div className="text-truncate">
+                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>{ds.name}</p>
+                            <small className="text-muted">{ds.size}</small>
                           </div>
+                        </div>
+                        {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}
                       </div>
-                  ) : (
-                      // C. LISTA DE DATASETS
-                      <div className="d-flex flex-column gap-2">
-                        {datasets.map((ds) => (
-                          <div 
-                            key={ds.id}
-                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
-                              selectedDataset === ds.id 
-                                ? 'bg-warning bg-opacity-10' // Base Bootstrap amarillo tenue
-                                : 'border-light bg-white'
-                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                            style={{ 
-                              // Sobreescribimos el borde y fondo con el Naranja específico (#f97316)
-                              borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
-                              backgroundColor: selectedDataset === ds.id ? '#fff7ed' : '#fff', // Naranja muy claro
-                              cursor: status === 'idle' ? 'pointer' : 'default' 
-                            }}
-                          >
-                            <div className="d-flex align-items-center gap-3 overflow-hidden">
-                              <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#f97316' : '#94a3b8' }} />
-                              <div className="text-truncate">
-                                <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
-                                  {ds.name}
-                                </p>
-                                <small className="text-muted">• {ds.size}</small>
-                              </div>
-                            </div>
-                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}
-                          </div>
-                        ))}
-                      </div>
-                  )}
+                    ))}
                 </div>
               </Card>
 
-              {/* Model Configuration */}
+              {/* Configuración del Modelo */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings style={{ color: '#f97316' }} size={20} />
-                  <h5 className="mb-0 fw-bold">2. Arquitectura del Modelo</h5>
+                  <h5 className="mb-0 fw-bold">2. Arquitectura</h5>
                 </div>
 
                 <div className="d-flex flex-column gap-3">
                   <div>
-                    <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo NLP</label>
+                    <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo</label>
                     <select 
                       value={modelType}
                       onChange={(e) => setModelType(e.target.value)}
                       disabled={status !== 'idle'}
                       className="form-select"
                     >
-                      {MODEL_TYPES.map(m => (
-                        <option key={m.id} value={m.id}>{m.name} ({m.type})</option>
-                      ))}
+                      {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
                   </div>
 
                   <div className="row g-3">
                     <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Train/Val Split</label>
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Split Train/Test</label>
                       <div className="d-flex align-items-center gap-2">
                         <input 
                           type="range" 
@@ -360,51 +314,26 @@ export default function App() {
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
                       </div>
                     </div>
+                    {/* Nota: Epochs es simulado en backend sklearn, pero lo dejamos visualmente */}
                     <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Fine-tune Epochs</label>
-                      <input 
-                        type="number" 
-                        className="form-control"
-                        value={epochs}
-                        onChange={(e) => setEpochs(Number(e.target.value))}
-                        disabled={status !== 'idle'}
-                      />
+                       <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Learning Rate</label>
+                       <div className="text-end font-monospace small text-muted">{learningRate}</div>
                     </div>
                   </div>
 
-                   {/* Advanced Params */}
-                   <div className="pt-3 border-top mt-2">
-                     <div className="d-flex justify-content-between align-items-center mb-2">
-                       <label className="form-label text-uppercase text-muted fw-bold mb-0" style={{ fontSize: '0.75rem' }}>Learning Rate (AdamW)</label>
-                       <small className="text-muted font-monospace">{learningRate}</small>
-                     </div>
-                     <input 
-                        type="range" 
-                        className="form-range"
-                        min="0.0001" max="0.01" step="0.0001"
-                        value={learningRate} 
-                        onChange={(e) => setLearningRate(e.target.value)}
-                        disabled={status !== 'idle'}
-                      />
-                   </div>
-
                   <button 
                     onClick={startTraining}
-                    disabled={status === 'training'}
-                    className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0`}
+                    disabled={status === 'training' || !selectedDataset}
+                    className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
                     style={{ 
                       backgroundColor: status === 'training' ? '#cbd5e1' : '#ea580c',
                       cursor: status === 'training' ? 'not-allowed' : 'pointer'
                     }}
                   >
                     {status === 'training' ? (
-                      <>
-                        <RefreshCw className="spin-animation" size={20} /> Entrenando...
-                      </>
+                      <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
                     ) : (
-                      <>
-                        <Play size={20} /> Iniciar Entrenamiento
-                      </>
+                      <><Play size={20} /> Iniciar Entrenamiento</>
                     )}
                   </button>
                 </div>
@@ -416,7 +345,7 @@ export default function App() {
           <div className="col-lg-8">
             <div className="d-flex flex-column gap-4">
             
-              {/* Status & Progress */}
+              {/* Monitor de Entrenamiento */}
               <Card className="position-relative overflow-hidden">
                  {status === 'training' && (
                     <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#ea580c' }}></div>
@@ -427,24 +356,24 @@ export default function App() {
                      <h4 className="fw-bold mb-1">Monitor de Entrenamiento</h4>
                      <p className="text-muted small d-flex align-items-center gap-2 mb-0">
                        {status === 'idle' && <><Badge type="secondary">Listo</Badge> Esperando inicio...</>}
-                       {status === 'training' && <><Badge type="orange">Entrenando</Badge> {currentStep}</>}
-                       {status === 'completed' && <><Badge type="success">Finalizado</Badge> Modelo covergió correctamente.</>}
+                       {status === 'training' && <><Badge type="orange">Procesando</Badge> {currentStep}</>}
+                       {status === 'completed' && <><Badge type="success">Finalizado</Badge> Modelo entrenado con éxito.</>}
                      </p>
                    </div>
                    <div className="text-end">
                       <div className="h2 fw-light font-monospace mb-0" style={{ color: '#ea580c' }}>
                         {trainingLogs.length > 0 ? (trainingLogs[trainingLogs.length - 1].accuracy * 100).toFixed(1) + '%' : '0.0%'}
                       </div>
-                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Current Accuracy</div>
+                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Accuracy Actual</div>
                    </div>
                  </div>
 
-                 {/* Chart Area - Accuracy Curve */}
+                 {/* Gráfico de Accuracy */}
                  <div className="bg-light rounded border p-2 position-relative" style={{ height: '300px' }}>
                    {trainingLogs.length === 0 ? (
                      <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
                        <Activity size={48} className="mb-2 opacity-50" />
-                       <p className="fw-medium mb-0">Inicia el entrenamiento para ver curvas de aprendizaje</p>
+                       <p className="fw-medium mb-0">Inicia el entrenamiento para ver métricas en tiempo real</p>
                      </div>
                    ) : (
                      <ResponsiveContainer width="100%" height="100%">
@@ -461,56 +390,40 @@ export default function App() {
                          <Tooltip 
                             contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                             labelStyle={{ color: '#6c757d' }}
-                            formatter={(value) => [value, '']}
+                            formatter={(value) => [value.toFixed(3), 'Accuracy']}
                          />
                          <Area 
                             type="monotone" 
                             dataKey="accuracy" 
-                            name="Train Acc"
                             stroke="#f97316" 
                             strokeWidth={2}
                             fillOpacity={1} 
                             fill="url(#colorAcc)" 
-                            isAnimationActive={false}
-                          />
-                          <Area 
-                            type="monotone" 
-                            dataKey="val_accuracy" 
-                            name="Val Acc"
-                            stroke="#334155" 
-                            strokeWidth={2}
-                            strokeDasharray="4 4"
-                            fillOpacity={0} 
-                            isAnimationActive={false}
+                            isAnimationActive={false} // IMPORTANTE para streaming suave
                           />
                        </AreaChart>
                      </ResponsiveContainer>
                    )}
                  </div>
-
-                 <div className="d-flex justify-content-center gap-4 mt-3 small text-muted">
-                    <div className="d-flex align-items-center gap-2"><div className="rounded-circle" style={{ width: '10px', height: '10px', backgroundColor: '#f97316' }}></div> Training Accuracy</div>
-                    <div className="d-flex align-items-center gap-2"><div className="rounded-circle bg-dark" style={{ width: '10px', height: '10px' }}></div> Validation Accuracy</div>
-                 </div>
               </Card>
 
-              {/* Results Section */}
+              {/* Resultados Finales Reales */}
               {status === 'completed' && finalMetrics && (
                 <div className="row g-4">
                   
-                  {/* Metrics Card */}
+                  {/* Tarjeta de Métricas */}
                   <div className="col-md-5">
                     <Card className="h-100">
                       <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
                         <CheckCircle size={18} className="text-success" />
-                        Métricas Globales
+                        Resultados Globales
                       </h5>
                       <div className="d-flex flex-column gap-3">
                         <div className="p-3 bg-opacity-10 rounded border" style={{ backgroundColor: '#fff7ed', borderColor: '#fed7aa' }}>
                           <div className="d-flex justify-content-between align-items-end">
                             <div>
                                <div className="h3 fw-bold mb-0" style={{ color: '#c2410c' }}>{finalMetrics.accuracy}</div>
-                               <div className="text-uppercase fw-bold opacity-75" style={{ fontSize: '0.7rem', color: '#c2410c' }}>Accuracy Total</div>
+                               <div className="text-uppercase fw-bold opacity-75" style={{ fontSize: '0.7rem', color: '#c2410c' }}>Accuracy Final</div>
                             </div>
                             <Activity size={24} style={{ color: '#c2410c', opacity: 0.5 }} />
                           </div>
@@ -520,53 +433,43 @@ export default function App() {
                             <div className="col-6">
                                 <div className="p-3 bg-light rounded border">
                                     <div className="h5 fw-bold text-dark mb-0">{finalMetrics.f1_weighted}</div>
-                                    <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>F1 Weighted</div>
+                                    <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>F1 Score</div>
                                 </div>
                             </div>
                             <div className="col-6">
                                 <div className="p-3 bg-light rounded border">
-                                    <div className="h5 fw-bold text-dark mb-0">{finalMetrics.log_loss}</div>
-                                    <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Log Loss</div>
+                                    <div className="h5 fw-bold text-dark mb-0">{finalMetrics.recall}</div>
+                                    <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Recall</div>
                                 </div>
-                            </div>
-                        </div>
-
-                         <div className="p-3 bg-light rounded border mt-auto">
-                            <div className="d-flex justify-content-between">
-                                <span className="text-muted small fw-bold">Tiempo de entrenamiento:</span>
-                                <span className="text-dark small fw-bold">{finalMetrics.trainingTime}</span>
                             </div>
                         </div>
                       </div>
                     </Card>
                   </div>
 
-                  {/* Class Performance Chart */}
+                  {/* Gráfico de Importancia de Variables (Real del Backend) */}
                   <div className="col-md-7">
                     <Card className="h-100">
                        <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
                         <BarChart2 size={18} className="text-secondary" />
-                        Rendimiento por Nivel ESI
+                        Importancia de Variables (Top 10)
                       </h5>
                       <div style={{ height: '240px', width: '100%' }}>
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart
-                            data={classPerformance}
+                            data={featureImportance}
                             layout="vertical"
                             margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
                           >
                             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                            <XAxis type="number" domain={[0, 1]} hide />
+                            <XAxis type="number" hide />
                             <YAxis type="category" dataKey="name" width={100} style={{ fontSize: '11px', fontWeight: 500 }} />
                             <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ fontSize: '12px' }} />
-                            <Legend wrapperStyle={{ fontSize: '12px' }} />
-                            <Bar dataKey="precision" name="Precisión" fill="#cbd5e1" radius={[0, 4, 4, 0]} barSize={8} />
-                            <Bar dataKey="recall" name="Recall" fill="#94a3b8" radius={[0, 4, 4, 0]} barSize={8} />
-                            <Bar dataKey="f1" name="F1-Score" fill="#ea580c" radius={[0, 4, 4, 0]} barSize={8} />
+                            <Bar dataKey="value" name="Importancia" fill="#ea580c" radius={[0, 4, 4, 0]} barSize={12} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
-                      <p className="text-center text-muted small mt-2 mb-0">El modelo muestra alta sensibilidad para casos críticos (ESI 1 & 2).</p>
+                      <p className="text-center text-muted small mt-2 mb-0">Variables que más influyeron en la clasificación del modelo.</p>
                     </Card>
                   </div>
 

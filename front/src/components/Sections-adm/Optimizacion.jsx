@@ -31,6 +31,7 @@ import {
 } from 'recharts';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+const OPTIMIZE_API = process.env.OPTIMIZE_API_URL || "http://localhost:8009/api/optimize-stream";
 
 // --- SERVICIOS ---
 const getDocumentosProce = async () => {  
@@ -124,9 +125,10 @@ export default function App() {
     
           // B. MAPEO: Transformamos al formato visual
           const formatted = clusteringDocs.map(doc => ({
-            id: doc.id,
+            id: doc.mongo_ref || doc._id || doc.id,
             name: doc.nombre_configuracion || "Sin nombre",
-            rows: doc.rows || 'Unknown', // Si no guardaste 'rows' en SQL, pon un placeholder o usa size
+            rows: doc.rows || 'Unknown',
+            targetColumn: doc.target_column || null,
             size: formatBytes(doc.size),
             type: 'Vectorizado' // O el formato que prefieras
           }));
@@ -147,74 +149,80 @@ export default function App() {
   }, []);
 
   // Función para simular proceso de Optimización
-  const startOptimization = () => {
-    setStatus('training'); // Reusamos estado training para "running"
+  const startOptimization = async () => {
+    if (!selectedDataset) return;
+    
+    setStatus('training'); // Estado: corriendo
     setProgress(0);
     setOptLogs([]);
     setFinalMetrics(null);
     setComparisonData([]);
-    
-    let currentIter = 0;
-    const totalIter = 50; // Pasos de visualización
-    
-    // Generar datos para gráfico comparativo (Antes vs Después)
-    // Simulamos asignación de camas en diferentes áreas
-    const departments = ['UCI General', 'UCI Cardio', 'UTI', 'Urgencias', 'Sala Común'];
-    const tempComparison = departments.map(dept => {
-        const capacity = Math.floor(Math.random() * 20) + 10;
-        const currentUsage = Math.floor(capacity * (0.5 + Math.random() * 0.6)); // Puede haber sobrecupo
-        // La optimización intenta balancear al 85-90% de capacidad
-        const optimizedUsage = Math.min(capacity, Math.floor(currentUsage * 0.9)); 
-        return {
-            name: dept,
-            Actual: currentUsage,
-            Optimizado: optimizedUsage,
-            Capacidad: capacity
+    setCurrentStep('Iniciando motor de optimización...');
+
+    try {
+        const payload = {
+            datasetId: selectedDataset,
+            iterations: iterations
         };
-    });
-    
-    progressInterval.current = setInterval(() => {
-      currentIter += 1;
-      const progressPercent = (currentIter / totalIter) * 100;
-      
-      // Simular Función Objetivo (Minimizar Costo/Desperdicio)
-      // Empieza alto y baja asintóticamente
-      const objectiveValue = 1500 * Math.exp(-0.15 * currentIter) + 400 + (Math.random() * 10);
-      
-      // Constraints satisfied %
-      const constraints = Math.min(100, 40 + (currentIter * 1.5));
 
-      const newLog = {
-        iter: currentIter,
-        objective: objectiveValue.toFixed(1),
-        constraints: constraints.toFixed(0)
-      };
+        const response = await fetch(OPTIMIZE_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
 
-      setOptLogs(prev => [...prev, newLog]);
-      setProgress(progressPercent);
+        if (!response.ok) throw new Error("Error en el solver");
 
-      if (progressPercent < 20) setCurrentStep('Parseando variables de decisión y restricciones...');
-      else if (progressPercent < 80) setCurrentStep(`Iterando solución (Gen ${currentIter * 10})...`);
-      else setCurrentStep('Verificando factibilidad y exportando solución...');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let loop = true;
 
-      if (currentIter >= totalIter) {
-        clearInterval(progressInterval.current);
-        finishOptimization(tempComparison);
-      }
-    }, 150);
-  };
+        while(loop) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value, { stream: true });
+            const lines = chunk.split("\n\n");
 
-  const finishOptimization = (data) => {
-    setStatus('completed');
-    setCurrentStep('Solución óptima encontrada.');
-    setComparisonData(data);
-    
-    setFinalMetrics({
-      objective: '412.5',
-      improvement: '24.8%',
-      constraints_met: '100%',
-      solve_time: '1.2s'
-    });
+            for (const line of lines) {
+                if (!line.startsWith("data: ")) continue;
+                const jsonStr = line.replace("data: ", "").trim();
+                if (!jsonStr) continue;
+
+                try {
+                    const data = JSON.parse(jsonStr);
+
+                    if (data.status === 'solving') {
+                        // Actualizar gráfico de convergencia y logs
+                        if (data.objective) {
+                            setOptLogs(prev => [...prev, {
+                                iter: data.iter,
+                                objective: data.objective,
+                                constraints: data.constraints
+                            }]);
+                            setProgress(old => Math.min(old + 5, 95));
+                        }
+                        if (data.message) setCurrentStep(data.message);
+
+                    } else if (data.status === 'completed') {
+                        // DATOS REALES
+                        setComparisonData(data.results.comparison_data);
+                        setFinalMetrics(data.results.metrics);
+                        
+                        setStatus('completed');
+                        setProgress(100);
+                        loop = false;
+
+                    } else if (data.status === 'error') {
+                        throw new Error(data.message);
+                    }
+                } catch (e) { console.error(e); }
+            }
+        }
+    } catch (error) {
+        console.error(error);
+        setCurrentStep(`Error: ${error.message}`);
+        setStatus('idle');
+    }
   };
 
   useEffect(() => {
@@ -308,7 +316,7 @@ export default function App() {
                                 <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
                                   {ds.name}
                                 </p>
-                                <small className="text-muted">{ds.rows} vars • {ds.size}</small>
+                                <small className="text-muted">{ds.targetColumn} • {ds.size}</small>
                               </div>
                             </div>
                             {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#475569' }} />}
@@ -317,7 +325,6 @@ export default function App() {
                       </div>
                   )}
 
-                  {/* --- FIN LÓGICA DINÁMICA --- */}
                 </div>
               </Card>
 

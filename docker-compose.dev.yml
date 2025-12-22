@@ -18,6 +18,9 @@ services:
       - ingestion_service
       - preprocessing_service
       - prediction_service
+      - clustering_service
+      - clasification_service
+      - optimization_service
     networks:
       - dscience-net
 
@@ -52,6 +55,45 @@ services:
     volumes:
       # Esto mapea la carpeta local 'data' dentro del contenedor
       - ./microservices/prediction/data:/app/data
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
+  
+  clustering_service:
+    build:
+      context: ./microservices/clustering
+    container_name: dscience-clustering
+    ports:
+      - "8007:8007"
+    volumes:
+      - ./microservices/clustering/data:/app/data
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
+
+  clasification_service:
+    build:
+      context: ./microservices/clasificacion
+    container_name: dscience-clasification
+    ports:
+      - "8008:8008"
+    volumes:
+      - ./microservices/clasificacion/data:/app/data
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    networks:
+      - dscience-net
+
+  optimization_service:
+    build:
+      context: ./microservices/optimizacion
+    container_name: dscience-optimizacion
+    ports:
+      - "8009:8009"
+    volumes:
+      - ./microservices/clasificacion/data:/app/data
     environment:
       - MONGO_URI=mongodb://mongo:27017
     networks:

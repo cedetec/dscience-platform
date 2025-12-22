@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Play, Save, Settings, Database, PieChart, CheckCircle,
-  Network, RefreshCw, Users, Layers
+  Play, Save, Settings, Database, 
+  Network, RefreshCw, Users, CheckCircle
 } from 'lucide-react';
 import { 
   AreaChart, Area, ScatterChart, Scatter, 
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend 
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+// Nota: Es buena práctica llamar a esto CLUSTERING_API para no confundir
+const CLUSTERING_API = process.env.CLUSTERING_API_URL || "http://localhost:8007/api/cluster-stream";
 
 // --- SERVICIOS ---
 const getDocumentosProce = async () => {  
@@ -33,21 +35,7 @@ const Card = ({ children, className = "" }) => (
     <div className="card-body">{children}</div>
   </div>
 );
-
-const Badge = ({ children, type = "secondary" }) => {
-  const bgClass = {
-    secondary: "bg-secondary",
-    success: "bg-success",
-    primary: "bg-primary",
-    warning: "bg-warning text-dark",
-    purple: "bg-purple text-white"
-  };
-  return (
-    <span className={`badge ${bgClass[type]} rounded-pill`} style={type === 'purple' ? { backgroundColor: '#7c3aed' } : {}}>
-      {children}
-    </span>
-  );
-};
+const CLUSTER_COLORS = ['#7c3aed', '#db2777', '#059669', '#d97706', '#2563eb', '#dc2626'];
 
 // --- CONSTANTES DEL MODELO ---
 const MODEL_TYPES = [
@@ -58,49 +46,50 @@ const MODEL_TYPES = [
 ];
 
 export default function App() {
-  // 1. ESTADO DE DATASETS (En lugar de la constante)
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
-  // Estado de Configuración
-  const [selectedDataset, setSelectedDataset] = useState(""); // Inicial vacío
+  // Configuración
+  const [selectedDataset, setSelectedDataset] = useState(""); 
   const [modelType, setModelType] = useState('kmeans');
   const [clustersK, setClustersK] = useState(4); 
   const [maxIter, setMaxIter] = useState(100);
   
-  // Estado de Entrenamiento
+  // Estado Entrenamiento
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]);
   const [currentStep, setCurrentStep] = useState('');
   
-  // Estado de Resultados
+  // Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [clusterData, setClusterData] = useState([]);
 
   const progressInterval = useRef(null);
 
-  // 2. CARGAR Y FILTRAR DATASETS AL INICIO
+  // 2. CARGAR Y FILTRAR DATASETS
   useEffect(() => {
     const fetchData = async () => {
       setLoadingData(true);
       try {
         const docs = await getDocumentosProce();
         
-        // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
-        const clusteringDocs = docs.filter(doc => doc.task_type === 'clustering');
+        // Robustez: Aceptamos 'clustering' O 'unsupervised' (tu caso en Mongo)
+        const clusteringDocs = docs.filter(doc => 
+            doc.task_type === 'clustering' || doc.type === 'unsupervised'
+        );
 
-        // B. MAPEO: Transformamos al formato visual
         const formatted = clusteringDocs.map(doc => ({
-          id: doc.id,
+          // CRÍTICO: mongo_ref es el ID real en la colección processed_data
+          id: doc.mongo_ref || doc._id || doc.id,
           name: doc.nombre_configuracion || "Sin nombre",
+          fileName: doc.config_name,
           size: formatBytes(doc.size),
-          type: 'Vectorizado' // O el formato que prefieras
+          type: 'Vectorizado'
         }));
 
         setDatasets(formatted);
 
-        // Seleccionar el primero por defecto si existe
         if (formatted.length > 0) {
           setSelectedDataset(formatted[0].id);
         }
@@ -115,68 +104,80 @@ export default function App() {
     fetchData();
   }, []);
 
-  // --- LÓGICA DE SIMULACIÓN DE ENTRENAMIENTO (Mantenida igual) ---
-  const startTraining = () => {
-    setStatus('training');
-    setProgress(0);
-    setTrainingLogs([]);
-    setFinalMetrics(null);
-    setClusterData([]);
-    
-    let currentIter = 0;
-    const totalIter = 20; 
-    
-    // Generación de clusters visuales
-    const clusters = [];
-    const colors = ['#7c3aed', '#db2777', '#059669', '#d97706'];
-    
-    for (let i = 0; i < clustersK; i++) {
-        const centerX = Math.random() * 80 + 10;
-        const centerY = Math.random() * 80 + 10;
-        for (let j = 0; j < 20; j++) {
-            clusters.push({
-                x: centerX + (Math.random() * 15 - 7.5),
-                y: centerY + (Math.random() * 15 - 7.5),
-                cluster: `Grupo ${i + 1}`,
-                fill: colors[i % colors.length]
-            });
-        }
-    }
-    
-    progressInterval.current = setInterval(() => {
-      currentIter += 1;
-      const progressPercent = (currentIter / totalIter) * 100;
-      const inertia = 5000 * Math.exp(-0.2 * currentIter) + 200 + (Math.random() * 50);
-      const silhouette = 0.4 + (0.3 * (1 - Math.exp(-0.1 * currentIter)));
+  // --- START CLUSTERING ---
+  const startClustering = async () => {
+      if (!selectedDataset) return;
       
-      setTrainingLogs(prev => [...prev, {
-        iter: currentIter,
-        inertia: inertia.toFixed(1),
-        silhouette: silhouette.toFixed(3)
-      }]);
-      setProgress(progressPercent);
+      setStatus('training');
+      setProgress(0);
+      setTrainingLogs([]);
+      setFinalMetrics(null);
+      setCurrentStep('Iniciando conexión con motor de IA...');
 
-      if (progressPercent < 30) setCurrentStep('Inicializando centroides (K-Means++)...');
-      else if (progressPercent < 80) setCurrentStep(`Optimizando distancia intra-cluster (Iter ${currentIter})...`);
-      else setCurrentStep('Calculando Silhouette Score y asignando etiquetas...');
+      try {
+        // PAYLOAD CORRECTO
+        const payload = {
+          datasetId: selectedDataset, // <--- Correcto
+          algorithm: modelType,
+          clustersK: parseInt(clustersK),
+          maxIter: parseInt(maxIter)
+        };
+        
+        const response = await fetch(CLUSTERING_API, { 
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
 
-      if (currentIter >= totalIter) {
-        clearInterval(progressInterval.current);
-        finishTraining(clusters);
+        if (!response.ok) throw new Error("Error en servicio de clustering");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let loop = true;
+
+        while (loop) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split("\n\n");
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const jsonStr = line.replace("data: ", "").trim();
+              if (!jsonStr) continue;
+
+              try {
+                const data = JSON.parse(jsonStr);
+
+                if (data.status === "training") {
+                  setTrainingLogs(prev => [...prev, {
+                    iter: data.iter,
+                    inertia: data.inertia
+                  }]);
+                  setProgress((old) => Math.min(old + 5, 95));
+                  if(data.message) setCurrentStep(data.message);
+
+                } else if (data.status === "completed") {
+                  setFinalMetrics(data.metrics);
+                  setClusterData(data.scatter_data);
+                  setStatus('completed');
+                  setProgress(100);
+                  loop = false;
+                } else if (data.status === "error") {
+                  console.error(data.message);
+                  setCurrentStep(`Error: ${data.message}`);
+                  loop = false;
+                }
+              } catch (e) { console.error(e); }
+            }
+          }
+        }
+      } catch (error) {
+        console.error(error);
+        setCurrentStep(`Error: ${error.message}`);
+        setStatus('idle');
       }
-    }, 200);
-  };
-
-  const finishTraining = (clusters) => {
-    setStatus('completed');
-    setCurrentStep('Segmentación finalizada.');
-    setClusterData(clusters);
-    setFinalMetrics({
-      silhouette: '0.68',
-      davies_bouldin: '0.55',
-      inertia: '425.8',
-      num_clusters: clustersK
-    });
   };
 
   useEffect(() => {
@@ -209,7 +210,6 @@ export default function App() {
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
               
-              {/* 3. LISTA DE DATASETS DINÁMICA */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
@@ -226,46 +226,37 @@ export default function App() {
                       </div>
                   ) : datasets.length === 0 ? (
                       <div className="alert alert-warning small">
-                          No hay datasets de <b>clustering</b> disponibles. Procesa un documento primero.
+                          No hay datasets disponibles.
                       </div>
                   ) : (
                       <div className="d-flex flex-column gap-2">
                         {datasets.map((ds) => {
                           const isSelected = selectedDataset === ds.id;
-                          
                           return (
                             <div 
                               key={ds.id}
                               onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
-                              // Agregamos 'shadow-sm' para darle profundidad y 'transition-all' para suavidad
                               className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all ${
                                 status !== 'idle' ? 'opacity-50 pe-none' : ''
                               }`}
                               style={{ 
-                                // Lógica principal: Fondo morado sólido si es seleccionado, blanco si no
                                 backgroundColor: isSelected ? '#7c3aed' : '#fff', 
                                 borderColor: isSelected ? '#7c3aed' : '#dee2e6',
-                                // El color del texto base cambia a blanco
                                 color: isSelected ? '#fff' : '#212529',
                                 boxShadow: isSelected ? '0 4px 6px -1px rgba(124, 58, 237, 0.4)' : 'none'
                               }}
                             >
                               <div className="d-flex align-items-center gap-3 overflow-hidden">
-                                {/* El icono cambia a blanco puro si está seleccionado */}
                                 <Users size={18} style={{ color: isSelected ? '#fff' : '#94a3b8' }} />
-                                
                                 <div className="text-truncate">
                                   <p className="mb-0 fw-medium text-truncate" style={{ fontSize: '0.9rem' }}>
                                     {ds.name}
                                   </p>
-                                  {/* El subtexto usa opacidad para verse bien sobre el morado o sobre el blanco */}
                                   <small style={{ opacity: isSelected ? 0.9 : 0.6 }}>
                                     {ds.size} • {ds.type}
                                   </small>
                                 </div>
                               </div>
-                              
-                              {/* El check también debe ser blanco para resaltar sobre el fondo morado */}
                               {isSelected && <CheckCircle size={16} color="#fff" />}
                             </div>
                           );
@@ -275,13 +266,11 @@ export default function App() {
                 </div>
               </Card>
 
-              {/* ... (El resto del componente Model Configuration sigue igual) ... */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings style={{ color: '#7c3aed' }} size={20} />
                   <h5 className="mb-0 fw-bold">2. Configuración del Modelo</h5>
                 </div>
-                 {/* ... Inputs de K, Iteraciones y Botón Play ... */}
                  <div className="d-flex flex-column gap-3">
                     <select 
                       value={modelType}
@@ -292,7 +281,6 @@ export default function App() {
                       {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name} ({m.type})</option>)}
                     </select>
                     
-                    {/* Inputs K y MaxIter */}
                     <div className="row g-3">
                         <div className="col-6">
                             <label className="form-label small fw-bold text-muted">Clusters (K)</label>
@@ -305,7 +293,7 @@ export default function App() {
                     </div>
 
                     <button 
-                        onClick={startTraining}
+                        onClick={startClustering}
                         disabled={status === 'training' || !selectedDataset}
                         className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
                         style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}
@@ -317,18 +305,14 @@ export default function App() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA (Gráficos) - Se mantiene igual que tu código original */}
           <div className="col-lg-8">
-             {/* ... (Tu código de gráficas Inertia y ScatterChart va aquí sin cambios) ... */}
+             {/* CONVERGENCIA CHART */}
              <Card className="position-relative overflow-hidden mb-4">
                  {status === 'training' && (
                     <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#7c3aed' }}></div>
                  )}
                  <div className="d-flex justify-content-between align-items-start mb-4">
-                   <div>
-                     <h4 className="fw-bold mb-1">Convergencia</h4>
-                      {/* ... Badges de estado ... */}
-                   </div>
+                   <div><h4 className="fw-bold mb-1">Convergencia</h4></div>
                    <div className="text-end">
                       <div className="h2 fw-light font-monospace mb-0" style={{ color: '#7c3aed' }}>
                         {trainingLogs.length > 0 ? trainingLogs[trainingLogs.length - 1].inertia : '0.0'}
@@ -336,7 +320,7 @@ export default function App() {
                       <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Inertia</div>
                    </div>
                  </div>
-                 {/* ... Gráfico de Area (Inertia) ... */}
+                 
                  <div className="bg-light rounded border p-2 position-relative" style={{ height: '250px' }}>
                      <ResponsiveContainer width="100%" height="100%">
                        <AreaChart data={trainingLogs}>
@@ -347,33 +331,47 @@ export default function App() {
                            </linearGradient>
                          </defs>
                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dee2e6" />
-                         <Area type="monotone" dataKey="inertia" stroke="#7c3aed" fill="url(#colorInertia)" />
+                         <XAxis dataKey="iter" hide />
+                         <YAxis domain={['auto', 'auto']} hide />
+                         <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} />
+                         <Area type="monotone" dataKey="inertia" stroke="#7c3aed" fill="url(#colorInertia)" strokeWidth={2} isAnimationActive={false} />
                        </AreaChart>
                      </ResponsiveContainer>
                  </div>
               </Card>
               
-              {/* Resultados Finales */}
+              {/* RESULTADO FINAL (Corregido para mostrar ScatterChart) */}
               {status === 'completed' && finalMetrics && (
                   <div className="row g-4">
-                      {/* ... Tarjetas de Métricas y ScatterChart ... */}
                       <div className="col-12">
                          <Card>
-                            {/* ... ScatterChart ... */}
+                            <h5 className="mb-4 fw-bold">Resultados de Agrupamiento (PCA)</h5>
                             <ResponsiveContainer width="100%" height={300}>
                                 <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                                    <CartesianGrid />
-                                    <Scatter name="Pacientes" data={clusterData} fill="#8884d8">
-                                        {clusterData.map((entry, index) => <cell key={`cell-${index}`} fill={entry.fill} />)}
+                                    <CartesianGrid strokeDasharray="3 3" />
+                                    <XAxis type="number" dataKey="x" name="PC1" unit="" fontSize={10} tickLine={false} axisLine={false} />
+                                    <YAxis type="number" dataKey="y" name="PC2" unit="" fontSize={10} tickLine={false} axisLine={false} />
+                                    <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                                    <Scatter name="Pacientes" data={clusterData}>
+                                        {clusterData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={CLUSTER_COLORS[entry.cluster % CLUSTER_COLORS.length]} />
+                                        ))}
                                     </Scatter>
                                 </ScatterChart>
                             </ResponsiveContainer>
-                         </Card>
+                            <div className="d-flex justify-content-center gap-3 mt-3 flex-wrap">
+                                {finalMetrics && Array.from({ length: finalMetrics.n_clusters }).map((_, i) => (
+                                    <div key={i} className="d-flex align-items-center gap-1 small text-muted">
+                                        <div className="rounded-circle" style={{ width: 8, height: 8, backgroundColor: CLUSTER_COLORS[i % CLUSTER_COLORS.length] }}></div>
+                                        Cluster {i}
+                                    </div>
+                                ))}
+                            </div>
+                          </Card>
                       </div>
                   </div>
               )}
           </div>
-
         </div>
       </div>
       <style>{`
