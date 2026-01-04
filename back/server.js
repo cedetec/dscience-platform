@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import connectMongo from "./src/db/mongo.js";
 import routes from "./src/routes/index.js";
+import modelosRoutes from "./src/routes/modelos.js";
+
 
 const app = express();
 app.use(
@@ -16,7 +18,7 @@ connectMongo();
 
 app.use("/api", routes);
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
-
+app.use("/api/modelos", modelosRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log("Back listening on", PORT));

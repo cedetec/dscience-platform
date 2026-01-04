@@ -160,4 +160,51 @@ router.get("/documentos/:id/columnas", async (req, res) => {
   }
 });
 
+
+// ==========================================
+// 4. GET /api/ingesta/documentos/:id/preview
+// Obtener datos crudos originales desde Mongo (para visualizar texto real)
+// ==========================================
+router.get("/documentos/:id/preview", async (req, res) => {
+  const { id } = req.params;
+  const LIMIT = 50; // Límite de seguridad para no explotar el front
+  let client;
+
+  try {
+    // A. Buscar referencia en Postgres
+    const pgRes = await pool.query("SELECT mongo_ref FROM documentos WHERE id = $1", [id]);
+    
+    // Si no está en documentos, buscar en datasets_procesados (por si usas el ID del dataset procesado)
+    let mongoId;
+    if (pgRes.rows.length > 0) {
+      mongoId = pgRes.rows[0].mongo_ref;
+    } else {
+      const pgProcRes = await pool.query("SELECT mongo_ref FROM datasets_procesados WHERE id = $1", [id]);
+      if (pgProcRes.rows.length === 0) return res.status(404).json({ error: "Documento no encontrado" });
+      mongoId = pgProcRes.rows[0].mongo_ref;
+    }
+
+    // B. Conectar a Mongo y buscar los datos crudos (Hijos)
+    client = new MongoClient(MONGO_URI);
+    await client.connect();
+    const db = client.db(DB_NAME);
+    
+    // Buscamos en raw_data usando el dataset_id (que es el mongo_ref)
+    // Importante: Asumimos que el orden de inserción se mantiene para calzar con los clusters
+    const rawData = await db.collection("raw_data")
+      .find({ dataset_id: new ObjectId(mongoId) })
+      .limit(LIMIT)
+      .project({ _id: 0, dataset_id: 0 }) // Excluir IDs internos para limpiar la vista
+      .toArray();
+
+    res.json(rawData);
+
+  } catch (error) {
+    console.error("Error obteniendo preview de datos:", error);
+    res.status(500).json({ error: error.message });
+  } finally {
+    if (client) await client.close();
+  }
+});
+
 export default router;

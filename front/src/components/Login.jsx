@@ -1,77 +1,81 @@
 /**
  * @file Login.jsx
- * @brief Pantalla de autenticación de usuarios.
- * @description Permite a los usuarios ingresar sus credenciales para acceder al sistema.
- * Gestiona la comunicación con la API de autenticación y el almacenamiento del token/usuario en local storage.
+ * @brief Pantalla de autenticación utilizando estilos globales (Style.css).
  */
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Style.css"; 
+import "./Style.css"; // Importamos tu archivo de estilos completo
 
-/**
- * @function Login
- * @brief Componente de formulario de inicio de sesión.
- * @returns {JSX.Element} Renderiza el formulario de login con validación y manejo de errores.
- */
+// Configuración de la API
+const API_URL = process.env.REACT_APP_API_UR || "http://localhost:3000/api";
 
 function Login() {
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
-  const [mensaje, setMensaje] = useState("");
+  const [mensaje, setMensaje] = useState(null); // Estado: null, { tipo: 'exito', texto: '' } o { tipo: 'error', texto: '' }
+  const [isLoading, setIsLoading] = useState(false);
+  
   const navigate = useNavigate();
 
-  /**
-   * @function handleSubmit
-   * @brief Procesa el envío del formulario.
-   * @description Envía una petición POST a /api/auth/login. Si es exitosa, guarda el usuario
-   * en localStorage y redirige al Dashboard.
-   * @param {Event} e - Evento del formulario.
-   */
-  
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMensaje(null);
+    setIsLoading(true);
+
     try {
-      const res = await fetch("http://localhost:3000/api/auth/login", {
+      const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: usuario, password }),
       });
+
       const data = await res.json();
-      if (data.ok) {
-        setMensaje("✅ Ingreso exitoso");
+
+      if (res.ok && data.ok) {
+        setMensaje({ tipo: "exito", texto: "✅ Credenciales verificadas. Ingresando..." });
+        
+        // Guardar sesión
         localStorage.setItem("user", JSON.stringify(data.user));
-        setTimeout(() => navigate("/dashboard"), 1000);
+        if (data.token) localStorage.setItem("token", data.token);
+
+        setTimeout(() => navigate("/dashboard"), 1500);
       } else {
-        setMensaje("❌ " + data.msg);
+        setMensaje({ tipo: "error", texto: "❌ " + (data.msg || "Credenciales incorrectas") });
+        setIsLoading(false);
       }
     } catch (error) {
-      console.error("Error de conexión:", error);
-      setMensaje("❌ Error al conectar con el servidor");
+      console.error("Error:", error);
+      setMensaje({ tipo: "error", texto: "⚠️ Error de conexión con el servidor" });
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="login-page">
       <div className="login-card">
+        
+        {/* Encabezado */}
         <div className="login-header">
           <img
             src="/logo192.png"
-            alt="Logo"
+            alt="Logo D-Science"
             className="login-logo"
           />
           <h2>D-Science</h2>
           <p className="subtitle">Plataforma Médica - Acceso</p>
         </div>
 
+        {/* Formulario */}
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
             <input
-              type="text"
+              type="email"
               placeholder="Correo electrónico"
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
               required
+              disabled={isLoading}
             />
           </div>
           <div className="form-group">
@@ -81,17 +85,31 @@ function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              disabled={isLoading}
             />
           </div>
-          <button type="submit" className="btn-login">
-            Iniciar sesión
+          
+          <button 
+            type="submit" 
+            className="btn-login" 
+            disabled={isLoading}
+            style={{ opacity: isLoading ? 0.7 : 1, cursor: isLoading ? 'wait' : 'pointer' }}
+          >
+            {isLoading ? "Verificando..." : "Iniciar sesión"}
           </button>
         </form>
 
-        {mensaje && <p className="login-message">{mensaje}</p>}
+        {/* Mensajes de Feedback */}
+        {mensaje && (
+          <p className="login-message" style={{ color: mensaje.tipo === 'error' ? '#dc2626' : '#16a34a' }}>
+            {mensaje.texto}
+          </p>
+        )}
 
+        {/* Footer */}
         <footer className="login-footer">
-          <small>© 2025 Plataforma D-Science · Universidad de Santiago de Chile</small>
+          <small>© {new Date().getFullYear()} Plataforma D-Science</small>
+          <small>Universidad de Santiago de Chile</small>
         </footer>
       </div>
     </div>

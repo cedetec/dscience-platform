@@ -119,3 +119,10 @@ VALUES ('admin@dscience.cl', 'Admin DScience', '1234' , 1);
 
 INSERT INTO usuario (email, nombre, password, rol_id)
 VALUES ('user@dscience.cl', 'User DScience', '1234' , 3);
+
+INSERT INTO modelos (nombre, descripcion, created_at)
+VALUES 
+    ('clustering', 'Modelos de agrupamiento no supervisado', NOW()),
+    ('classification', 'Modelos de clasificación supervisada', NOW()),
+    ('prediction', 'Modelos de regresión y predicción', NOW()),
+    ('optimization', 'Modelos de optimización matemática', NOW())

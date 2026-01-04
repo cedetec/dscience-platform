@@ -4,6 +4,8 @@ import numpy as np
 import time
 import json
 import asyncio
+from datetime import datetime 
+from typing import Optional # <--- 1. IMPORTAR OPTIONAL
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -12,7 +14,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from pymongo import MongoClient
-from typing import Optional
+from bson import ObjectId
 
 app = FastAPI()
 
@@ -21,32 +23,31 @@ DB_NAME = "dscience_db"
 client = MongoClient(MONGO_URI)
 db = client[DB_NAME]
 
-# Configura CORS para permitir peticiones desde tu frontend React
+# Configuración de CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # En producción, cambia esto por la URL de tu frontend
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Modelo de datos que recibirás del frontend
+# Modelo de datos recibido desde el frontend/Node
 class TrainingConfig(BaseModel):
     filename: str
     targetColumn: Optional[str] = None  # La columna que queremos predecir
     algorithm: str
     testSize: float    # 0.2 para 80/20
-    epochs: int = Field(..., ge=1, le=1000)      
+    epochs: int = Field(..., ge=1, le=1000)
+    sql_history_id: Optional[int] = None # <--- 2. NUEVO CAMPO PARA EL PEGAMENTO
 
-# --- FUNCIÓN GENERADORA (Aquí ocurre la magia del streaming) ---
+# --- FUNCIÓN GENERADORA (Donde ocurre la magia del streaming) ---
 async def training_generator(config: TrainingConfig):
     try:
-        # ---------------------------------------------------------
         # 1. CARGAR DATOS DESDE MONGODB (NO DESDE CSV)
-        # ---------------------------------------------------------
         
         # El frontend envía "data/nombre_archivo" o "nombre_archivo"
-        # Limpiamos el prefijo "data/" si viene, porque en Mongo guardamos solo el nombre
+        # Limpiamos el prefijo "data/" porque en Mongo guardamos solo el nombre limpio
         clean_name = config.filename.replace("data/", "")
         
         # Buscamos en la colección de datos PROCESADOS
@@ -54,19 +55,13 @@ async def training_generator(config: TrainingConfig):
         
         if not doc:
             # Fallback: Intentar buscar por ID si el filename fuera un ID
-            # from bson import ObjectId
-            # if ObjectId.is_valid(clean_name):
-            #     doc = db.processed_data.find_one({"_id": ObjectId(clean_name)})
+            if ObjectId.is_valid(clean_name):
+                 doc = db.processed_data.find_one({"_id": ObjectId(clean_name)})
             
             if not doc:
-                raise FileNotFoundError(f"No se encontró el dataset en Mongo: {clean_name}")
+                raise FileNotFoundError(f"Dataset no encontrado en Mongo: {clean_name}")
 
-        # ---------------------------------------------------------
         # 2. RECONSTRUIR DATAFRAME (X e y)
-        # ---------------------------------------------------------
-        
-        # En el preprocesamiento ya separaste X (features) e y (target)
-        # y los guardaste como listas. Aquí los recuperamos.
         
         # Recuperar Features (X)
         if "features_data" not in doc or not doc["features_data"]:
@@ -80,38 +75,29 @@ async def training_generator(config: TrainingConfig):
              
         y_data = pd.Series(doc["target_data"], name="target")
 
-        # Como ya vienen preprocesados (números), no necesitamos filtrar columnas de texto
-        # ni rellenar nulos (se supone que el preprocesador ya lo hizo).
-
-        # ---------------------------------------------------------
-        # 3. SPLIT DE DATOS
-        # ---------------------------------------------------------
+        # 3. DIVISIÓN DE DATOS (SPLIT)
         X_train, X_test, y_train, y_test = train_test_split(
             X_data, y_data, test_size=config.testSize, random_state=42
         )
 
-        # ---------------------------------------------------------
         # 4. ENTRENAMIENTO REAL
-        # ---------------------------------------------------------
         start_time = time.time()
         
         if config.algorithm == 'rf':
             from sklearn.ensemble import RandomForestRegressor
-            # Ajusta n_estimators según necesites (cuidado con la memoria si son muchos datos)
+            # Ajusta n_estimators según necesites
             model = RandomForestRegressor(n_estimators=50, max_depth=10) 
         elif config.algorithm == 'xg':
             # Si tienes xgboost instalado
             import xgboost as xgb
             model = xgb.XGBRegressor()
         else:
-            # Default: Linear Regression
+            # Default: Regresión Lineal
             model = LinearRegression()
 
         model.fit(X_train, y_train)
         
-        # ---------------------------------------------------------
         # 5. PREDICCIÓN Y MÉTRICAS
-        # ---------------------------------------------------------
         y_pred = model.predict(X_test)
         
         r2 = r2_score(y_test, y_pred)
@@ -119,14 +105,8 @@ async def training_generator(config: TrainingConfig):
         mse = mean_squared_error(y_test, y_pred)
         total_time = time.time() - start_time
 
-        # ---------------------------------------------------------
-        # 6. SIMULACIÓN VISUAL DEL PROGRESO (UX)
-        # ---------------------------------------------------------
+        # 6. SIMULACIÓN VISUAL DE PROGRESO (UX)
         current_loss = mse if mse > 0 else 1.0
-        
-        # Si usas RandomForest, el loop es solo visual.
-        # Si quisieras entrenamiento real por épocas, necesitarías redes neuronales (Keras/PyTorch)
-        # o usar warm_start en sklearn, pero para este MVP, la simulación visual está bien.
         
         for i in range(config.epochs):
             await asyncio.sleep(0.02) # Un poco más rápido para no aburrir
@@ -144,9 +124,7 @@ async def training_generator(config: TrainingConfig):
             }
             yield f"data: {json.dumps(data)}\n\n"
 
-        # ---------------------------------------------------------
         # 7. ENVIAR RESULTADOS
-        # ---------------------------------------------------------
         scatter_data = []
         for real, pred in zip(y_test.values.flatten(), y_pred.flatten()):
             scatter_data.append({
@@ -164,6 +142,32 @@ async def training_generator(config: TrainingConfig):
             },
             "scatter_data": scatter_data[:200] 
         }
+        
+        # --- GUARDAR EN MONGO CON VINCULACIÓN SQL ---
+        try:
+            mongo_record = {
+                "dataset_id": doc["_id"],
+                "sql_history_ref": config.sql_history_id, # <--- 3. GUARDAMOS LA REFERENCIA
+                "type": "prediction",
+                "algorithm": config.algorithm,
+                "config": config.dict(),
+                "created_at": datetime.now(),
+                "results": {
+                    "metrics": final_result["metrics"],
+                    # Guardamos el scatter data limitado a 1000 puntos para no saturar Mongo
+                    "scatter_data": scatter_data[:1000] 
+                }
+            }
+            
+            result_db = db.analysis_results.insert_one(mongo_record)
+            
+            # Agregamos el ID al payload para el frontend
+            final_result["result_id"] = str(result_db.inserted_id)
+            print(f"Resultado Predicción guardado: {result_db.inserted_id} (Ref SQL: {config.sql_history_id})")
+            
+        except Exception as db_err:
+            print(f"Error guardando en Mongo: {db_err}")
+        # ---------------------------------------
         
         yield f"data: {json.dumps(final_result)}\n\n"
 

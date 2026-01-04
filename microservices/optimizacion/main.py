@@ -3,6 +3,8 @@ import json
 import asyncio
 import pandas as pd
 import numpy as np
+from datetime import datetime 
+from typing import Optional # <--- 1. IMPORTAR OPTIONAL
 from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,6 +27,7 @@ app.add_middleware(
 class OptimizeConfig(BaseModel):
     datasetId: str
     iterations: int = 1000
+    sql_history_id: Optional[int] = None # <--- 2. NUEVO CAMPO PARA EL PEGAMENTO
 
 async def optimize_generator(config: OptimizeConfig):
     try:
@@ -133,10 +136,9 @@ async def optimize_generator(config: OptimizeConfig):
                 "Sobrecupo": ovf
             })
 
-        # --- CORRECCIÓN FINAL AQUÍ (Línea 144 aprox) ---
+        # Simulación de progreso
         for i in range(1, 11):
             await asyncio.sleep(0.05)
-            # Definimos el objeto ANTES de meterlo al f-string
             anim_data = {
                 'status': 'solving', 
                 'iter': i * 100, 
@@ -144,7 +146,6 @@ async def optimize_generator(config: OptimizeConfig):
                 'constraints': 100
             }
             yield f"data: {json.dumps(anim_data)}\n\n"
-        # -----------------------------------------------
 
         final_payload = {
             "status": "completed",
@@ -160,6 +161,28 @@ async def optimize_generator(config: OptimizeConfig):
             }
         }
         
+        # --- GUARDAR EN MONGO CON VINCULACIÓN SQL ---
+        try:
+            mongo_record = {
+                "dataset_id": doc["_id"],
+                "sql_history_ref": config.sql_history_id, # <--- 3. GUARDAMOS LA REFERENCIA
+                "type": "optimization",
+                "algorithm": "pulp_balancing",
+                "config": config.dict(),
+                "created_at": datetime.now(),
+                "results": final_payload["results"]
+            }
+            
+            result_db = db.analysis_results.insert_one(mongo_record)
+            
+            # Agregamos el ID al payload para el frontend
+            final_payload["result_id"] = str(result_db.inserted_id)
+            print(f"Resultado Optimización guardado: {result_db.inserted_id} (Ref SQL: {config.sql_history_id})")
+            
+        except Exception as db_err:
+            print(f"Error guardando en Mongo: {db_err}")
+        # ---------------------------------------
+
         yield f"data: {json.dumps(final_payload)}\n\n"
 
     except Exception as e:

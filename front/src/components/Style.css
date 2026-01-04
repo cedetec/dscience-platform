@@ -18,19 +18,7 @@
   font-size: 1.2rem;
 }
 
-.dashboard-container {
-  display: flex;
-  min-height: 100vh;
-  font-family: Arial, sans-serif;
-}
 
-.sidebar {
-  width: 15%;
-  background: #2c3e50;
-  color: white;
-  padding: 20px;
-  flex-shrink: 0; /* evita que el sidebar se encoja */
-}
 
 .main-dashboard {
   width: 85%;
@@ -39,28 +27,178 @@
   overflow-y: auto;
 }
 
+/* =========================================
+   DASHBOARD LAYOUT (FLEXBOX)
+   ========================================= */
+
+/* Contenedor principal: Ocupa toda la pantalla y no tiene scroll en el body */
+.dashboard-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  background-color: #f1f5f9; /* Gris muy suave de fondo */
+}
+
+/* --- SIDEBAR --- */
+.sidebar {
+  width: 260px; /* Ancho fijo */
+  background-color: #0f172a; /* Fondo Oscuro (Slate 900) */
+  color: #94a3b8; /* Texto gris claro */
+  display: flex;
+  flex-direction: column; /* Permite ordenar elementos verticalmente */
+  flex-shrink: 0; /* Evita que se aplaste */
+  transition: width 0.3s ease;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+  z-index: 10;
+}
+
+/* Perfil (Parte superior) */
 .sidebar .profile {
+  padding: 30px 20px;
   text-align: center;
-  margin-bottom: 30px;
+  border-bottom: 1px solid #1e293b;
+  background-color: rgba(15, 23, 42, 0.5);
 }
 
-.sidebar .avatar {
-  font-size: 50px;
-  margin-bottom: 10px;
+.sidebar .avatar-container {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
 }
 
+.sidebar .profile h4 {
+  color: #f8fafc;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sidebar .profile p {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* Área de Navegación (Parte central flexible) */
+/* ESTO ES CLAVE: flex: 1 hace que ocupe todo el espacio disponible */
+.sidebar-nav {
+  flex: 1; 
+  overflow-y: auto; /* Scroll interno si hay muchos items */
+  padding: 20px 15px;
+}
+
+/* Scrollbar personalizado para el sidebar */
+.sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: #334155; 
+  border-radius: 4px;
+}
+
+/* Lista del menú */
 .sidebar ul {
   list-style: none;
   padding: 0;
+  margin: 0;
 }
 
 .sidebar li {
-  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 6px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 
+/* Efecto Hover */
 .sidebar li:hover {
-  background: #34495e;
+  background-color: #1e293b;
+  color: #f1f5f9;
+  transform: translateX(4px); /* Pequeño movimiento a la derecha */
+}
+
+/* Estado Activo */
+.sidebar li.active {
+  background-color: #2563eb; /* Azul brillante */
+  color: white;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+/* Iconos dentro del li */
+.sidebar li svg {
+  stroke-width: 2px;
+}
+
+/* Footer del Sidebar (Cerrar sesión) */
+.sidebar-footer {
+  padding: 20px;
+  border-top: 1px solid #1e293b;
+  background-color: #0f172a;
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  color: #ef4444; /* Rojo suave */
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.logout-btn:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* --- MAIN CONTENT --- */
+.main-dashboard {
+  flex: 1; /* Ocupa el resto del ancho */
+  height: 100%;
+  overflow-y: auto; /* Scroll independiente del sidebar */
+  padding: 40px;
+  background-color: #f8fafc;
+}
+
+/* Ajuste Responsive para móviles */
+@media (max-width: 768px) {
+  .dashboard-container {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px;
+    overflow-x: auto; /* Scroll horizontal en móviles */
+  }
+  .sidebar-nav {
+    display: flex;
+    padding: 0;
+  }
+  .sidebar .profile, .sidebar-footer {
+    display: none; /* Ocultar perfil y footer en móvil para simplificar */
+  }
 }
 
 .main-content {

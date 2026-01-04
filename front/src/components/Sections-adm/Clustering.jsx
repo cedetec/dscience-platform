@@ -8,17 +8,11 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 
-// --- CONFIGURACIÓN DE URLS ---
-const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-const CLUSTERING_API = "http://localhost:8007/api/cluster-stream";
+// --- IMPORTS DE SERVICIOS ---
+import { runClusteringStream } from '../../services/ModelosService'; // Servicio de IA
+import { getDocumentosProcesados } from '../../services/datasetService'; // Servicio de Datos
 
-// --- SERVICIOS AUXILIARES ---
-const getDocumentosProce = async () => {  
-  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
-  if (!res.ok) throw new Error("Error al obtener documentos");
-  return await res.json();
-};
-
+// --- HELPER LOCAL (Formato visual) ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -51,6 +45,7 @@ export default function ClusteringView() {
 
   // --- ESTADOS DE CONFIGURACIÓN ---
   const [selectedDataset, setSelectedDataset] = useState(""); 
+  const [selectedDocSQLId, setSelectedDocSQLId] = useState(null); 
   const [modelType, setModelType] = useState('kmeans');
   
   // Parámetros Genéricos
@@ -71,36 +66,42 @@ export default function ClusteringView() {
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [clusterData, setClusterData] = useState([]);
   
-  // NUEVO: Estados para interpretación y datos etiquetados
+  // INTERPRETACIÓN
   const [clusterProfiles, setClusterProfiles] = useState({});
   const [clusterNames, setClusterNames] = useState({});
-  const [labeledData, setLabeledData] = useState([]); // <--- NUEVO ESTADO
+  const [labeledData, setLabeledData] = useState([]); 
 
   const progressInterval = useRef(null);
 
   // --- LÓGICA DE UI CONDICIONAL ---
   const isPredictive = ['kmeans', 'gmm'].includes(modelType);
 
-  // 1. CARGA INICIAL DE DATASETS
+  // 1. CARGA INICIAL DE DATASETS (Usando datasetService)
   useEffect(() => {
     const fetchData = async () => {
       setLoadingData(true);
       try {
-        const docs = await getDocumentosProce();
+        // Llamada limpia al servicio
+        const docs = await getDocumentosProcesados();
+        
         const clusteringDocs = docs.filter(doc => 
             doc.task_type === 'clustering' || doc.type === 'unsupervised' || !doc.task_type
         );
 
         const formatted = clusteringDocs.map(doc => ({
           id: doc.mongo_ref || doc._id || doc.id,
+          sqlId: doc.id,
           name: doc.nombre_configuracion || "Sin nombre",
           fileName: doc.config_name,
-          size: formatBytes(doc.size),
+          size: formatBytes(doc.size), // Usamos el helper local
           type: 'Vectorizado'
         }));
 
         setDatasets(formatted);
-        if (formatted.length > 0) setSelectedDataset(formatted[0].id);
+        if (formatted.length > 0) {
+            setSelectedDataset(formatted[0].id);
+            setSelectedDocSQLId(formatted[0].sqlId);
+        }
 
       } catch (error) {
         console.error("Error cargando datasets:", error);
@@ -110,6 +111,11 @@ export default function ClusteringView() {
     };
     fetchData();
   }, []);
+
+  const handleSelectDataset = (ds) => {
+      setSelectedDataset(ds.id);
+      setSelectedDocSQLId(ds.sqlId);
+  };
 
   // 2. HANDLERS DE GUARDADO
   const handleSaveModel = () => {
@@ -122,8 +128,38 @@ export default function ClusteringView() {
       alert(`FUNCIONALIDAD FUTURA:\nGuardando configuración JSON y mapeo de etiquetas:\n${JSON.stringify(clusterNames, null, 2)}`);
   };
 
-  // 3. FUNCIÓN PRINCIPAL DE STREAMING
-  const startClustering = async () => {
+  // --- NUEVA LÓGICA: OBTENER DATOS REALES (RAW) Y MEZCLAR CON CLUSTERS ---
+  const fetchOriginalDataAndMerge = async (aiPreviewData) => {
+    try {
+        // Asumiendo que tu backend corre en localhost:3000 o está configurado el proxy en package.json
+        // Si tienes una URL base definida en un archivo .env, úsala aquí.
+        const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview`);
+        
+        if (!response.ok) throw new Error("No se pudo obtener el documento original");
+        
+        const originalRows = await response.json();
+
+        // Mezclar: Tomamos la fila original (textos) y le pegamos el cluster_id de la IA
+        const mergedData = originalRows.map((row, index) => {
+            // Buscamos info del cluster por índice posicional
+            const clusterInfo = aiPreviewData[index]; 
+            return {
+                cluster_id: clusterInfo ? clusterInfo.cluster_id : -1, 
+                ...row // Esto sobreescribe los datos numéricos con los originales (ej: strings)
+            };
+        });
+
+        setLabeledData(mergedData);
+
+    } catch (error) {
+        console.error("Error recuperando datos originales:", error);
+        // Fallback: Si falla el endpoint, mostramos los datos numéricos que devolvió la IA
+        setLabeledData(aiPreviewData); 
+    }
+  };
+
+  // 3. FUNCIÓN PRINCIPAL DE STREAMING (Usando ModelosService)
+  const startClustering = () => {
       if (!selectedDataset) return;
       
       setStatus('training');
@@ -131,95 +167,65 @@ export default function ClusteringView() {
       setTrainingLogs([]); 
       setFinalMetrics(null);
       setClusterData([]);
-      setClusterProfiles({}); // Reset perfiles
-      setClusterNames({});    // Reset nombres
-      setLabeledData([]);     // Reset datos etiquetados
-      setCurrentStep('Iniciando conexión...');
+      setClusterProfiles({}); 
+      setClusterNames({});    
+      setLabeledData([]);     
+      setCurrentStep('Iniciando conexión con Microservicio...');
 
-      let isJobCompleted = false;
-
-      try {
-        const payload = {
+      // Configuración para el Backend
+      const config = {
           datasetId: selectedDataset,
+          documento_id_sql: selectedDocSQLId,
+          config_name: `Clustering ${modelType.toUpperCase()}`,
+          
           algorithm: modelType,
           clustersK: parseInt(clustersK),
           maxIter: parseInt(maxIter),
           eps: parseFloat(eps),
           minSamples: parseInt(minSamples)
-        };
-        
-        const response = await fetch(CLUSTERING_API, { 
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+      };
 
-        if (!response.ok) throw new Error(`Error del servidor: ${response.statusText}`);
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n\n");
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const jsonStr = line.replace("data: ", "").trim();
-              if (!jsonStr) continue;
-
-              try {
-                const data = JSON.parse(jsonStr);
-
-                if (data.status === "training") {
+      // Llamada limpia al servicio de Streaming
+      runClusteringStream(
+          config,
+          (data) => {
+              // --- ON PROGRESS (Chunk recibido) ---
+              if (data.status === "training") {
                   setTrainingLogs(prev => [...prev, {
-                    iter: data.iter,
-                    inertia: data.inertia
+                      iter: data.iter,
+                      inertia: data.inertia
                   }]);
                   setProgress((old) => Math.min(old + 5, 98)); 
                   if(data.message) setCurrentStep(data.message);
 
-                } else if (data.status === "completed") {
+              } else if (data.status === "completed") {
+                  // Guardar resultados métricos y gráficos
                   setFinalMetrics(data.metrics);
                   setClusterData(data.scatter_data);
                   
-                  // Capturamos perfiles
-                  if (data.cluster_profiles) {
-                      setClusterProfiles(data.cluster_profiles);
-                  }
+                  if (data.cluster_profiles) setClusterProfiles(data.cluster_profiles);
                   
-                  // Capturamos datos etiquetados (NUEVO)
-                  if (data.labeled_data) {
-                      setLabeledData(data.labeled_data);
+                  // --- AQUÍ ESTÁ EL CAMBIO CLAVE ---
+                  // En lugar de setear directamente lo que viene de Python (numeros),
+                  // llamamos a nuestra función de mezcla para buscar los textos reales.
+                  if (data.labeled_data_preview) {
+                      fetchOriginalDataAndMerge(data.labeled_data_preview);
                   }
 
                   setStatus('completed');
                   setProgress(100);
-                  isJobCompleted = true;
-
-                } else if (data.status === "error") {
-                  throw new Error(data.message);
-                }
-              } catch (e) { 
-                  console.error("Error procesando chunk:", e);
+                  setCurrentStep(`Finalizado. ID Resultado: ${data.result_id}`);
               }
-            }
+          },
+          (error) => {
+              // --- ON ERROR ---
+              console.error("Error en streaming:", error);
+              setCurrentStep(`Fallo: ${error.message}`);
+              setStatus('idle');
+              setProgress(0);
+              alert("Error ejecutando el modelo: " + error.message);
           }
-        }
-
-        if (!isJobCompleted) {
-            throw new Error("La conexión se cerró inesperadamente antes de recibir los resultados.");
-        }
-
-      } catch (error) {
-        console.error(error);
-        setCurrentStep(`Fallo: ${error.message}`);
-        setStatus('idle');
-        setProgress(0);
-      }
+      );
   };
 
   return (
@@ -312,7 +318,7 @@ export default function ClusteringView() {
                           return (
                             <div 
                               key={ds.id}
-                              onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                              onClick={() => status === 'idle' && handleSelectDataset(ds)}
                               className={`p-2 rounded border d-flex align-items-center justify-content-between cursor-pointer ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
                               style={{ 
                                 backgroundColor: isSelected ? '#f3e8ff' : '#fff', 
@@ -407,7 +413,7 @@ export default function ClusteringView() {
 
           {/* --- COLUMNA DERECHA: VISUALIZACIÓN --- */}
           <div className="col-lg-8">
-             
+              
              {/* 1. MONITOR */}
              <Card className="mb-4 position-relative overflow-hidden">
                  {status === 'training' && (
@@ -562,7 +568,7 @@ export default function ClusteringView() {
                     </Card>
                 )}
 
-                {/* 4. VISTA DE DATOS ETIQUETADOS (NUEVA SECCIÓN) */}
+                {/* 4. VISTA DE DATOS ETIQUETADOS (CON DATOS ORIGINALES) */}
                 {status === 'completed' && labeledData.length > 0 && (
                     <Card>
                         <div className="d-flex justify-content-between align-items-center mb-3">
@@ -570,7 +576,7 @@ export default function ClusteringView() {
                                 <Users style={{ color: '#7c3aed' }} size={20} />
                                 <h5 className="mb-0 fw-bold">Vista de Datos Etiquetados</h5>
                             </div>
-                            <span className="badge bg-light text-muted border">{labeledData.length} registros cargados</span>
+                            <span className="badge bg-light text-muted border">{labeledData.length} registros cargados (Preview)</span>
                         </div>
                         
                         <div className="table-responsive" style={{maxHeight: '400px', overflowY: 'auto'}}>
@@ -578,10 +584,10 @@ export default function ClusteringView() {
                                 <thead className="table-light sticky-top">
                                     <tr>
                                         <th>Cluster</th>
-                                        {/* Generamos cabeceras dinámicas basadas en el primer registro */}
+                                        {/* Renderizamos dinámicamente las columnas del primer registro */}
                                         {Object.keys(labeledData[0])
-                                            .filter(k => k !== 'cluster_id')
-                                            .map(key => <th key={key}>{key}</th>)
+                                            .filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id') // Filtramos IDs internos de mongo si vienen
+                                            .map(key => <th key={key} className="text-uppercase" style={{fontSize: '0.7rem'}}>{key}</th>)
                                         }
                                     </tr>
                                 </thead>
@@ -595,7 +601,7 @@ export default function ClusteringView() {
                                                 </div>
                                             </td>
                                             {Object.entries(row)
-                                                .filter(([k]) => k !== 'cluster_id')
+                                                .filter(([k]) => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id')
                                                 .map(([k, v], i) => <td key={i} className="text-muted">{v}</td>)
                                             }
                                         </tr>

@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
-import { uploadFileService } from "../../services/ingestaService"; // Importamos el servicio
+import { uploadFileService } from "../../services/ingestaService"; 
 
 import { 
   UploadCloud, 
@@ -49,6 +49,7 @@ function Ingesta() {
   const [files, setFiles] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [csvData, setCsvData] = useState(null);
+  const [txtContent, setTxtContent] = useState(null); // Estado para contenido de texto
   const [dragOver, setDragOver] = useState(false);
   const [totalRows, setTotalRows] = useState(null);
 
@@ -87,7 +88,7 @@ function Ingesta() {
     if (!selectedFile && merged.length) {
       handleSelectFile(merged[0]);
     }
-    setUploadStatus(null); // Limpiar mensajes anteriores
+    setUploadStatus(null);
   };
 
   const handleFileChange = (e) => handleAddFiles(e.target.files);
@@ -102,10 +103,13 @@ function Ingesta() {
     e.stopPropagation();
     const updated = files.filter((f) => f !== file);
     setFiles(updated);
-    if (selectedFile === file) setSelectedFile(updated[0] || null);
+    if (selectedFile === file) {
+      setSelectedFile(updated[0] || null);
+      setTxtContent(null); 
+    }
   };
 
-  // --- Lógica de Envío al Backend (Usando el Servicio) ---
+  // --- Lógica de Envío al Backend ---
   const handleUploadFiles = async () => {
     if (files.length === 0) return;
 
@@ -113,7 +117,6 @@ function Ingesta() {
     setUploadStatus(null);
 
     try {
-      // Subimos todos los archivos en paralelo
       const uploadPromises = files.map(file => uploadFileService(file));
       const results = await Promise.all(uploadPromises);
 
@@ -121,10 +124,6 @@ function Ingesta() {
         type: 'success',
         msg: `¡Éxito! Se han procesado ${results.length} documento(s) correctamente.`
       });
-      
-      // Opcional: Limpiar lista tras éxito
-      // setFiles([]);
-      // setSelectedFile(null);
 
     } catch (error) {
       setUploadStatus({
@@ -136,10 +135,17 @@ function Ingesta() {
     }
   };
 
-  // --- Lógica de Previsualización CSV ---
+  // --- Lógica de Previsualización ---
   const handleSelectFile = (file) => {
     setSelectedFile(file);
+    
+    // Resetear estados de contenido
+    setCsvData(null);
+    setTotalRows(null);
+    setTxtContent(null);
+
     const isCsv = file.type.includes("csv") || file.name.toLowerCase().endsWith(".csv");
+    const isTxt = file.type.includes("text") || file.name.toLowerCase().endsWith(".txt");
     
     if (isCsv) {
       Papa.parse(file, {
@@ -156,7 +162,6 @@ function Ingesta() {
       });
 
       let count = 0;
-      setTotalRows(null);
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
@@ -164,9 +169,13 @@ function Ingesta() {
         step: () => { count++; },
         complete: () => setTotalRows(count),
       });
-    } else {
-      setCsvData(null);
-      setTotalRows(null);
+    } else if (isTxt) {
+      // Leer archivo de texto sin descargar
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setTxtContent(e.target.result);
+      };
+      reader.readAsText(file);
     }
   };
 
@@ -257,7 +266,16 @@ function Ingesta() {
         </div>
       );
     } else if (isPdf) {
-      content = <embed src={URL.createObjectURL(selectedFile)} type="application/pdf" width="100%" height="600px" className="border rounded bg-light" />;
+      // Uso de IFRAME para evitar descarga automática
+      content = (
+        <iframe 
+            src={URL.createObjectURL(selectedFile) + "#toolbar=0"} 
+            title="Vista Previa PDF"
+            width="100%" 
+            height="600px" 
+            className="border rounded bg-light" 
+        />
+      );
     } else if (isCsv && csvData) {
       content = (
         <div className="table-responsive rounded-3 border bg-white" style={{maxHeight: '600px'}}>
@@ -282,10 +300,11 @@ function Ingesta() {
         </div>
       );
     } else if (isTxt) {
+      // Renderizado de texto desde memoria
       content = (
-        <object data={URL.createObjectURL(selectedFile)} type="text/plain" width="100%" height="400px" className="border rounded bg-white p-3 font-monospace">
-          No preview available.
-        </object>
+        <div className="border rounded bg-white p-3 font-monospace overflow-auto text-dark" style={{ maxHeight: '400px', whiteSpace: 'pre-wrap' }}>
+          {txtContent || "Cargando contenido..."}
+        </div>
       );
     } else {
       content = <div className="alert alert-warning">No se puede previsualizar este tipo de archivo.</div>;
