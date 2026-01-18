@@ -106,3 +106,46 @@ export const runPredictionStream = (config, onProgress, onError) => {
 export const runOptimizationStream = (config, onProgress, onError) => {
   return streamRequest("/optimization", config, onProgress, onError);
 };
+
+
+/**
+ * Guarda el modelo entrenado en el microservicio de IA y registra la versión en Postgres
+ * 
+ */
+export const saveTrainedModel = async (payload) => {
+  try {
+    const response = await fetch(`${BASE_URL}/guardar`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.msg || data.error || "Error al guardar el modelo");
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Error en saveTrainedModel:", error);
+    throw error;
+  }
+};
+
+/** Obtiene la lista de modelos disponibles desde el backend
+ */
+
+export const getModelos = async (tipo) => {
+  try {
+
+    const response = await fetch(`${BASE_URL}/disponibles?tipo=${tipo}`);
+    if (!response.ok) return [];
+    return await response.json();
+  } catch (error) {
+    console.error("Error fetching modelos:", error);
+    return [];
+  }
+};

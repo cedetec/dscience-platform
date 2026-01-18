@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Play, Save, Settings, Database, 
-  Network, RefreshCw, Users, CheckCircle, Activity, FileJson, FileCog, Info, Tag
+  Network, RefreshCw, Users, CheckCircle, Activity, FileJson, FileCog, Info, Tag, X, PlusCircle, List, Download
 } from 'lucide-react';
 import { 
   AreaChart, Area, ScatterChart, Scatter, 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
+import * as XLSX from 'xlsx';
 
-// --- IMPORTS DE SERVICIOS ---
-import { runClusteringStream } from '../../services/ModelosService'; // Servicio de IA
-import { getDocumentosProcesados } from '../../services/datasetService'; // Servicio de Datos
+// --- IMPORTS ---
+import { runClusteringStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
+import { getDocumentosProcesados } from '../../services/datasetService';
 
-// --- HELPER LOCAL (Formato visual) ---
+// --- HELPER LOCAL: Formato de Bytes ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -22,14 +23,56 @@ const formatBytes = (bytes, decimals = 2) => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-// --- COMPONENTES UI ---
+// --- HELPER: Calcular estadísticas legibles por humano (Promedios/Modas) ---
+const calculateClusterStats = (data, nClusters) => {
+    const stats = {};
+    for (let i = 0; i < nClusters; i++) stats[i] = {};
+
+    // Agrupar datos por cluster
+    const grouped = data.reduce((acc, row) => {
+        const cId = row.cluster_id;
+        if (!acc[cId]) acc[cId] = [];
+        acc[cId].push(row);
+        return acc;
+    }, {});
+
+    Object.keys(grouped).forEach(cId => {
+        const rows = grouped[cId];
+        // Filtramos columnas técnicas
+        const keys = Object.keys(rows[0]).filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id');
+
+        const summary = {};
+        keys.forEach(key => {
+            const sampleValue = rows[0][key];
+            
+            // Si es número: Promedio
+            if (typeof sampleValue === 'number') {
+                const sum = rows.reduce((a, b) => a + (b[key] || 0), 0);
+                const avg = (sum / rows.length).toFixed(1); 
+                summary[key] = avg;
+            } 
+            // Si es texto: Moda (el más repetido)
+            else if (typeof sampleValue === 'string') {
+                const counts = {};
+                rows.forEach(r => {
+                    const val = r[key];
+                    counts[val] = (counts[val] || 0) + 1;
+                });
+                const topVal = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+                summary[key] = topVal;
+            }
+        });
+        stats[cId] = summary;
+    });
+    return stats;
+};
+
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">{children}</div>
   </div>
 );
 
-// Colores para los clusters
 const CLUSTER_COLORS = ['#7c3aed', '#db2777', '#059669', '#d97706', '#2563eb', '#dc2626', '#6366f1'];
 
 const MODEL_TYPES = [
@@ -40,144 +83,143 @@ const MODEL_TYPES = [
 ];
 
 export default function ClusteringView() {
+  // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
-
-  // --- ESTADOS DE CONFIGURACIÓN ---
+   
+  // Estados de Configuración
   const [selectedDataset, setSelectedDataset] = useState(""); 
   const [selectedDocSQLId, setSelectedDocSQLId] = useState(null); 
   const [modelType, setModelType] = useState('kmeans');
-  
-  // Parámetros Genéricos
   const [clustersK, setClustersK] = useState(3); 
   const [maxIter, setMaxIter] = useState(100);
-  
-  // Parámetros Específicos DBSCAN
   const [eps, setEps] = useState(0.5);
   const [minSamples, setMinSamples] = useState(5);
-  
-  // --- ESTADOS DE STREAMING Y ENTRENAMIENTO ---
-  const [status, setStatus] = useState('idle'); // 'idle' | 'training' | 'completed'
+   
+  // Estados de Entrenamiento
+  const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]); 
   const [currentStep, setCurrentStep] = useState('');
-  
-  // --- RESULTADOS FINALES ---
+   
+  // Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
-  const [clusterData, setClusterData] = useState([]);
-  
-  // INTERPRETACIÓN
+  const [clusterData, setClusterData] = useState([]); // Datos del scatter (contiene indices y clusters)
   const [clusterProfiles, setClusterProfiles] = useState({});
   const [clusterNames, setClusterNames] = useState({});
-  const [labeledData, setLabeledData] = useState([]); 
+  const [labeledDataPreview, setLabeledDataPreview] = useState([]); // Datos SOLO para preview (50 filas)
+  
+  // --- NUEVOS ESTADOS PARA EL MODAL Y GUARDADO ---
+  const [existingModels, setExistingModels] = useState([]); 
+  const [showSaveModal, setShowSaveModal] = useState(false); 
+  const [saveMode, setSaveMode] = useState('new'); 
+  const [newModelName, setNewModelName] = useState(''); 
+  const [selectedExistingModelName, setSelectedExistingModelName] = useState(''); 
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState(null);
+  
+  // --- ESTADO PARA EXPORTACIÓN ---
+  const [isExporting, setIsExporting] = useState(false);
 
-  const progressInterval = useRef(null);
+  // --- OPTIMIZACIÓN RENDIMIENTO (DEBOUNCE) ---
+  const [debouncedClusterNames, setDebouncedClusterNames] = useState({});
 
-  // --- LÓGICA DE UI CONDICIONAL ---
   const isPredictive = ['kmeans', 'gmm'].includes(modelType);
 
-  // 1. CARGA INICIAL DE DATASETS (Usando datasetService)
+  // 1. CARGA INICIAL
   useEffect(() => {
-    const fetchData = async () => {
+    const initData = async () => {
       setLoadingData(true);
       try {
-        // Llamada limpia al servicio
         const docs = await getDocumentosProcesados();
-        
         const clusteringDocs = docs.filter(doc => 
             doc.task_type === 'clustering' || doc.type === 'unsupervised' || !doc.task_type
         );
-
         const formatted = clusteringDocs.map(doc => ({
           id: doc.mongo_ref || doc._id || doc.id,
           sqlId: doc.id,
           name: doc.nombre_configuracion || "Sin nombre",
           fileName: doc.config_name,
-          size: formatBytes(doc.size), // Usamos el helper local
+          size: formatBytes(doc.size),
           type: 'Vectorizado'
         }));
-
         setDatasets(formatted);
         if (formatted.length > 0) {
             setSelectedDataset(formatted[0].id);
             setSelectedDocSQLId(formatted[0].sqlId);
         }
-
+        const modelosPrevios = await getModelos('clustering');
+        setExistingModels(modelosPrevios);
       } catch (error) {
-        console.error("Error cargando datasets:", error);
+        console.error("Error inicializando:", error);
       } finally {
         setLoadingData(false);
       }
     };
-    fetchData();
+    initData();
   }, []);
+
+  // 2. EFECTO DEBOUNCE PARA NOMBRES
+  useEffect(() => {
+      const handler = setTimeout(() => {
+          setDebouncedClusterNames(clusterNames);
+      }, 500);
+      return () => clearTimeout(handler);
+  }, [clusterNames]);
+
+  // 3. CALCULO DE PERFILES HUMANOS (Tabla Interpretación)
+  const humanReadableProfiles = useMemo(() => {
+      if (!labeledDataPreview || labeledDataPreview.length === 0 || !finalMetrics) return {};
+      return calculateClusterStats(labeledDataPreview, finalMetrics.n_clusters);
+  }, [labeledDataPreview, finalMetrics]);
 
   const handleSelectDataset = (ds) => {
       setSelectedDataset(ds.id);
       setSelectedDocSQLId(ds.sqlId);
   };
 
-  // 2. HANDLERS DE GUARDADO
-  const handleSaveModel = () => {
-      console.log("Etiquetas:", clusterNames);
-      alert(`FUNCIONALIDAD FUTURA:\nGuardando modelo .joblib y mapeo de etiquetas:\n${JSON.stringify(clusterNames, null, 2)}`);
-  };
-
-  const handleSaveConfig = () => {
-      console.log("Etiquetas:", clusterNames);
-      alert(`FUNCIONALIDAD FUTURA:\nGuardando configuración JSON y mapeo de etiquetas:\n${JSON.stringify(clusterNames, null, 2)}`);
-  };
-
-  // --- NUEVA LÓGICA: OBTENER DATOS REALES (RAW) Y MEZCLAR CON CLUSTERS ---
+  // 4. LÓGICA DE MEZCLA DE DATOS (PREVIEW)
   const fetchOriginalDataAndMerge = async (aiPreviewData) => {
     try {
-        // Asumiendo que tu backend corre en localhost:3000 o está configurado el proxy en package.json
-        // Si tienes una URL base definida en un archivo .env, úsala aquí.
         const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview`);
-        
-        if (!response.ok) throw new Error("No se pudo obtener el documento original");
-        
+        if (!response.ok) throw new Error("Error obteniendo datos originales");
         const originalRows = await response.json();
-
-        // Mezclar: Tomamos la fila original (textos) y le pegamos el cluster_id de la IA
-        const mergedData = originalRows.map((row, index) => {
-            // Buscamos info del cluster por índice posicional
-            const clusterInfo = aiPreviewData[index]; 
-            return {
-                cluster_id: clusterInfo ? clusterInfo.cluster_id : -1, 
-                ...row // Esto sobreescribe los datos numéricos con los originales (ej: strings)
-            };
-        });
-
-        setLabeledData(mergedData);
+        
+        const limit = Math.min(originalRows.length, aiPreviewData.length);
+        const mergedData = [];
+        for (let i = 0; i < limit; i++) {
+            mergedData.push({
+                cluster_id: aiPreviewData[i].cluster_id,
+                ...originalRows[i]
+            });
+        }
+        setLabeledDataPreview(mergedData);
 
     } catch (error) {
-        console.error("Error recuperando datos originales:", error);
-        // Fallback: Si falla el endpoint, mostramos los datos numéricos que devolvió la IA
-        setLabeledData(aiPreviewData); 
+        console.error("Error preview:", error);
+        setLabeledDataPreview(aiPreviewData); 
     }
   };
 
-  // 3. FUNCIÓN PRINCIPAL DE STREAMING (Usando ModelosService)
+  // 5. STREAMING (Lógica del gráfico en tiempo real)
   const startClustering = () => {
       if (!selectedDataset) return;
       
-      setStatus('training');
-      setProgress(0);
+      // Reinicio de estados
+      setStatus('training'); 
+      setProgress(0); 
       setTrainingLogs([]); 
-      setFinalMetrics(null);
-      setClusterData([]);
+      setFinalMetrics(null); 
+      setClusterData([]); 
       setClusterProfiles({}); 
-      setClusterNames({});    
-      setLabeledData([]);     
-      setCurrentStep('Iniciando conexión con Microservicio...');
+      setClusterNames({}); 
+      setLabeledDataPreview([]); 
+      setCurrentStep('Iniciando...');
 
-      // Configuración para el Backend
       const config = {
           datasetId: selectedDataset,
           documento_id_sql: selectedDocSQLId,
-          config_name: `Clustering ${modelType.toUpperCase()}`,
-          
+          config_name: `Clustering`,
           algorithm: modelType,
           clustersK: parseInt(clustersK),
           maxIter: parseInt(maxIter),
@@ -185,159 +227,207 @@ export default function ClusteringView() {
           minSamples: parseInt(minSamples)
       };
 
-      // Llamada limpia al servicio de Streaming
-      runClusteringStream(
-          config,
-          (data) => {
-              // --- ON PROGRESS (Chunk recibido) ---
-              if (data.status === "training") {
-                  setTrainingLogs(prev => [...prev, {
-                      iter: data.iter,
-                      inertia: data.inertia
-                  }]);
-                  setProgress((old) => Math.min(old + 5, 98)); 
-                  if(data.message) setCurrentStep(data.message);
-
-              } else if (data.status === "completed") {
-                  // Guardar resultados métricos y gráficos
-                  setFinalMetrics(data.metrics);
+      runClusteringStream(config, (data) => {
+          if (data.status === "training") {
+              setTrainingLogs(prev => [...prev, { iter: data.iter, inertia: data.inertia }]);
+              
+              // Actualizar Scatter en tiempo real
+              if (data.scatter_data) {
                   setClusterData(data.scatter_data);
-                  
-                  if (data.cluster_profiles) setClusterProfiles(data.cluster_profiles);
-                  
-                  // --- AQUÍ ESTÁ EL CAMBIO CLAVE ---
-                  // En lugar de setear directamente lo que viene de Python (numeros),
-                  // llamamos a nuestra función de mezcla para buscar los textos reales.
-                  if (data.labeled_data_preview) {
-                      fetchOriginalDataAndMerge(data.labeled_data_preview);
-                  }
-
-                  setStatus('completed');
-                  setProgress(100);
-                  setCurrentStep(`Finalizado. ID Resultado: ${data.result_id}`);
               }
-          },
-          (error) => {
-              // --- ON ERROR ---
-              console.error("Error en streaming:", error);
-              setCurrentStep(`Fallo: ${error.message}`);
-              setStatus('idle');
-              setProgress(0);
-              alert("Error ejecutando el modelo: " + error.message);
+
+              setProgress((old) => Math.min(old + (100/20), 95)); 
+              if(data.message) setCurrentStep(data.message);
+          
+          } else if (data.status === "completed") {
+              setFinalMetrics(data.metrics);
+              setClusterData(data.scatter_data); 
+              
+              if (data.cluster_profiles) setClusterProfiles(data.cluster_profiles);
+              
+              if (data.labeled_data_preview) {
+                  fetchOriginalDataAndMerge(data.labeled_data_preview);
+              }
+
+              setStatus('completed'); 
+              setProgress(100); 
+              setCurrentStep(`Análisis Completado.`);
           }
-      );
+      }, (err) => {
+          setCurrentStep(`Error: ${err.message}`); 
+          setStatus('idle');
+      });
   };
 
+  // 6. EXPORTACIÓN EXCEL CORREGIDA Y ROBUSTA
+  const handleExportExcel = async () => {
+    if (!finalMetrics) return alert("No hay modelo entrenado.");
+    
+    // Usamos Estado React en vez de document.getElementById para evitar bugs visuales
+    setIsExporting(true);
+
+    try {
+        // 1. Descargar TODA la data cruda (ajusta el limit según necesites)
+        const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview?limit=100000`);
+        if (!response.ok) throw new Error("Error descargando dataset completo");
+        const allOriginalRows = await response.json(); 
+
+        // 2. Fusionar Datos Originales + IDs de Cluster
+        // Asumimos que 'clusterData' tiene todos los puntos en el mismo orden que el dataset original
+        const dataToExport = allOriginalRows.map((row, index) => {
+            // Intentamos buscar el cluster correspondiente por índice
+            // Si clusterData tiene menos filas, usamos -1 (ruido)
+            const clusterInfo = clusterData[index];
+            const clusterId = clusterInfo ? clusterInfo.cluster : -1;
+
+            return {
+                Cluster_ID: clusterId,
+                Cluster_Name: clusterNames[clusterId] || `Grupo ${clusterId}`,
+                ...row
+            };
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Clustering Data");
+        XLSX.writeFile(workbook, `clustering_full_${datasets.find(d=>d.id===selectedDataset)?.name}.xlsx`);
+
+    } catch (e) {
+        console.error(e);
+        alert("Error exportando: " + e.message);
+    } finally {
+        setIsExporting(false);
+    }
+  };
+
+  // 7. GESTIÓN DEL MODAL
+  const openSaveModal = () => {
+      if (!finalMetrics) return alert("Primero debes entrenar un modelo.");
+      setShowSaveModal(true);
+      setSaveMessage(null);
+      setNewModelName('');
+      if (existingModels.length > 0) {
+          setSaveMode('new'); 
+          setSelectedExistingModelName(existingModels[0].nombre_modelo);
+      } else {
+          setSaveMode('new');
+      }
+  };
+
+  const confirmSaveModel = async () => {
+      let finalName = "";
+      if (saveMode === 'new') {
+          if (!newModelName.trim()) {
+              setSaveMessage({ type: 'error', text: "Escribe un nombre para el modelo." });
+              return;
+          }
+          finalName = newModelName;
+      } else {
+          if (!selectedExistingModelName) {
+              setSaveMessage({ type: 'error', text: "Selecciona un modelo." });
+              return;
+          }
+          finalName = selectedExistingModelName;
+      }
+
+      setIsSaving(true);
+      setSaveMessage(null);
+
+      try {
+          const payload = {
+              task_type: 'clustering',
+              nombreModelo: finalName,
+              datasetId: selectedDataset,
+              config: {
+                  algorithm: modelType,
+                  clustersK: parseInt(clustersK),
+                  maxIter: parseInt(maxIter),
+                  eps: parseFloat(eps),
+                  minSamples: parseInt(minSamples)
+              },
+              clusterNames: clusterNames
+          };
+
+          const response = await saveTrainedModel(payload);
+          const updatedModels = await getModelos('clustering');
+          setExistingModels(updatedModels);
+          setSaveMessage({ type: 'success', text: `¡Guardado exitoso! Versión: ${response.version.version}` });
+          
+          setTimeout(() => {
+              setShowSaveModal(false);
+              setSaveMessage(null);
+          }, 2000);
+
+      } catch (error) {
+          setSaveMessage({ type: 'error', text: error.message });
+      } finally {
+          setIsSaving(false);
+      }
+  };
+
+  const handleSaveConfig = () => openSaveModal();
+
   return (
-    <div className="bg-light min-vh-100 py-4">
+    <div className="bg-light min-vh-100 py-4 position-relative">
       <div className="container-fluid" style={{ maxWidth: '1400px' }}>
         
-        {/* ENCABEZADO */}
+        {/* HEADER */}
         <div className="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 gap-3">
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Network className="text-purple" size={28} style={{ color: '#7c3aed' }} />
               Clustering en Tiempo Real
             </h1>
-            <p className="text-muted mt-1 mb-0">Selecciona un dataset y observa cómo el algoritmo aprende.</p>
+            <p className="text-muted mt-1 mb-0">Entrenamiento y etiquetado de datos no supervisado.</p>
           </div>
           
           <div className="d-flex gap-2">
             {status === 'completed' && (
                 <>
-                    {isPredictive ? (
-                        <button 
-                            onClick={handleSaveModel}
-                            className="btn btn-primary d-flex align-items-center gap-2"
-                            style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
-                        >
-                            <FileCog size={16} /> 
-                            Guardar Modelo + Etiquetas
-                        </button>
-                    ) : (
-                        <button 
-                            onClick={handleSaveConfig}
-                            className="btn btn-outline-secondary d-flex align-items-center gap-2 bg-white"
-                        >
-                            <FileJson size={16} /> 
-                            Guardar Config + Etiquetas
-                        </button>
-                    )}
+                    <button 
+                        onClick={isPredictive ? openSaveModal : handleSaveConfig}
+                        className={`btn d-flex align-items-center gap-2 ${isPredictive ? 'btn-primary' : 'btn-outline-secondary bg-white'}`}
+                        style={isPredictive ? { backgroundColor: '#7c3aed', borderColor: '#7c3aed' } : {}}
+                    >
+                        <FileCog size={16} /> 
+                        {isPredictive ? 'Guardar Modelo' : 'Guardar Config'}
+                    </button>
+                    
+                    <button 
+                        onClick={handleExportExcel} 
+                        disabled={isExporting}
+                        className="btn btn-outline-success d-flex align-items-center gap-2 bg-white"
+                    >
+                      {isExporting ? (
+                          <><RefreshCw className="spin-animation" size={16} /> Generando...</>
+                      ) : (
+                          <><Download size={16} /> Exportar Excel</>
+                      )}
+                    </button>
                 </>
             )}
-            
-            <button disabled={status !== 'completed'} className="btn btn-outline-secondary d-flex align-items-center gap-2">
-              <Save size={16} /> Exportar Datos
-            </button>
           </div>
         </div>
 
-        {/* ALERTA INFO */}
-        <div className="row mb-4">
-            <div className="col-12">
-                <div className={`alert ${isPredictive ? 'alert-info' : 'alert-warning'} d-flex align-items-center py-2 px-3 small m-0 border-0 shadow-sm`}>
-                    <Info size={16} className="me-2" />
-                    {isPredictive ? (
-                        <span>
-                            <strong>Modo Predictivo:</strong> Este algoritmo genera un modelo que puede guardarse junto con las etiquetas para clasificar nuevos pacientes automáticamente.
-                        </span>
-                    ) : (
-                        <span>
-                            <strong>Modo Exploratorio:</strong> Este algoritmo es descriptivo. Puedes guardar la configuración y las etiquetas para replicar el análisis en el futuro.
-                        </span>
-                    )}
-                </div>
-            </div>
-        </div>
-
         <div className="row g-4">
-          
-          {/* --- COLUMNA IZQUIERDA: CONTROLES --- */}
+          {/* PANEL IZQUIERDO */}
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
-              
-              {/* SELECTOR */}
+              {/* SELECTOR DATOS */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
                   <h5 className="mb-0 fw-bold">1. Datos</h5>
                 </div>
-                
-                <div className="mb-3">
-                  {loadingData ? (
-                      <div className="text-center py-4 text-muted">
-                          <RefreshCw className="spin-animation mb-2" />
-                          <small>Buscando datasets...</small>
-                      </div>
-                  ) : datasets.length === 0 ? (
-                      <div className="alert alert-warning small">No hay datos procesados.</div>
-                  ) : (
-                      <div className="d-flex flex-column gap-2" style={{maxHeight: '250px', overflowY: 'auto'}}>
-                        {datasets.map((ds) => {
-                          const isSelected = selectedDataset === ds.id;
-                          return (
-                            <div 
-                              key={ds.id}
-                              onClick={() => status === 'idle' && handleSelectDataset(ds)}
-                              className={`p-2 rounded border d-flex align-items-center justify-content-between cursor-pointer ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                              style={{ 
-                                backgroundColor: isSelected ? '#f3e8ff' : '#fff', 
-                                borderColor: isSelected ? '#7c3aed' : '#dee2e6'
-                              }}
-                            >
-                              <div className="d-flex align-items-center gap-2 text-truncate">
-                                <Users size={16} style={{ color: isSelected ? '#7c3aed' : '#94a3b8' }} />
-                                <div className="text-truncate">
-                                  <div className="fw-bold text-dark text-truncate small">{ds.name}</div>
-                                  <small className="text-muted" style={{fontSize: '0.7rem'}}>{ds.size}</small>
-                                </div>
-                              </div>
-                              {isSelected && <CheckCircle size={16} color="#7c3aed" />}
-                            </div>
-                          );
-                        })}
-                      </div>
-                  )}
+                <div className="d-flex flex-column gap-2" style={{maxHeight: '250px', overflowY: 'auto'}}>
+                    {datasets.map((ds) => (
+                        <div key={ds.id} onClick={() => status === 'idle' && handleSelectDataset(ds)}
+                             className={`p-2 rounded border d-flex justify-content-between cursor-pointer`}
+                             style={{ backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff', borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6' }}>
+                             <span className="small fw-bold">{ds.name}</span>
+                             {selectedDataset === ds.id && <CheckCircle size={16} color="#7c3aed" />}
+                        </div>
+                    ))}
                 </div>
               </Card>
 
@@ -348,93 +438,53 @@ export default function ClusteringView() {
                   <h5 className="mb-0 fw-bold">2. Configuración</h5>
                 </div>
                  <div className="d-flex flex-column gap-3">
-                    
                     <div>
                         <label className="form-label small fw-bold text-muted">Algoritmo</label>
-                        <select 
-                          value={modelType}
-                          onChange={(e) => setModelType(e.target.value)}
-                          disabled={status !== 'idle'}
-                          className="form-select"
-                        >
+                        <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status !== 'idle'} className="form-select">
                           {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                         </select>
                     </div>
                     
                     {modelType === 'dbscan' ? (
                        <div className="row g-2">
-                          <div className="col-6">
-                              <label className="form-label small fw-bold text-muted">Epsilon</label>
-                              <input type="number" step="0.1" className="form-control" 
-                                value={eps} onChange={e => setEps(e.target.value)} disabled={status !== 'idle'} />
-                          </div>
-                          <div className="col-6">
-                              <label className="form-label small fw-bold text-muted">Min Samples</label>
-                              <input type="number" className="form-control" 
-                                value={minSamples} onChange={e => setMinSamples(e.target.value)} disabled={status !== 'idle'} />
-                          </div>
-                          <div className="col-12"><small className="text-muted fst-italic" style={{fontSize: '0.75rem'}}>* Si todo sale negro, aumenta Epsilon.</small></div>
+                          <div className="col-6"><label className="small text-muted">Epsilon</label><input type="number" step="0.1" className="form-control" value={eps} onChange={e => setEps(e.target.value)} /></div>
+                          <div className="col-6"><label className="small text-muted">Min Samples</label><input type="number" className="form-control" value={minSamples} onChange={e => setMinSamples(e.target.value)} /></div>
                        </div>
                     ) : (
                        <div className="row g-2">
-                          <div className="col-6">
-                              <label className="form-label small fw-bold text-muted">Clusters (K)</label>
-                              <input type="number" className="form-control" 
-                                value={clustersK} onChange={e => setClustersK(e.target.value)} disabled={status !== 'idle'} />
-                          </div>
-                          {modelType !== 'hierarchical' && (
-                            <div className="col-6">
-                                <label className="form-label small fw-bold text-muted">Max Iter</label>
-                                <input type="number" className="form-control" 
-                                  value={maxIter} onChange={e => setMaxIter(e.target.value)} disabled={status !== 'idle'} />
-                            </div>
-                          )}
+                          <div className="col-6"><label className="small text-muted">Clusters (K)</label><input type="number" className="form-control" value={clustersK} onChange={e => setClustersK(e.target.value)} /></div>
+                          <div className="col-6"><label className="small text-muted">Max Iter</label><input type="number" className="form-control" value={maxIter} onChange={e => setMaxIter(e.target.value)} /></div>
                        </div>
                     )}
 
-                    <button 
-                        onClick={startClustering}
-                        disabled={status === 'training' || !selectedDataset}
+                    <button onClick={startClustering} disabled={status === 'training' || !selectedDataset}
                         className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
-                        style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}
-                    >
+                        style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}>
                         {status === 'training' ? <><RefreshCw className="spin-animation" size={20}/> Entrenando...</> : <><Play size={20}/> Ejecutar</>}
                     </button>
-                    
-                    {currentStep && status === 'training' && (
-                        <small className="text-center text-muted animate-pulse d-block">
-                            {currentStep}
-                        </small>
-                    )}
+                    {currentStep && status === 'training' && <small className="text-center text-muted animate-pulse">{currentStep}</small>}
                  </div>
               </Card>
             </div>
           </div>
 
-          {/* --- COLUMNA DERECHA: VISUALIZACIÓN --- */}
+          {/* PANEL DERECHO */}
           <div className="col-lg-8">
-              
-             {/* 1. MONITOR */}
+             
+             {/* --- MONITOR --- */}
              <Card className="mb-4 position-relative overflow-hidden">
-                 {status === 'training' && (
-                    <div className="position-absolute top-0 start-0" 
-                         style={{ height: '4px', width: `${progress}%`, transition: 'width 0.5s ease', backgroundColor: '#7c3aed' }}>
-                    </div>
-                 )}
+                 {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.5s ease', backgroundColor: '#7c3aed' }}></div>}
                  <div className="d-flex justify-content-between align-items-start mb-3">
                     <div className="d-flex align-items-center gap-2">
-                        <Activity size={20} className={status === 'training' ? 'text-danger animate-pulse' : 'text-muted'} />
+                        <Activity size={20} className={status === 'training' ? "text-danger animate-pulse" : "text-muted"} />
                         <h5 className="fw-bold mb-0">Monitor de Entrenamiento</h5>
                     </div>
                     <div className="text-end">
-                       <h3 className="mb-0 fw-light" style={{color: '#7c3aed'}}>
-                          {trainingLogs.length > 0 ? trainingLogs[trainingLogs.length - 1].inertia : '0.00'}
-                       </h3>
-                       <small className="text-muted fw-bold text-uppercase" style={{fontSize: '0.65rem'}}>
-                           {modelType === 'gmm' ? 'BIC Score' : 'Inercia / Ruido'}
-                       </small>
+                       <h3 className="mb-0 fw-light" style={{color: '#7c3aed'}}>{trainingLogs.length > 0 ? trainingLogs[trainingLogs.length - 1].inertia : '0.00'}</h3>
+                       <small className="text-muted fw-bold text-uppercase" style={{fontSize: '0.65rem'}}>{modelType === 'gmm' ? 'BIC Score' : 'Inercia / Ruido'}</small>
                     </div>
                  </div>
+                 
                  <div style={{ width: '100%', height: '150px' }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={trainingLogs}>
@@ -451,27 +501,18 @@ export default function ClusteringView() {
                  </div>
              </Card>
 
-             {/* 2. RESULTADO FINAL + TABLA DE NOMBRES */}
              <div className="d-flex flex-column gap-4">
-                
-                {/* GRÁFICO SCATTER */}
+                {/* --- SCATTER PLOT --- */}
                 <Card>
                     <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h5 className="fw-bold mb-0">Mapa de Clusters (PCA 2D)</h5>
+                        <h5 className="fw-bold mb-0">Mapa de Clusters (PCA)</h5>
                         {finalMetrics && (
                             <div className="d-flex gap-4">
-                                <div className="text-end">
-                                    <div className="h4 mb-0 fw-bold">{finalMetrics.n_clusters}</div>
-                                    <small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Grupos</small>
-                                </div>
-                                <div className="text-end">
-                                    <div className="h4 mb-0 fw-bold" style={{color: '#059669'}}>{finalMetrics.silhouette}</div>
-                                    <small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Silhouette</small>
-                                </div>
+                                <div className="text-end"><div className="h4 mb-0 fw-bold">{finalMetrics.n_clusters}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Grupos</small></div>
+                                <div className="text-end"><div className="h4 mb-0 fw-bold" style={{color: '#059669'}}>{finalMetrics.silhouette}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Silhouette</small></div>
                             </div>
                         )}
                     </div>
-
                     <div style={{ width: '100%', height: '400px', backgroundColor: '#f8fafc', borderRadius: '8px' }}>
                         {clusterData.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
@@ -496,23 +537,19 @@ export default function ClusteringView() {
                     </div>
                 </Card>
 
-                {/* 3. INTERPRETACIÓN DE CLUSTERS */}
+                {/* --- TABLA INTERPRETACIÓN CON DATOS REALES --- */}
                 {status === 'completed' && (
                     <Card>
                         <div className="d-flex align-items-center gap-2 mb-3">
                             <Tag style={{ color: '#7c3aed' }} size={20} />
                             <h5 className="mb-0 fw-bold">Interpretación y Etiquetado</h5>
                         </div>
-                        <p className="text-muted small">
-                            Asigna un nombre clínico o de negocio a cada grupo detectado para facilitar su uso posterior.
-                        </p>
-
                         <div className="table-responsive">
                             <table className="table table-hover table-sm align-middle small">
                                 <thead className="table-light">
                                     <tr>
                                         <th>Cluster ID</th>
-                                        <th>Características (Promedio)</th>
+                                        <th>Características (Resumen del Preview)</th>
                                         <th>Nombre (Ej: Riesgo Alto)</th>
                                     </tr>
                                 </thead>
@@ -521,35 +558,24 @@ export default function ClusteringView() {
                                         <tr key={i}>
                                             <td style={{width: '120px'}}>
                                                 <span className="badge rounded-pill d-flex align-items-center justify-content-center" 
-                                                      style={{
-                                                          backgroundColor: CLUSTER_COLORS[i % CLUSTER_COLORS.length], 
-                                                          width: '80px', height: '25px'
-                                                      }}>
+                                                      style={{ backgroundColor: CLUSTER_COLORS[i % CLUSTER_COLORS.length], width: '80px', height: '25px' }}>
                                                     Grupo {i}
                                                 </span>
                                             </td>
                                             <td>
-                                                {clusterProfiles[i] ? (
+                                                {humanReadableProfiles[i] ? (
                                                     <div className="d-flex gap-1 flex-wrap">
-                                                        {Object.entries(clusterProfiles[i]).slice(0, 3).map(([k, v]) => (
-                                                            <span key={k} className="badge bg-light text-dark border fw-normal" style={{fontSize:'0.7rem'}}>
+                                                        {Object.entries(humanReadableProfiles[i]).slice(0, 4).map(([k, v]) => (
+                                                            <span key={k} className="badge bg-light text-dark border fw-normal" style={{fontSize:'0.75rem'}}>
                                                                 {k}: <strong>{v}</strong>
                                                             </span>
                                                         ))}
                                                     </div>
-                                                ) : <span className="text-muted fst-italic">Sin datos</span>}
+                                                ) : <span className="text-muted fst-italic">Calculando perfil...</span>}
                                             </td>
                                             <td style={{width: '200px'}}>
-                                                <input 
-                                                    type="text" 
-                                                    className="form-control form-control-sm"
-                                                    placeholder={`Nombre grupo ${i}...`}
-                                                    value={clusterNames[i] || ''}
-                                                    onChange={(e) => setClusterNames({
-                                                        ...clusterNames,
-                                                        [i]: e.target.value
-                                                    })}
-                                                />
+                                                <input type="text" className="form-control form-control-sm" placeholder={`Nombre grupo ${i}...`} 
+                                                    value={clusterNames[i] || ''} onChange={(e) => setClusterNames({...clusterNames, [i]: e.target.value})} />
                                             </td>
                                         </tr>
                                     ))}
@@ -557,9 +583,7 @@ export default function ClusteringView() {
                                          <tr key="-1">
                                             <td><span className="badge bg-dark rounded-pill" style={{width: '80px'}}>Ruido</span></td>
                                             <td><small className="text-muted">Datos atípicos</small></td>
-                                            <td>
-                                                <input disabled value="Ruido / Outliers" className="form-control form-control-sm bg-light" />
-                                            </td>
+                                            <td><input disabled value="Ruido / Outliers" className="form-control form-control-sm bg-light" /></td>
                                          </tr>
                                     )}
                                 </tbody>
@@ -568,36 +592,34 @@ export default function ClusteringView() {
                     </Card>
                 )}
 
-                {/* 4. VISTA DE DATOS ETIQUETADOS (CON DATOS ORIGINALES) */}
-                {status === 'completed' && labeledData.length > 0 && (
+                {/* PREVIEW DE DATOS CON NOMBRES OPTIMIZADOS */}
+                {status === 'completed' && labeledDataPreview.length > 0 && (
                     <Card>
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <div className="d-flex align-items-center gap-2">
                                 <Users style={{ color: '#7c3aed' }} size={20} />
                                 <h5 className="mb-0 fw-bold">Vista de Datos Etiquetados</h5>
                             </div>
-                            <span className="badge bg-light text-muted border">{labeledData.length} registros cargados (Preview)</span>
+                            <span className="badge bg-light text-muted border">{labeledDataPreview.length} filas (Preview)</span>
                         </div>
-                        
                         <div className="table-responsive" style={{maxHeight: '400px', overflowY: 'auto'}}>
                             <table className="table table-hover table-sm small align-middle">
                                 <thead className="table-light sticky-top">
                                     <tr>
                                         <th>Cluster</th>
-                                        {/* Renderizamos dinámicamente las columnas del primer registro */}
-                                        {Object.keys(labeledData[0])
-                                            .filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id') // Filtramos IDs internos de mongo si vienen
+                                        {Object.keys(labeledDataPreview[0])
+                                            .filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id')
                                             .map(key => <th key={key} className="text-uppercase" style={{fontSize: '0.7rem'}}>{key}</th>)
                                         }
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {labeledData.map((row, idx) => (
+                                    {labeledDataPreview.map((row, idx) => (
                                         <tr key={idx}>
                                             <td>
                                                 <div className="d-flex align-items-center gap-2">
                                                     <div style={{width: '12px', height: '12px', borderRadius: '50%', backgroundColor: CLUSTER_COLORS[row.cluster_id % CLUSTER_COLORS.length]}}></div>
-                                                    <span className="fw-bold">{clusterNames[row.cluster_id] || `G${row.cluster_id}`}</span>
+                                                    <span className="fw-bold">{debouncedClusterNames[row.cluster_id] || `G${row.cluster_id}`}</span>
                                                 </div>
                                             </td>
                                             {Object.entries(row)
@@ -614,6 +636,83 @@ export default function ClusteringView() {
              </div>
           </div>
         </div>
+
+        {/* --- MODAL DE GUARDADO (FIXED) --- */}
+        {showSaveModal && (
+            <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
+                 style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050 }}>
+                <div className="card shadow-lg border-0" style={{ width: '500px', maxWidth: '90%' }}>
+                    <div className="card-header bg-white border-bottom-0 d-flex justify-content-between align-items-center pt-4 px-4">
+                        <h5 className="fw-bold mb-0 d-flex align-items-center gap-2">
+                            <Save className="text-purple" size={24} style={{ color: '#7c3aed' }} />
+                            Guardar Modelo
+                        </h5>
+                        <button className="btn btn-link text-muted p-0" onClick={() => setShowSaveModal(false)}>
+                            <X size={24} />
+                        </button>
+                    </div>
+                    <div className="card-body px-4 pb-4">
+                        {saveMessage && (
+                            <div className={`alert ${saveMessage.type === 'success' ? 'alert-success' : 'alert-danger'} d-flex align-items-center p-2 small mb-3`}>
+                                {saveMessage.type === 'success' ? <CheckCircle size={16} className="me-2"/> : <Info size={16} className="me-2"/>}
+                                {saveMessage.text}
+                            </div>
+                        )}
+
+                        {saveMessage?.type !== 'success' && (
+                            <>
+                                <p className="text-muted small mb-4">
+                                    Guarda este entrenamiento para usarlo en futuras inferencias.
+                                </p>
+
+                                <div className="mb-3">
+                                    <div className="btn-group w-100" role="group">
+                                        <input type="radio" className="btn-check" name="saveMode" id="modeNew" 
+                                            checked={saveMode === 'new'} onChange={() => setSaveMode('new')} />
+                                        <label className="btn btn-outline-primary" htmlFor="modeNew">
+                                            <PlusCircle size={16} className="me-2 mb-1"/> Nuevo
+                                        </label>
+
+                                        <input type="radio" className="btn-check" name="saveMode" id="modeExisting" 
+                                            checked={saveMode === 'existing'} onChange={() => setSaveMode('existing')} 
+                                            disabled={existingModels.length === 0} />
+                                        <label className="btn btn-outline-primary" htmlFor="modeExisting">
+                                            <List size={16} className="me-2 mb-1"/> Existente
+                                        </label>
+                                    </div>
+                                </div>
+
+                                {saveMode === 'new' ? (
+                                    <div className="mb-3">
+                                        <label className="form-label fw-bold small">Nombre</label>
+                                        <input type="text" className="form-control" placeholder="Ej: Segmentación V1"
+                                            value={newModelName} onChange={(e) => setNewModelName(e.target.value)} autoFocus />
+                                    </div>
+                                ) : (
+                                    <div className="mb-3">
+                                        <label className="form-label fw-bold small">Seleccionar Modelo</label>
+                                        <select className="form-select" value={selectedExistingModelName}
+                                            onChange={(e) => setSelectedExistingModelName(e.target.value)}>
+                                            <option value="">-- Selecciona --</option>
+                                            {existingModels.map((m) => (
+                                                <option key={m.id} value={m.nombre_modelo || m.nombre}>{m.nombre_modelo || m.nombre} (v.{m.version})</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+
+                                <div className="d-grid gap-2 mt-4">
+                                    <button className="btn btn-primary py-2 fw-bold" style={{ backgroundColor: '#7c3aed', borderColor: '#7c3aed' }}
+                                        onClick={confirmSaveModel} disabled={isSaving}>
+                                        {isSaving ? <><RefreshCw className="spin-animation me-2" size={18}/> Guardando...</> : "Confirmar Guardado"}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </div>
+        )}
       </div>
       <style>{`
         .spin-animation { animation: spin 1s linear infinite; }
