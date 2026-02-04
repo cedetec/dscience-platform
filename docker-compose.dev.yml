@@ -10,6 +10,8 @@ services:
       - ./back:/app
       - /app/node_modules
       - /var/run/docker.sock:/var/run/docker.sock
+      # Mapeamos el volumen de modelos para que Node pueda verificar existencia si se requiere
+      - models_storage:/app/models_storage 
     env_file:
       - .env.dev
     depends_on:
@@ -53,8 +55,8 @@ services:
     ports:
       - "8006:8006"
     volumes:
-      # Esto mapea la carpeta local 'data' dentro del contenedor
-      - ./microservices/prediction/data:/app/data
+      # Volumen PERSISTENTE para modelos guardados
+      - models_storage:/app/models_storage
     environment:
       - MONGO_URI=mongodb://mongo:27017
     networks:
@@ -67,7 +69,8 @@ services:
     ports:
       - "8007:8007"
     volumes:
-      - ./microservices/clustering/data:/app/data
+      # Volumen PERSISTENTE para modelos guardados
+      - models_storage:/app/models_storage
     environment:
       - MONGO_URI=mongodb://mongo:27017
     networks:
@@ -80,7 +83,8 @@ services:
     ports:
       - "8008:8008"
     volumes:
-      - ./microservices/clasificacion/data:/app/data
+      # Volumen PERSISTENTE para modelos guardados
+      - models_storage:/app/models_storage
     environment:
       - MONGO_URI=mongodb://mongo:27017
     networks:
@@ -93,7 +97,8 @@ services:
     ports:
       - "8009:8009"
     volumes:
-      - ./microservices/clasificacion/data:/app/data
+      # Volumen PERSISTENTE para modelos guardados (si aplica)
+      - models_storage:/app/models_storage
     environment:
       - MONGO_URI=mongodb://mongo:27017
     networks:
@@ -175,3 +180,4 @@ networks:
 volumes:
   postgres_data:
   mongo_data:
+  models_storage: 

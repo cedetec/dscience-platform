@@ -5,3 +5,5 @@ pandas
 numpy
 scikit-learn
 pydantic
+joblib
+python-multipart

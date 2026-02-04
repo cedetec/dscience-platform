@@ -4,7 +4,7 @@ import asyncio
 import numpy as np
 import pandas as pd
 import joblib 
-import uuid   
+import uuid 
 from datetime import datetime 
 from typing import Optional, Dict
 from bson import ObjectId
@@ -15,28 +15,27 @@ from pydantic import BaseModel
 from pymongo import MongoClient
 
 # Scikit-Learn Imports
-from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
+from sklearn.cluster import KMeans, DBSCAN
 from sklearn.mixture import GaussianMixture
 from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.metrics import silhouette_score, davies_bouldin_score
-# Imports para inferencia DBSCAN (si fuera necesario KNN)
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from sklearn.neighbors import KNeighborsClassifier
 
 app = FastAPI()
 
-# --- CONFIGURACIÓN MONGO ---
+# --- CONFIGURACIÓN ---
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
-DB_NAME = "dscience_db"
 client = MongoClient(MONGO_URI)
-db = client[DB_NAME]
+db = client["dscience_db"]
 
-# --- CONFIGURACIÓN STORAGE MODELOS ---
 MODELS_DIR = "/app/models_storage"
 if not os.path.exists(MODELS_DIR):
     os.makedirs(MODELS_DIR)
 
-# --- CORS ---
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -44,6 +43,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# --- UTILS: SERIALIZACIÓN NUMPY ---
+def convert_numpy(obj):
+    if isinstance(obj, np.integer): return int(obj)
+    elif isinstance(obj, np.floating): return float(obj)
+    elif isinstance(obj, np.ndarray): return obj.tolist()
+    elif isinstance(obj, dict): return {k: convert_numpy(v) for k, v in obj.items()}
+    elif isinstance(obj, list): return [convert_numpy(i) for i in obj]
+    return obj
 
 # --- MODELOS DE DATOS ---
 class ClusteringConfig(BaseModel):
@@ -61,23 +69,20 @@ class SaveModelRequest(BaseModel):
     cluster_names: Dict[str, str]
 
 # ==========================================
-# 1. GENERADOR DE STREAMING (Lógica Completa)
+# 1. STREAMING DE ENTRENAMIENTO
 # ==========================================
 async def clustering_generator(config: ClusteringConfig):
     try:
-        # --- 1. RECUPERAR DATOS ---
+        # A. Recuperar Datos
         doc = None
         if ObjectId.is_valid(config.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(config.datasetId)})
-        
         if not doc:
-            # Fallback IDs
-            try:
-                numeric_id = int(config.datasetId)
-                doc = db.processed_data.find_one({"id": numeric_id})
-            except ValueError:
-                pass
-        
+            try: doc = db.processed_data.find_one({"id": int(config.datasetId)})
+            except: doc = db.processed_data.find_one({"id": config.datasetId})
+        if not doc:
+            doc = db.processed_data.find_one({"config_name": config.datasetId})
+
         if not doc:
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset no encontrado'})}\n\n"
             return
@@ -86,25 +91,24 @@ async def clustering_generator(config: ClusteringConfig):
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset sin features'})}\n\n"
             return
             
-        feature_names = doc.get("feature_names", [])
-        raw_data = doc["features_data"]
-        
-        X = pd.DataFrame(raw_data)
-        X = X.fillna(0) 
+        # Feature Engineering (Ya viene pre-procesado de Mongo, asumimos numérico)
+        X = pd.DataFrame(doc["features_data"], columns=doc.get("feature_names", []))
+        X = X.fillna(0)
         
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
 
-        # --- 2. PCA ---
+        # PCA para visualización
         pca = PCA(n_components=2)
         X_pca = pca.fit_transform(X_scaled)
         
         yield f"data: {json.dumps({'status': 'training', 'iter': 0, 'inertia': 0, 'message': 'Inicializando modelo...'})}\n\n"
         await asyncio.sleep(0.5)
 
-        # --- 3. ENTRENAMIENTO ---
+        # B. Entrenar Modelo
         labels = []
         final_inertia = 0.0
+        model = None
         
         if config.algorithm == 'kmeans':
             model = KMeans(n_clusters=config.clustersK, max_iter=config.maxIter, random_state=42)
@@ -114,33 +118,32 @@ async def clustering_generator(config: ClusteringConfig):
         elif config.algorithm == 'dbscan':
             model = DBSCAN(eps=config.eps, min_samples=config.minSamples)
             labels = model.fit_predict(X_scaled)
-            # Simular inercia basada en ruido
             noise_points = np.sum(labels == -1)
-            final_inertia = float(noise_points * 100) 
+            final_inertia = float(noise_points * 100)
             
         elif config.algorithm == 'gmm':
             model = GaussianMixture(n_components=config.clustersK, max_iter=config.maxIter, random_state=42)
             labels = model.fit_predict(X_scaled)
             final_inertia = model.bic(X_scaled)
 
-        else: # Default Kmeans
+        else: # Default
             model = KMeans(n_clusters=3)
             labels = model.fit_predict(X_scaled)
             final_inertia = model.inertia_
 
-        # --- 4. STREAMING DE PROGRESO (Simulado) ---
-        total_steps = 10 
+        # C. Simulación de Progreso
+        total_steps = 8
         for i in range(1, total_steps + 1):
             await asyncio.sleep(0.05) 
             progress_data = {
                 "status": "training",
                 "iter": int((i / total_steps) * config.maxIter),
                 "inertia": round(final_inertia, 2),
-                "message": f"Optimizando iteración {i}/{total_steps}..."
+                "message": f"Agrupando iteración {i}/{total_steps}..."
             }
             yield f"data: {json.dumps(progress_data)}\n\n"
 
-        # --- 5. MÉTRICAS ---
+        # D. Métricas
         unique_labels = set(labels)
         n_clusters_found = len(unique_labels) - (1 if -1 in unique_labels else 0)
 
@@ -151,7 +154,7 @@ async def clustering_generator(config: ClusteringConfig):
             sil_score = silhouette_score(X_scaled, labels, sample_size=sample_size)
             db_score = davies_bouldin_score(X_scaled, labels)
 
-        # --- 6. PREPARAR RESPUESTA ---
+        # E. Respuesta Final
         scatter_data = []
         limit = min(len(X_pca), 1000)
         for i in range(limit):
@@ -161,24 +164,15 @@ async def clustering_generator(config: ClusteringConfig):
                 "cluster": int(labels[i])
             })
 
-        # Perfiles
+        # Perfiles de Clusters
         df_temp = X.copy()
         df_temp['cluster'] = labels
         cluster_stats = df_temp.groupby('cluster').mean(numeric_only=True).to_dict(orient='index')
         interpretable_stats = {str(k): {f: round(v, 2) for f, v in val.items()} for k, val in cluster_stats.items()}
 
-        # Lista etiquetada para preview
-        full_list_labeled = []
-        limit_rows = min(len(X), 100) # Solo preview pequeño para no saturar red
-        for i in range(limit_rows):
-            row_dict = X.iloc[i].to_dict()
-            row_dict['cluster_id'] = int(labels[i])
-            full_list_labeled.append(row_dict)
-
-        # RESPUESTA FINAL
-        stream_response = {
+        final_response = {
             "status": "completed",
-            "result_id": "stream_only", # No guardamos en mongo en modo stream para ahorrar espacio
+            "result_id": "stream_only",
             "metrics": {
                 "silhouette": round(sil_score, 3),
                 "davies_bouldin": round(db_score, 3),
@@ -186,21 +180,33 @@ async def clustering_generator(config: ClusteringConfig):
                 "n_clusters": n_clusters_found
             },
             "scatter_data": scatter_data,
-            "cluster_profiles": interpretable_stats,
-            "labeled_data_preview": full_list_labeled
+            "cluster_profiles": interpretable_stats
         }
         
-        yield f"data: {json.dumps(stream_response)}\n\n"
+        # Guardar Log
+        try:
+            mongo_record = {
+                "dataset_id": doc["_id"],
+                "sql_history_ref": config.sql_history_id,
+                "type": "clustering_log",
+                "algorithm": config.algorithm,
+                "config": config.dict(),
+                "created_at": datetime.utcnow(),
+                "results": final_response
+            }
+            db.analysis_results.insert_one(mongo_record)
+        except: pass
+
+        yield f"data: {json.dumps(convert_numpy(final_response))}\n\n"
 
     except Exception as e:
         import traceback
         traceback.print_exc()
-        error_msg = {"status": "error", "message": str(e)}
-        yield f"data: {json.dumps(error_msg)}\n\n"
+        yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
 
 
 # ==========================================
-# 2. ENDPOINT DE GUARDADO
+# 2. ENDPOINT DE GUARDADO (PERSISTENCIA COMPLETA)
 # ==========================================
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
@@ -209,17 +215,16 @@ def save_model_endpoint(req: SaveModelRequest):
         doc = None
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
-        
-        # Fallbacks (simple)
         if not doc:
-             try:
-                doc = db.processed_data.find_one({"id": int(req.datasetId)})
+             try: doc = db.processed_data.find_one({"id": int(req.datasetId)})
              except: pass
+        if not doc: return {"ok": False, "error": "Dataset no encontrado"}
 
-        if not doc:
-            return {"ok": False, "error": "Dataset no encontrado"}
+        # --- RECUPERAR MAPPINGS (Si existen) ---
+        mappings = doc.get("mappings", {})
+        # ---------------------------------------
 
-        # B. Re-entrenar modelo para guardar
+        # B. Re-entrenar modelo
         raw_data = doc["features_data"]
         feature_names = doc.get("feature_names", [])
         
@@ -230,6 +235,7 @@ def save_model_endpoint(req: SaveModelRequest):
 
         algo = req.config.get("algorithm", "kmeans")
         model = None
+        labels = [] # Guardar labels para DBSCAN (KNN training)
         
         if algo == 'kmeans':
             model = KMeans(
@@ -243,7 +249,7 @@ def save_model_endpoint(req: SaveModelRequest):
                 eps=float(req.config.get("eps", 0.5)),
                 min_samples=int(req.config.get("minSamples", 5))
             )
-            model.fit(X_scaled)
+            labels = model.fit_predict(X_scaled) # DBSCAN necesita labels para entrenar KNN después
         elif algo == 'gmm':
              model = GaussianMixture(
                 n_components=int(req.config.get("clustersK", 3)),
@@ -252,39 +258,36 @@ def save_model_endpoint(req: SaveModelRequest):
             )
              model.fit(X_scaled)
         
-        # C. Guardar Artefacto
+        # C. Guardar Artefacto .joblib
+        # IMPORTANTE: Guardamos todo lo necesario para reproducir la lógica
         artifact = {
             "model": model,
             "scaler": scaler,
+            "mappings": mappings, # <--- Diccionario de traducciones
+            "cluster_names": req.cluster_names, # <--- Nombres amigables de clusters
             "feature_names": feature_names,
             "algorithm": algo,
-            # Guardamos datos crudos para KNN si es DBSCAN
-            "X_train": X_scaled if algo == 'dbscan' else None,
-            "labels_train": model.labels_ if algo == 'dbscan' else None
+            # Para DBSCAN, necesitamos los datos de entrenamiento para el KNN
+            "X_train_dbscan": X_scaled if algo == 'dbscan' else None,
+            "y_train_dbscan": labels if algo == 'dbscan' else None
         }
         
-        filename = f"model_{uuid.uuid4().hex}.joblib"
+        filename = f"cluster_{uuid.uuid4().hex}.joblib"
         file_path = os.path.join(MODELS_DIR, filename)
-        
         joblib.dump(artifact, file_path)
         
-        # D. Guardar Metadata en Mongo
+        # D. Metadata en Mongo
         metadata_doc = {
             "dataset_source_id": str(doc["_id"]),
             "algorithm": algo,
             "parameters": req.config,
             "cluster_mapping": req.cluster_names,
             "created_at": datetime.utcnow(),
-            "type": "model_metadata"
+            "type": "model_metadata_clustering"
         }
-        
         mongo_res = db.model_metadata.insert_one(metadata_doc)
         
-        return {
-            "ok": True,
-            "modelo_uri": file_path,
-            "mongo_ref": str(mongo_res.inserted_id)
-        }
+        return { "ok": True, "modelo_uri": file_path, "mongo_ref": str(mongo_res.inserted_id) }
 
     except Exception as e:
         print(f"Error saving model: {str(e)}")
@@ -296,27 +299,22 @@ def save_model_endpoint(req: SaveModelRequest):
 @app.post("/predict")
 async def predict_endpoint(
     file: UploadFile = File(...),
-    x_model_path: str = Header(None), 
-    x_mongo_ref: str = Header(None)   
+    x_model_path: str = Header(None)
 ):
     try:
-        # A. Cargar metadata
-        meta_doc = db.model_metadata.find_one({"_id": ObjectId(x_mongo_ref)})
-        if not meta_doc:
-            return {"error": "Metadata no encontrada"}
-            
-        cluster_mapping = meta_doc.get("cluster_mapping", {})
-        algorithm = meta_doc.get("algorithm", "kmeans")
-
-        # B. Cargar Modelo Físico
-        if not os.path.exists(x_model_path):
-             return {"error": f"Modelo no encontrado: {x_model_path}"}
+        # A. Cargar Modelo
+        if not x_model_path or not os.path.exists(x_model_path):
+             return {"error": "Modelo no encontrado"}
              
         artifact = joblib.load(x_model_path)
         model = artifact["model"]
         scaler = artifact["scaler"]
+        mappings = artifact.get("mappings", {})
+        cluster_names = artifact.get("cluster_names", {}) # Nombres amigables
+        feature_names = artifact.get("feature_names", [])
+        algorithm = artifact.get("algorithm", "kmeans")
 
-        # C. Leer datos nuevos
+        # B. Leer CSV Nuevo
         contents = await file.read()
         import io
         if file.filename.endswith('.csv'):
@@ -324,47 +322,56 @@ async def predict_endpoint(
         else:
             df = pd.read_excel(io.BytesIO(contents))
             
-        df_clean = df.fillna(0)
-        X_new = df_clean.select_dtypes(include=[np.number])
-        
-        # Validar columnas (opcional pero recomendado)
-        # if artifact["feature_names"]: ...
+        df_processed = df.copy()
 
+        # C. PREPROCESAMIENTO (Aplicar Mappings)
+        for col, map_dict in mappings.items():
+            if col in df_processed.columns:
+                df_processed[col] = df_processed[col].astype(str).map(map_dict).fillna(0)
+
+        # Alinear columnas
+        for col in feature_names:
+            if col not in df_processed.columns:
+                df_processed[col] = 0
+                
+        # Filtrar solo features esperadas
+        X_new = df_processed[feature_names].fillna(0)
         X_scaled = scaler.transform(X_new)
 
-        # D. Predecir
+        # D. Inferencia
         labels = []
         
         if algorithm == 'kmeans' or algorithm == 'gmm':
             labels = model.predict(X_scaled)
             
         elif algorithm == 'dbscan':
-            # Implementación KNN para DBSCAN
-            from sklearn.neighbors import KNeighborsClassifier
-            X_train = artifact.get("X_train")
-            y_train = artifact.get("labels_train")
+            # DBSCAN no tiene predict(). Usamos KNN (1 vecino) para asignar al cluster más cercano.
+            X_train = artifact.get("X_train_dbscan")
+            y_train = artifact.get("y_train_dbscan")
             
-            if X_train is not None:
+            if X_train is not None and y_train is not None:
                 knn = KNeighborsClassifier(n_neighbors=1)
                 knn.fit(X_train, y_train)
                 labels = knn.predict(X_scaled)
             else:
-                return {"error": "Este modelo DBSCAN no soporta inferencia (falta X_train)"}
+                return {"error": "Modelo DBSCAN corrupto (faltan datos de entrenamiento)"}
 
-        # E. Mapear resultados
+        # E. Formatear Respuesta
         results = []
         for i, label in enumerate(labels):
             label_str = str(label)
-            cluster_name = cluster_mapping.get(label_str, f"Grupo {label}")
+            # Nombre amigable del cluster (si el usuario lo configuró)
+            friendly_name = cluster_names.get(label_str, f"Grupo {label}")
             
             row = df.iloc[i].to_dict()
-            row['cluster_predicho'] = cluster_name
+            row['Predicción'] = label # ID Numérico (para colores en front)
+            row['Nombre Grupo'] = friendly_name # Texto legible
             results.append(row)
 
-        return {
+        return convert_numpy({
             "preview": results[:100],
             "total_rows": len(results)
-        }
+        })
 
     except Exception as e:
         import traceback
@@ -375,4 +382,3 @@ async def predict_endpoint(
 @app.post("/api/cluster-stream")
 async def cluster_stream(config: ClusteringConfig):
     return StreamingResponse(clustering_generator(config), media_type="text/event-stream")
-

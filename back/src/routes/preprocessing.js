@@ -4,10 +4,10 @@ import pool from "../db/postgres.js";
 
 const router = express.Router();
 
-// URL del microservicio Python (definida en docker-compose)
-const PREPROCESSING_URL = "http://preprocessing_service:8005";
+// URL del microservicio Python (Asegúrate que el nombre en docker-compose sea este)
+// A veces se llama 'dscience-preprocessing' en vez de 'preprocessing_service'
+const PREPROCESSING_URL = "http://dscience-preprocessing:8005"; 
 
-// POST /api/preprocessing/procesar
 router.post("/procesar", async (req, res) => {
   const { documento_id, config_name, target, drop_cols, task_type } = req.body;
 
@@ -30,21 +30,23 @@ router.post("/procesar", async (req, res) => {
     const dataset_id = docQuery.rows[0].mongo_ref;
 
     // 3. Llamar al Microservicio de Python
+    // [CORRECCIÓN]: Agregamos task_type al payload enviado a Python
     const response = await axios.post(`${PREPROCESSING_URL}/process`, {
         dataset_id: dataset_id,
         config_name: config_name,
         target_column: target || null,
-        drop_columns: drop_cols || [] 
+        drop_columns: drop_cols || [],
+        task_type: task_type || "general" // <--- ESTA LÍNEA FALTABA
     });
 
     if (!response.data.ok) {
         throw new Error(response.data.error || "Error desconocido en microservicio");
     }
 
-    // --- AQUÍ RECIBIMOS EL SIZE ---
     const { processed_id, features_count, rows_count, file_size } = response.data;
 
-    // 4. Guardar en PostgreSQL incluyendo el SIZE
+    // 4. Guardar en PostgreSQL 
+    // ESTO ESTABA PERFECTO: Aquí es donde realmente importa el task_type para tus vistas
     await pool.query(
         `INSERT INTO datasets_procesados 
         (documento_original_id, nombre_configuracion, target_column, mongo_ref, size, task_type, created_at)
@@ -54,8 +56,8 @@ router.post("/procesar", async (req, res) => {
             config_name, 
             target, 
             processed_id, 
-            file_size || 0 ,
-            task_type || 'clustering'
+            file_size || 0,
+            task_type || 'clustering' // Guardado correcto en SQL
         ]
     );
 

@@ -1,62 +1,38 @@
 /**
  * @file Dashboard.jsx
- * @brief Contenedor principal del panel de control privado.
- * @description Componente "Layout" principal para usuarios estándar.
+ * @brief Panel de control para Usuario Estándar (Solo Inferencia).
+ * @description Permite acceder a los modelos ya entrenados para usarlos (predecir/clasificar).
+ * NO permite entrenar nuevos modelos.
  */
 
 import { useNavigate } from "react-router-dom";
 import "./Style.css";
 import { useState, useEffect } from "react";
 
-// Importación de componentes de secciones
+// --- SECCIONES ---
 import Home from "./Sections/Home";
 import YourWork from "./Sections/YourWork";
-import Optimzation from "./Sections/Optimizacion";
-import Prediction from "./Sections/Prediccion";
-import Clustering from "./Sections/Clustering";
-import Clasication from "./Sections/Clasificacion";
-import ComputerVision from "./Sections/ComputerVision";
+import MyModels from "./Sections/MyModels"; // El Hub de Inferencia (Reutilizable)
 
-// Importación de iconos Lucide
+// --- ICONOS ---
 import { 
-    Home as HomeIcon, // Renombrado para evitar conflicto con el componente Home
+    Home as HomeIcon, 
     Briefcase, 
-    Zap, 
-    BrainCircuit, 
-    Boxes, 
-    Tags, 
     LogOut, 
-    Camera,
-    User 
+    User,
+    FlaskConical, // Icono Laboratorio
+    LayoutGrid,   // Icono Todo
+    BrainCircuit, // Icono Predicción
+    Tags,         // Icono Clasificación
+    Boxes,        // Icono Clustering
+    Zap,          // Icono Optimización
+    Camera        // Icono Visión
 } from "lucide-react";
 
-/**
- * @function Dashboard
- * @brief Componente padre del sistema tras el login.
- */
 function Dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [selectedMenu, setSelectedMenu] = useState("home");
-
-    const handleLogout = () => {
-        console.log("Sesión cerrada");
-        // localStorage.removeItem("user"); 
-        navigate("/"); 
-    };
-
-    const renderContent = () => {
-        switch (selectedMenu) {
-            case "home": return <Home />;
-            case "work": return <YourWork />;
-            case "optimization": return <Optimzation />;
-            case "prediction": return <Prediction />;
-            case "clustering": return <Clustering />;
-            case "clasification": return <Clasication />;
-            case "vscomputer": return <ComputerVision />;
-            default: return <Home />;
-        }
-    };
 
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
@@ -65,53 +41,115 @@ function Dashboard() {
         }
     }, []);
 
-    // Helper para clases CSS dinámicas (Mismo estilo que el Admin Dashboard)
+    const handleLogout = () => {
+        console.log("Sesión cerrada");
+        localStorage.removeItem("user"); 
+        navigate("/"); 
+    };
+
+    // --- ENRUTADOR DE INFERENCIA ---
+    // Todas las opciones llevan a 'MyModels', pero con diferentes filtros iniciales
+    const renderContent = () => {
+        switch (selectedMenu) {
+            case "home": return <Home />;
+            case "work": return <YourWork />;
+            
+            // --- LABORATORIO (Accesos directos al Hub) ---
+            case "lab-all": 
+                return <MyModels initialFilter="all" />;
+            
+            case "lab-prediction": 
+                return <MyModels initialFilter="prediction" />;
+            
+            case "lab-classification": 
+                return <MyModels initialFilter="classification" />;
+            
+            case "lab-clustering": 
+                return <MyModels initialFilter="clustering" />;
+            
+            case "lab-optimization": 
+                return <MyModels initialFilter="optimization" />;
+            
+            case "lab-vision": 
+                return <MyModels initialFilter="computer_vision" />;
+            
+            default: return <Home />;
+        }
+    };
+
     const menuItemClass = (menuName) => 
-        `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:text-blue-300 ${selectedMenu === menuName ? "active text-blue-400 font-bold" : ""}`;
+        `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:bg-gray-800 hover:text-blue-300 ${selectedMenu === menuName ? "bg-gray-800 text-blue-400 font-bold border-r-4 border-blue-500" : "text-gray-300"}`;
 
     return (
-        <div className="dashboard-container">
-            {/* Sidebar */}
-            <aside className="sidebar">
-                <div className="profile flex flex-col items-center mb-6">
-                    <div className="avatar bg-gray-700 p-4 rounded-full mb-2">
-                        <User size={40} className="text-white" />
+        <div className="dashboard-container flex h-screen bg-gray-100 overflow-hidden">
+            
+            {/* SIDEBAR */}
+            <aside className="sidebar w-64 bg-gray-900 text-white flex flex-col shadow-xl z-10">
+                
+                {/* Perfil */}
+                <div className="profile flex flex-col items-center py-8 border-b border-gray-700">
+                    <div className="avatar bg-gradient-to-tr from-cyan-500 to-blue-600 p-1 rounded-full mb-3 shadow-lg">
+                        <div className="bg-gray-900 p-3 rounded-full">
+                            <User size={32} className="text-white" />
+                        </div>
                     </div>
-                    <h4 className="font-semibold">{user ? user.nombre : "Cargando..."}</h4>
-                    <p className="text-sm text-gray-400">{user ? user.email : "Cargando..."}</p>
+                    <h4 className="font-semibold text-lg tracking-wide">{user ? user.nombre : "Usuario"}</h4>
+                    <p className="text-xs text-gray-400 uppercase tracking-wider">{user ? user.rol || "Investigador" : "Cargando..."}</p>
                 </div>
 
-                <ul className="menu space-y-2">
-                    <li onClick={() => setSelectedMenu("home")} className={menuItemClass("home")}>
-                        <HomeIcon size={20} /> Home
-                    </li>
-                    <li onClick={() => setSelectedMenu("work")} className={menuItemClass("work")}>
-                        <Briefcase size={20} /> Tu trabajo
-                    </li>
-                    <li onClick={() => setSelectedMenu("optimization")} className={menuItemClass("optimization")}>
-                        <Zap size={20} /> Optimización
-                    </li>
-                    <li onClick={() => setSelectedMenu("prediction")} className={menuItemClass("prediction")}>
-                        <BrainCircuit size={20} /> Predicción
-                    </li>
-                    <li onClick={() => setSelectedMenu("clustering")} className={menuItemClass("clustering")}>
-                        <Boxes size={20} /> Clustering
-                    </li>
-                    <li onClick={() => setSelectedMenu("clasification")} className={menuItemClass("clasification")}>
-                        <Tags size={20} /> Clasificación
-                    </li>
-                    <li onClick={() => setSelectedMenu("vscomputer")} className={menuItemClass("vscomputer")}>
-                        <Camera size={20} /> Visión por Computador
-                    </li>
-
-                    <div className="border-t border-gray-600 my-2 pt-2">
-                        <li onClick={handleLogout} className="flex items-center gap-3 cursor-pointer p-2 text-red-400 hover:text-red-300 transition-colors">
-                            <LogOut size={20} /> Cerrar sesión
+                {/* Menú */}
+                <div className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
+                    <ul className="space-y-1">
+                        
+                        {/* GENERAL */}
+                        <li className="px-2 py-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">General</li>
+                        
+                        <li onClick={() => setSelectedMenu("home")} className={menuItemClass("home")}>
+                            <HomeIcon size={18} /> Inicio
                         </li>
-                    </div>
-                </ul>
+                        <li onClick={() => setSelectedMenu("work")} className={menuItemClass("work")}>
+                            <Briefcase size={18} /> Tu Espacio
+                        </li>
+
+                        {/* LABORATORIO VIRTUAL (Solo Inferencia) */}
+                        <div className="my-2 border-t border-gray-700"></div>
+                        <li className="px-2 py-2 text-[10px] font-bold text-blue-400 uppercase tracking-widest flex items-center gap-2">
+                            Laboratorio <FlaskConical size={14}/>
+                        </li>
+
+                        <li onClick={() => setSelectedMenu("lab-all")} className={menuItemClass("lab-all")}>
+                            <LayoutGrid size={18} /> Mis Modelos (Todos)
+                        </li>
+                        
+                        <li onClick={() => setSelectedMenu("lab-prediction")} className={menuItemClass("lab-prediction")}>
+                            <BrainCircuit size={18} /> Predicción Numérica
+                        </li>
+                        
+                        <li onClick={() => setSelectedMenu("lab-classification")} className={menuItemClass("lab-classification")}>
+                            <Tags size={18} /> Clasificación
+                        </li>
+                        
+                        <li onClick={() => setSelectedMenu("lab-clustering")} className={menuItemClass("lab-clustering")}>
+                            <Boxes size={18} /> Clustering
+                        </li>
+
+                    </ul>
+                </div>
+
+                {/* Footer */}
+                <div className="p-4 border-t border-gray-700">
+                    <li onClick={handleLogout} className="flex items-center gap-3 cursor-pointer p-2 rounded-md text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors">
+                        <LogOut size={18} /> Cerrar sesión
+                    </li>
+                </div>
             </aside>
-            <main className="main-dashboard">{renderContent()}</main>
+
+            {/* MAIN CONTENT */}
+            <main className="main-dashboard flex-1 overflow-y-auto bg-gray-50 relative">
+                <div className="p-6 md:p-8 w-full mx-auto" style={{maxWidth: '1600px'}}>
+                    {renderContent()}
+                </div>
+            </main>
         </div>
     );
 }

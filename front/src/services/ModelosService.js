@@ -149,3 +149,34 @@ export const getModelos = async (tipo) => {
     return [];
   }
 };
+
+/**
+ * Realiza la inferencia usando un modelo guardado.
+ * POST /api/modelos/inferir
+ * @param {FormData} formData - Debe contener 'file' y 'version_id'
+ */
+export const inferirModelo = async (formData) => {
+  try {
+    // ⚠️ CAMBIO CRÍTICO: No poner headers 'Content-Type' aquí.
+    // El navegador lo hace automático al detectar FormData.
+    const response = await fetch(`${BASE_URL}/inferir`, {
+      method: "POST",
+      body: formData, 
+    });
+
+    // Añadir log para depuración
+    console.log("Status respuesta inferencia:", response.status);
+
+    const data = await response.json();
+    console.log("Datos respuesta inferencia:", data); // Ver qué llega
+
+    if (!response.ok) {
+      throw new Error(data.msg || data.error || "Error en la inferencia");
+    }
+
+    return data; // Retorna { preview: [...], total_rows: N }
+  } catch (error) {
+    console.error("Error en inferirModelo:", error);
+    throw error;
+  }
+};
