@@ -421,7 +421,7 @@ export default function ClusteringView() {
                 </div>
                 <div className="d-flex flex-column gap-2" style={{maxHeight: '250px', overflowY: 'auto'}}>
                     {datasets.map((ds) => (
-                        <div key={ds.id} onClick={() => status === 'idle' && handleSelectDataset(ds)}
+                        <div key={ds.id} onClick={() => status !== 'training' && handleSelectDataset(ds)}
                              className={`p-2 rounded border d-flex justify-content-between cursor-pointer`}
                              style={{ backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff', borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6' }}>
                              <span className="small fw-bold">{ds.name}</span>
@@ -440,7 +440,7 @@ export default function ClusteringView() {
                  <div className="d-flex flex-column gap-3">
                     <div>
                         <label className="form-label small fw-bold text-muted">Algoritmo</label>
-                        <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status !== 'idle'} className="form-select">
+                        <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status === 'training'} className="form-select">
                           {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                         </select>
                     </div>
@@ -457,11 +457,28 @@ export default function ClusteringView() {
                        </div>
                     )}
 
-                    <button onClick={startClustering} disabled={status === 'training' || !selectedDataset}
-                        className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
-                        style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}>
-                        {status === 'training' ? <><RefreshCw className="spin-animation" size={20}/> Entrenando...</> : <><Play size={20}/> Ejecutar</>}
-                    </button>
+                    {status === 'completed' ? (
+                        <button 
+                            onClick={startClustering}
+                            className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                            style={{ borderColor: '#7c3aed', color: '#7c3aed' }}
+                        >
+                            <RefreshCw size={20}/> Realizar nuevo análisis
+                        </button>
+                    ) : (
+                        <button 
+                            onClick={startClustering} 
+                            disabled={status === 'training' || !selectedDataset}
+                            className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
+                            style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}
+                        >
+                            {status === 'training' ? (
+                                <><RefreshCw className="spin-animation" size={20}/> Entrenando...</>
+                            ) : (
+                                <><Play size={20}/> Ejecutar</>
+                            )}
+                        </button>
+                    )}
                     {currentStep && status === 'training' && <small className="text-center text-muted animate-pulse">{currentStep}</small>}
                  </div>
               </Card>

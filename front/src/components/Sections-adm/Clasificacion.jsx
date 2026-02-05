@@ -258,7 +258,7 @@ export default function App() {
                     {datasets.map((ds) => (
                       <div 
                         key={ds.id}
-                        onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                        onClick={() => status !== 'training' && setSelectedDataset(ds.id)}
                         className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
                         style={{ 
                           borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
@@ -291,7 +291,7 @@ export default function App() {
                     <select 
                       value={modelType}
                       onChange={(e) => setModelType(e.target.value)}
-                      disabled={status !== 'idle'}
+                      disabled={status === 'training'}
                       className="form-select"
                     >
                       {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -308,7 +308,7 @@ export default function App() {
                           min="50" max="90" 
                           value={splitRatio} 
                           onChange={(e) => setSplitRatio(e.target.value)}
-                          disabled={status !== 'idle'}
+                          disabled={status === 'training'}
                           style={{ accentColor: '#f97316' }}
                         />
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
@@ -321,21 +321,31 @@ export default function App() {
                     </div>
                   </div>
 
-                  <button 
-                    onClick={startTraining}
-                    disabled={status === 'training' || !selectedDataset}
-                    className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
-                    style={{ 
-                      backgroundColor: status === 'training' ? '#cbd5e1' : '#ea580c',
-                      cursor: status === 'training' ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    {status === 'training' ? (
-                      <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
-                    ) : (
-                      <><Play size={20} /> Iniciar Entrenamiento</>
-                    )}
-                  </button>
+                  {status === 'completed' ? (
+                    <button 
+                      onClick={startTraining}
+                      className="btn btn-outline-warning w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                      style={{ color: '#f97316', borderColor: '#f97316' }}
+                    >
+                      <RefreshCw size={20} /> Realizar nuevo entrenamiento
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={startTraining}
+                      disabled={status === 'training' || !selectedDataset}
+                      className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
+                      style={{ 
+                        backgroundColor: status === 'training' ? '#cbd5e1' : '#ea580c',
+                        cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {status === 'training' ? (
+                        <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
+                      ) : (
+                        <><Play size={20} /> Iniciar Entrenamiento</>
+                      )}
+                    </button>
+                  )}
                 </div>
               </Card>
             </div>

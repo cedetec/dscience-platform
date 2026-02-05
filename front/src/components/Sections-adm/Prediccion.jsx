@@ -390,7 +390,7 @@ export default function App() {
                           min="50" max="90" 
                           value={splitRatio} 
                           onChange={(e) => setSplitRatio(e.target.value)}
-                          disabled={status !== 'idle'}
+                          disabled={status === 'training'}
                         />
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
                       </div>
@@ -402,7 +402,7 @@ export default function App() {
                         className="form-control"
                         value={epochs}
                         onChange={(e) => setEpochs(Number(e.target.value))}
-                        disabled={status !== 'idle'}
+                        disabled={status === 'training'}
                       />
                     </div>
                   </div>
@@ -420,7 +420,7 @@ export default function App() {
                           min="0.001" max="0.1" step="0.001"
                           value={learningRate} 
                           onChange={(e) => setLearningRate(e.target.value)}
-                          disabled={status !== 'idle'}
+                          disabled={status === 'training'}
                         />
                      </div>
                    )}
