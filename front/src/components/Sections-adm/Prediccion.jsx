@@ -332,13 +332,13 @@ export default function App() {
                         {datasets.map((ds) => (
                           <div 
                             key={ds.id}
-                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                            onClick={() => status !== 'training' && setSelectedDataset(ds.id)}
                             className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
                               selectedDataset === ds.id 
                                 ? 'border-primary bg-primary bg-opacity-10' 
                                 : 'border-light bg-white'
-                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
-                            style={{ cursor: status === 'idle' ? 'pointer' : 'default' }}
+                            } ${status === 'training' ? 'opacity-50 pe-none' : ''}`}
+                            style={{ cursor: status === 'training' ? 'default' : 'pointer' }}
                           >
                             <div className="d-flex align-items-center gap-3 overflow-hidden">
                               <FileText size={18} className={selectedDataset === ds.id ? 'text-primary' : 'text-muted'} />
@@ -371,7 +371,7 @@ export default function App() {
                     <select 
                       value={modelType}
                       onChange={(e) => setModelType(e.target.value)}
-                      disabled={status !== 'idle'}
+                      disabled={status === 'training'}
                       className="form-select"
                     >
                       {MODEL_TYPES.map(m => (
@@ -425,23 +425,32 @@ export default function App() {
                      </div>
                    )}
 
-                  <button 
-                    onClick={startTraining}
-                    disabled={status === 'training'}
-                    className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 ${
-                      status === 'training' ? 'btn-light text-muted border' : 'btn-primary'
-                    }`}
-                  >
-                    {status === 'training' ? (
-                      <>
-                        <RefreshCw className="spin-animation" size={20} /> Entrenando...
-                      </>
-                    ) : (
-                      <>
-                        <Play size={20} /> Iniciar Entrenamiento
-                      </>
-                    )}
-                  </button>
+                  {status === 'completed' ? (
+                    <button 
+                      onClick={startTraining}
+                      className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                    >
+                      <RefreshCw size={20} /> Realizar nuevo entrenamiento
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={startTraining}
+                      disabled={status === 'training'}
+                      className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 ${
+                        status === 'training' ? 'btn-light text-muted border' : 'btn-primary'
+                      }`}
+                    >
+                      {status === 'training' ? (
+                        <>
+                          <RefreshCw className="spin-animation" size={20} /> Entrenando...
+                        </>
+                      ) : (
+                        <>
+                          <Play size={20} /> Iniciar Entrenamiento
+                        </>
+                      )}
+                    </button>
+                  )}
                   <style>{`
                     .spin-animation { animation: spin 1s linear infinite; }
                     @keyframes spin { 100% { transform: rotate(360deg); } }
