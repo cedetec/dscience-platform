@@ -4,6 +4,7 @@ import axios from "axios";
 import FormData from "form-data";
 import pool from "../db/postgres.js";
 import { MongoClient, ObjectId } from "mongodb"; 
+import { Parser } from "json2csv";
 
 const router = express.Router();
 
@@ -12,6 +13,68 @@ const upload = multer({ storage: multer.memoryStorage() });
 const INGESTION_SERVICE_URL = "http://ingestion_service:8000";
 const MONGO_URI = process.env.MONGO_URI || "mongodb://mongo:27017";
 const DB_NAME = "dscience_db"; 
+
+const downloadDataset = async (req, res) => {
+    const { id } = req.params;
+    const { format } = req.query; // ?format=csv
+    let client;
+
+    try {
+        // 1. Buscamos en Postgres la referencia de Mongo usando el ID SQL
+        // Buscamos en 'datasets_procesados' porque usualmente queremos descargar el resultado
+        const pgRes = await pool.query(
+            "SELECT mongo_ref, nombre_configuracion FROM datasets_procesados WHERE id = $1", 
+            [id]
+        );
+
+        if (pgRes.rows.length === 0) {
+            return res.status(404).json({ message: 'Dataset no encontrado en SQL' });
+        }
+
+        const { mongo_ref, nombre_configuracion } = pgRes.rows[0];
+
+        // 2. Conectar a Mongo
+        client = new MongoClient(MONGO_URI);
+        await client.connect();
+        const db = client.db(DB_NAME);
+
+        // 3. Buscar el documento con los datos
+        // NOTA: Asegúrate de que 'documentos_procesados' es la colección donde guardas el resultado final.
+        // Si guardas los datos crudos, cambia esto a 'raw_data' o 'datasets'.
+        const collection = db.collection('documentos_procesados'); 
+        const doc = await collection.findOne({ _id: new ObjectId(mongo_ref) });
+
+        if (!doc) {
+            return res.status(404).json({ message: 'Datos no encontrados en Mongo' });
+        }
+
+        // 4. Lógica de Conversión
+        if (format === 'csv') {
+            // Intentamos encontrar dónde están los datos (array). 
+            // A veces se guardan en 'data', 'filas', 'results' o es el documento mismo.
+            const dataToConvert = doc.data || doc.filas || doc.results || [doc]; 
+
+            const json2csvParser = new Parser();
+            const csv = json2csvParser.parse(dataToConvert);
+
+            // Headers para forzar la descarga en el navegador
+            const fileName = (nombre_configuracion || 'dataset').replace(/ /g, "_");
+            res.header('Content-Type', 'text/csv');
+            res.header('Content-Disposition', `attachment; filename="${fileName}.csv"`);
+            
+            return res.send(csv);
+        }
+
+        // Si no piden CSV, devolvemos el JSON normal
+        return res.json(doc);
+
+    } catch (error) {
+        console.error("Error en descarga:", error);
+        res.status(500).send("Error interno del servidor");
+    } finally {
+        if (client) await client.close();
+    }
+};
 
 // ==========================================
 // 1. POST /api/ingesta/upload
@@ -206,5 +269,7 @@ router.get("/documentos/:id/preview", async (req, res) => {
     if (client) await client.close();
   }
 });
+
+router.get('/documentos/:id/download', downloadDataset);
 
 export default router;

@@ -297,16 +297,16 @@ export default function App() {
                         {datasets.map((ds) => (
                           <div 
                             key={ds.id}
-                            onClick={() => status === 'idle' && setSelectedDataset(ds.id)}
+                            onClick={() => status === 'training' && setSelectedDataset(ds.id)}
                             className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
                               selectedDataset === ds.id 
                                 ? 'bg-secondary bg-opacity-10' // Clase base bootstrap
                                 : 'border-light bg-white'
-                            } ${status !== 'idle' ? 'opacity-50 pe-none' : ''}`}
+                            } ${status !== 'training' ? 'opacity-50 pe-none' : ''}`}
                             style={{ 
                               // Estilos personalizados Slate/Gris (#475569)
                               borderColor: selectedDataset === ds.id ? '#475569' : '#dee2e6',
-                              cursor: status === 'idle' ? 'pointer' : 'default',
+                              cursor: status === 'training' ? 'pointer' : 'default',
                               backgroundColor: selectedDataset === ds.id ? '#f1f5f9' : '#fff'
                             }}
                           >
@@ -341,7 +341,7 @@ export default function App() {
                     <select 
                       value={modelType}
                       onChange={(e) => setModelType(e.target.value)}
-                      disabled={status !== 'idle'}
+                      disabled={status === 'training'}
                       className="form-select"
                     >
                       {MODEL_TYPES.map(m => (
@@ -358,7 +358,7 @@ export default function App() {
                         className="form-control"
                         value={iterations}
                         onChange={(e) => setIterations(Number(e.target.value))}
-                        disabled={status !== 'idle'}
+                        disabled={status === 'training'}
                       />
                     </div>
                     <div className="col-6">
@@ -368,30 +368,40 @@ export default function App() {
                         className="form-control"
                         value={populationSize}
                         onChange={(e) => setPopulationSize(Number(e.target.value))}
-                        disabled={status !== 'idle'}
+                        disabled={status === 'training'}
                       />
                     </div>
                   </div>
 
-                  <button 
-                    onClick={startOptimization}
-                    disabled={status === 'training'}
-                    className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0`}
-                    style={{ 
-                      backgroundColor: status === 'training' ? '#cbd5e1' : '#475569',
-                      cursor: status === 'training' ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    {status === 'training' ? (
-                      <>
-                        <RefreshCw className="spin-animation" size={20} /> Optimizando...
-                      </>
-                    ) : (
-                      <>
-                        <Play size={20} /> Ejecutar Solver
-                      </>
-                    )}
-                  </button>
+                  {status === 'completed' ? (
+                    <button 
+                      onClick={startOptimization}
+                      className="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                      style={{ color: '#475569', borderColor: '#475569' }}
+                    >
+                      <RefreshCw size={20} /> Nueva Optimización
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={startOptimization}
+                      disabled={status === 'training'}
+                      className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0`}
+                      style={{ 
+                        backgroundColor: status === 'training' ? '#cbd5e1' : '#475569',
+                        cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {status === 'training' ? (
+                        <>
+                          <RefreshCw className="spin-animation" size={20} /> Optimizando...
+                        </>
+                      ) : (
+                        <>
+                          <Play size={20} /> Ejecutar Solver
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </Card>
             </div>

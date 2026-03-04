@@ -266,12 +266,22 @@ export default function PredictionView() {
                         {datasets.map((ds) => (
                           <div 
                             key={ds.id}
+<<<<<<< HEAD
                             onClick={() => status === 'idle' && handleSelectDataset(ds)}
                             className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
                             style={{ 
                               borderColor: selectedDataset === ds.id ? '#0d6efd' : '#dee2e6',
                               backgroundColor: selectedDataset === ds.id ? '#eff6ff' : '#fff'
                             }}
+=======
+                            onClick={() => status !== 'training' && setSelectedDataset(ds.id)}
+                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
+                              selectedDataset === ds.id 
+                                ? 'border-primary bg-primary bg-opacity-10' 
+                                : 'border-light bg-white'
+                            } ${status === 'training' ? 'opacity-50 pe-none' : ''}`}
+                            style={{ cursor: status === 'training' ? 'default' : 'pointer' }}
+>>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                           >
                             <div className="d-flex align-items-center gap-3 overflow-hidden">
                               <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#0d6efd' : '#94a3b8' }} />
@@ -309,12 +319,25 @@ export default function PredictionView() {
                 <div className="d-flex flex-column gap-3">
                   <div>
                     <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo</label>
+<<<<<<< HEAD
                     <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status !== 'idle'} className="form-select">
                       {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+=======
+                    <select 
+                      value={modelType}
+                      onChange={(e) => setModelType(e.target.value)}
+                      disabled={status === 'training'}
+                      className="form-select"
+                    >
+                      {MODEL_TYPES.map(m => (
+                        <option key={m.id} value={m.id}>{m.name} ({m.type})</option>
+                      ))}
+>>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                     </select>
                   </div>
                   <div className="row g-3">
                     <div className="col-6">
+<<<<<<< HEAD
                         <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Train Split</label>
                         <div className="d-flex align-items-center gap-2">
                             <input type="range" className="form-range" min="50" max="90" value={splitRatio} onChange={(e) => setSplitRatio(e.target.value)} disabled={status !== 'idle'} />
@@ -330,6 +353,81 @@ export default function PredictionView() {
                     className="btn w-100 btn-primary text-white fw-bold">
                     {status === 'training' ? <><RefreshCw className="spin-animation me-2"/> Entrenando...</> : <><Play className="me-2" size={18}/> Iniciar</>}
                   </button>
+=======
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Train/Test Split</label>
+                      <div className="d-flex align-items-center gap-2">
+                        <input 
+                          type="range" 
+                          className="form-range"
+                          min="50" max="90" 
+                          value={splitRatio} 
+                          onChange={(e) => setSplitRatio(e.target.value)}
+                          disabled={status === 'training'}
+                        />
+                        <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
+                      </div>
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Epochs</label>
+                      <input 
+                        type="number" 
+                        className="form-control"
+                        value={epochs}
+                        onChange={(e) => setEpochs(Number(e.target.value))}
+                        disabled={status === 'training'}
+                      />
+                    </div>
+                  </div>
+
+                   {/* Advanced Params (Conditional) */}
+                   {['lstm', 'xg'].includes(modelType) && (
+                     <div className="pt-3 border-top mt-2">
+                       <div className="d-flex justify-content-between align-items-center mb-2">
+                         <label className="form-label text-uppercase text-muted fw-bold mb-0" style={{ fontSize: '0.75rem' }}>Learning Rate</label>
+                         <small className="text-muted font-monospace">{learningRate}</small>
+                       </div>
+                       <input 
+                          type="range" 
+                          className="form-range"
+                          min="0.001" max="0.1" step="0.001"
+                          value={learningRate} 
+                          onChange={(e) => setLearningRate(e.target.value)}
+                          disabled={status === 'training'}
+                        />
+                     </div>
+                   )}
+
+                  {status === 'completed' ? (
+                    <button 
+                      onClick={startTraining}
+                      className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                    >
+                      <RefreshCw size={20} /> Realizar nuevo entrenamiento
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={startTraining}
+                      disabled={status === 'training'}
+                      className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 ${
+                        status === 'training' ? 'btn-light text-muted border' : 'btn-primary'
+                      }`}
+                    >
+                      {status === 'training' ? (
+                        <>
+                          <RefreshCw className="spin-animation" size={20} /> Entrenando...
+                        </>
+                      ) : (
+                        <>
+                          <Play size={20} /> Iniciar Entrenamiento
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <style>{`
+                    .spin-animation { animation: spin 1s linear infinite; }
+                    @keyframes spin { 100% { transform: rotate(360deg); } }
+                  `}</style>
+>>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                 </div>
               </Card>
             </div>

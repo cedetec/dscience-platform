@@ -7,8 +7,6 @@
 import { useNavigate } from "react-router-dom";
 import "./Style.css";
 import { useState, useEffect } from "react";
-
-// Importación de componentes de secciones
 import HomeSection from "./Sections-adm/Home";
 import Usuarios from "./Sections-adm/Usuarios";
 import Ingesta from "./Sections-adm/Ingesta";
@@ -21,8 +19,6 @@ import Optimzation from "./Sections-adm/Optimizacion";
 import Clustering from "./Sections-adm/Clustering";
 import Clasication from "./Sections-adm/Clasificacion";
 import ComputerVision from "./Sections-adm/ComputerVision";
-
-// Importación de iconos Lucide
 import { 
     Home, 
     Users, 
@@ -35,8 +31,7 @@ import {
     Tags, 
     Camera, 
     LogOut, 
-    User,
-    LayoutDashboard
+    User
 } from "lucide-react";
 
 /**
@@ -46,11 +41,32 @@ import {
 function Adm_dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
-    const [selectedMenu, setSelectedMenu] = useState("home");
+
+    const [selectedMenu, setSelectedMenu] = useState(() => {
+        const saved = localStorage.getItem("lastSelectedMenu");
+        return saved || "home";
+    });
+
+    useEffect(() => {
+        localStorage.setItem("lastSelectedMenu", selectedMenu);
+    }, [selectedMenu]);
+
+    useEffect(() => {
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+            setUser(JSON.parse(storedUser));
+        }
+    }, []);
 
     const handleLogout = () => {
         console.log("Sesión cerrada");
+        localStorage.removeItem("user"); 
+        localStorage.removeItem("lastSelectedMenu"); 
         navigate("/");
+    };
+
+    const handleNavigation = (targetMenu) => {
+        setSelectedMenu(targetMenu);
     };
 
     const renderContent = () => {
@@ -60,7 +76,7 @@ function Adm_dashboard() {
             case "ingesta": return <Ingesta />;
             case "procesamiento": return <PreProcesamiento />;
             case "modelos": return <Modelos />;
-            case "archivos": return <Archivos />;
+            case "archivos": return <Archivos onNavigate={handleNavigation} />;
             case "reportes": return <Reportes />;
             case "prediction": return <Prediction />;
             case "optimization": return <Optimzation />;
@@ -71,14 +87,6 @@ function Adm_dashboard() {
         }
     };
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-    }, []);
-
-    // Estilo base para los items del menú para mantener limpieza en el JSX
     const menuItemClass = (menuName) => 
         `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:text-blue-300 ${selectedMenu === menuName ? "active text-blue-400 font-bold" : ""}`;
 
