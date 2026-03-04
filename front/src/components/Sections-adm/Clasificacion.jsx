@@ -279,7 +279,6 @@ export default function ClassificationView() {
                   <h5 className="mb-0 fw-bold">1. Corpus de Datos</h5>
                 </div>
                 
-<<<<<<< HEAD
                 {loadingData ? (
                     <div className="text-center py-4 text-muted small"><RefreshCw className="spin-animation mb-1"/> Cargando...</div>
                 ) : (
@@ -302,32 +301,6 @@ export default function ClassificationView() {
                               </div>
                             </div>
                             {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#f97316' }} />}
-=======
-                <div className="d-flex flex-column gap-2">
-                    {loadingData && <div className="text-center py-4 text-muted small"><RefreshCw className="spin-animation mb-1"/> Cargando...</div>}
-                    
-                    {!loadingData && datasets.length === 0 && (
-                        <div className="alert alert-warning small" style={{backgroundColor: '#fff7ed', color: '#c2410c', borderColor: '#fdba74'}}>
-                           No hay datasets de clasificación disponibles.
-                        </div>
-                    )}
-
-                    {datasets.map((ds) => (
-                      <div 
-                        key={ds.id}
-                        onClick={() => status !== 'training' && setSelectedDataset(ds.id)}
-                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
-                        style={{ 
-                          borderColor: selectedDataset === ds.id ? '#f97316' : '#dee2e6',
-                          backgroundColor: selectedDataset === ds.id ? '#fff7ed' : '#fff'
-                        }}
-                      >
-                        <div className="d-flex align-items-center gap-3 overflow-hidden">
-                          <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#f97316' : '#94a3b8' }} />
-                          <div className="text-truncate">
-                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>{ds.name}</p>
-                            <small className="text-muted">{ds.size}</small>
->>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                           </div>
                         ))}
                     </div>
@@ -372,25 +345,14 @@ export default function ClassificationView() {
                       <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Split Train/Test</label>
                       <div className="d-flex align-items-center gap-2">
                         <input 
-<<<<<<< HEAD
                           type="range" className="form-range" min="50" max="90" 
                           value={splitRatio} onChange={(e) => setSplitRatio(e.target.value)}
                           disabled={status !== 'idle'} style={{ accentColor: '#f97316' }}
-=======
-                          type="range" 
-                          className="form-range"
-                          min="50" max="90" 
-                          value={splitRatio} 
-                          onChange={(e) => setSplitRatio(e.target.value)}
-                          disabled={status === 'training'}
-                          style={{ accentColor: '#f97316' }}
->>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                         />
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
                       </div>
                   </div>
 
-<<<<<<< HEAD
                   <button 
                     onClick={startTraining}
                     disabled={status === 'training' || !selectedDataset}
@@ -402,33 +364,6 @@ export default function ClassificationView() {
                   >
                     {status === 'training' ? <><RefreshCw className="spin-animation" size={20} /> Entrenando...</> : <><Play size={20} /> Iniciar Entrenamiento</>}
                   </button>
-=======
-                  {status === 'completed' ? (
-                    <button 
-                      onClick={startTraining}
-                      className="btn btn-outline-warning w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
-                      style={{ color: '#f97316', borderColor: '#f97316' }}
-                    >
-                      <RefreshCw size={20} /> Realizar nuevo entrenamiento
-                    </button>
-                  ) : (
-                    <button 
-                      onClick={startTraining}
-                      disabled={status === 'training' || !selectedDataset}
-                      className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
-                      style={{ 
-                        backgroundColor: status === 'training' ? '#cbd5e1' : '#ea580c',
-                        cursor: status === 'training' ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      {status === 'training' ? (
-                        <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
-                      ) : (
-                        <><Play size={20} /> Iniciar Entrenamiento</>
-                      )}
-                    </button>
-                  )}
->>>>>>> 180cbb4e836df954bef1745aec18ccb4c3cf0b3c
                 </div>
               </Card>
             </div>
