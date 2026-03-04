@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { 
-  Play, 
   Settings, 
   Activity, 
   TrendingUp, 
@@ -8,23 +7,16 @@ import {
   LayoutGrid, 
   Sliders, 
   CheckCircle, 
-  AlertCircle,
-  DollarSign,
-  Users,
-  Clock
 } from 'lucide-react';
 import { 
   BarChart, 
   Bar, 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
   Legend,
-  ReferenceLine,
   Area,
   AreaChart
 } from 'recharts';

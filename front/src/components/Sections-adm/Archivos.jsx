@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
-  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon,
-  MoreVertical, Search, Filter, Download, Trash2, CheckCircle, Eye,
-  Clock, AlertCircle, HardDrive, Database, ArrowRight, Archive, Layers, 
-  BrainCircuit, TrendingUp, Sliders, RefreshCw, Cpu, Target, FileDigit
+  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2, CheckCircle, Eye,
+  Clock, AlertCircle, HardDrive, Database, ArrowRight, Layers, 
+  BrainCircuit, TrendingUp, Sliders, RefreshCw, Target, FileDigit
 } from 'lucide-react';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
-// --- SERVICIOS ---
+// SERVICIOS
 const getDocumentos = async () => {  
   const res = await fetch(`${BASE_URL}/ingesta/documentos`);
   if (!res.ok) throw new Error("Error fetching raw docs");
@@ -21,7 +20,7 @@ const getDocumentosProce = async () => {
   return await res.json();
 };
 
-// --- UTILIDADES ---
+//  UTILIDADES 
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -44,7 +43,7 @@ const getExtension = (filename) => {
     return filename.slice((filename.lastIndexOf(".") - 1 >>> 0) + 2);
 };
 
-// --- COMPONENTES UI ---
+//  COMPONENTES UI 
 const Badge = ({ children, type = "light", className="" }) => {
   const styles = {
     light: { bg: '#f8f9fa', text: '#6c757d', border: '#dee2e6' },
@@ -104,7 +103,6 @@ export default function FileManager({ onNavigate }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
 
-  // 1. CARGA DE DATOS OPTIMIZADA
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -114,20 +112,18 @@ export default function FileManager({ onNavigate }) {
             getDocumentosProce()
         ]);
 
-        // Mapper Raw
         const mapRaw = (item) => ({
             id: item.id,
             name: item.titulo,
             task: item.task_type || 'N/A',
-            target: null, // Raw no tiene target definido aún
-            size: item.size, // Guardamos numérico para cálculos
+            target: null, 
+            size: item.size, 
             date: formatDate(item.creado_en),
             type: getExtension(item.titulo),
             status: 'pending',
             origin: 'Subida Manual'
         });
 
-        // Mapper Processed
         const mapProcessed = (item) => ({
             id: item.id,
             name: item.config_name || item.nombre_configuracion || "Sin nombre",
@@ -153,7 +149,6 @@ export default function FileManager({ onNavigate }) {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // 2. LOGICA DE FILTRADO Y ESTADÍSTICAS (MEMOIZED)
   const currentList = activeZone === 'raw' ? rawFiles : processedFiles;
   
   const filteredFiles = useMemo(() => {
@@ -170,7 +165,6 @@ export default function FileManager({ onNavigate }) {
     };
   }, [currentList]);
 
-  // 3. HELPERS DE INTERFAZ
   const getIcon = (type) => {
     const t = type.toLowerCase();
     if (['csv', 'xlsx', 'xls'].includes(t)) return <FileSpreadsheet size={24} className="text-success" />;
@@ -199,17 +193,14 @@ export default function FileManager({ onNavigate }) {
     }
   };
 
-  // --- NUEVA FUNCIÓN QUE FALTABA ---
   const getTargetBadge = (targetName) => {
       if (!targetName) return <span className="text-muted small opacity-50">-</span>;
       return <Badge type="info"><Target size={12}/> {targetName}</Badge>;
   };
 
-  // 4. HANDLERS ACCIONES
   const handleDelete = (e, id) => {
       e.stopPropagation();
       if(window.confirm("¿Estás seguro de eliminar este archivo?")) {
-          // Aquí iría la lógica de borrado API
           alert(`Eliminar ID: ${id}`); 
       }
   };
@@ -403,7 +394,7 @@ export default function FileManager({ onNavigate }) {
                 </div>
             </div>
 
-            {/* FLOATING ACTION PANEL (SELECTED FILE) */}
+            {/* FLOATING ACTION PANEL */}
             {selectedFile && (
                 <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 animate-slide-up" style={{zIndex: 100, width: '90%', maxWidth: '850px'}}>
                     <div className="card shadow-lg border-0 border-top border-4 rounded-3 overflow-hidden" 
@@ -429,7 +420,7 @@ export default function FileManager({ onNavigate }) {
                                     Cerrar
                                 </button>
 
-                                {/* Opción: Descargar (Solo en procesados) */}
+                                {/* Opción: Descargar */}
                                 {activeZone === 'processed' && (
                                     <button 
                                         className="btn btn-outline-success d-flex align-items-center gap-2"
@@ -439,19 +430,17 @@ export default function FileManager({ onNavigate }) {
                                     </button>
                                 )}
 
-                                {/* Opción principal: Ir a entrenamiento o preprocesamiento */}
+                                {/* Opción  Ir a entrenamiento o preprocesamiento */}
                                 <button 
                                     className={`btn ${activeZone === 'raw' ? 'btn-primary' : 'btn-success'} d-flex align-items-center gap-2 fw-bold px-4`}
                                     onClick={() => {
                                         if (activeZone === 'raw') {
-                                            // Si es un archivo base, lo enviamos a pre-procesamiento
                                             onNavigate("procesamiento");
                                         } else {
-                                            // Mapeo dinámico según la variable file.task
                                             const taskRouteMap = {
                                                 'prediction': 'prediction',
                                                 'clustering': 'clustering',
-                                                'classification': 'clasification', // Nota: coincide con tu case "clasification"
+                                                'classification': 'clasification', 
                                                 'optimization': 'optimization'
                                             };
 

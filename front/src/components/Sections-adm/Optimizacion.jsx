@@ -2,22 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Play, 
   Save, 
-  Upload, 
   Settings, 
-  Activity, 
   Database, 
-  TrendingUp, // Icono para mejora/optimización
+  TrendingUp, 
   CheckCircle,
-  Zap, // Icono principal para Optimización
+  Zap, 
   RefreshCw,
-  FileText,
-  LayoutGrid, // Icono para recursos/camas
-  Sliders, // Icono para variables/restricciones
+  LayoutGrid, 
+  Sliders, 
   AlertTriangle
 } from 'lucide-react';
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -65,7 +60,7 @@ const Badge = ({ children, type = "secondary" }) => {
     success: "bg-success",
     primary: "bg-primary",
     warning: "bg-warning text-dark",
-    slate: "bg-slate text-white" // Custom badge gris
+    slate: "bg-slate text-white"
   };
   return (
     <span className={`badge ${bgClass[type]} rounded-pill`} style={type === 'slate' ? { backgroundColor: '#475569' } : {}}>
@@ -73,8 +68,6 @@ const Badge = ({ children, type = "secondary" }) => {
     </span>
   );
 };
-
-// --- Datos Simulados para Optimización ---
 
 const AVAILABLE_DATASETS = [
   { id: 'camas_restricciones', name: 'restricciones_camas_uci.json', rows: 120, size: '0.4 MB', type: 'Constraints' },
@@ -90,7 +83,6 @@ const MODEL_TYPES = [
 ];
 
 export default function App() {
-  // 1. ESTADO DE DATASETS (En lugar de la constante)
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
@@ -106,36 +98,29 @@ export default function App() {
   const [optLogs, setOptLogs] = useState([]); // Logs de optimización
   const [currentStep, setCurrentStep] = useState('');
   
-  // Estado de Resultados
+  //Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [comparisonData, setComparisonData] = useState([]);
 
-  // Referencias
   const progressInterval = useRef(null);
-
-  // 2. CARGAR Y FILTRAR DATASETS AL INICIO
   useEffect(() => {
       const fetchData = async () => {
         setLoadingData(true);
         try {
           const docs = await getDocumentosProce();
-            
-          // A. FILTRADO: Solo traemos los que sean de tipo 'clustering'
           const clusteringDocs = docs.filter(doc => doc.task_type === 'optimization');
     
-          // B. MAPEO: Transformamos al formato visual
           const formatted = clusteringDocs.map(doc => ({
             id: doc.mongo_ref || doc._id || doc.id,
             name: doc.nombre_configuracion || "Sin nombre",
             rows: doc.rows || 'Unknown',
             targetColumn: doc.target_column || null,
             size: formatBytes(doc.size),
-            type: 'Vectorizado' // O el formato que prefieras
+            type: 'Vectorizado'
           }));
     
           setDatasets(formatted);
-    
-          // Seleccionar el primero por defecto si existe
+  
           if (formatted.length > 0) {
             setSelectedDataset(formatted[0].id);
           }
@@ -152,7 +137,7 @@ export default function App() {
   const startOptimization = async () => {
     if (!selectedDataset) return;
     
-    setStatus('training'); // Estado: corriendo
+    setStatus('training');
     setProgress(0);
     setOptLogs([]);
     setFinalMetrics(null);
@@ -192,7 +177,6 @@ export default function App() {
                     const data = JSON.parse(jsonStr);
 
                     if (data.status === 'solving') {
-                        // Actualizar gráfico de convergencia y logs
                         if (data.objective) {
                             setOptLogs(prev => [...prev, {
                                 iter: data.iter,
@@ -204,7 +188,6 @@ export default function App() {
                         if (data.message) setCurrentStep(data.message);
 
                     } else if (data.status === 'completed') {
-                        // DATOS REALES
                         setComparisonData(data.results.comparison_data);
                         setFinalMetrics(data.results.metrics);
                         
@@ -275,13 +258,11 @@ export default function App() {
                   {/* --- INICIO LÓGICA DINÁMICA --- */}
 
                   {loadingData ? (
-                      // A. ESTADO DE CARGA
                       <div className="text-center py-4 text-muted">
                           <RefreshCw className="spin-animation mb-2" />
                           <p className="small mb-0">Cargando escenarios...</p>
                       </div>
                   ) : datasets.length === 0 ? (
-                      // B. ESTADO VACÍO
                       <div className="alert alert-secondary d-flex align-items-start gap-2 small p-3" style={{ backgroundColor: '#f1f5f9', borderColor: '#e2e8f0', color: '#475569' }}>
                           <AlertTriangle size={20} className="flex-shrink-0 mt-1" />
                           <div>
@@ -292,7 +273,6 @@ export default function App() {
                           </div>
                       </div>
                   ) : (
-                      // C. LISTA DE DATASETS
                       <div className="d-flex flex-column gap-2">
                         {datasets.map((ds) => (
                           <div 
@@ -300,11 +280,10 @@ export default function App() {
                             onClick={() => status === 'training' && setSelectedDataset(ds.id)}
                             className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer ${
                               selectedDataset === ds.id 
-                                ? 'bg-secondary bg-opacity-10' // Clase base bootstrap
+                                ? 'bg-secondary bg-opacity-10'
                                 : 'border-light bg-white'
                             } ${status !== 'training' ? 'opacity-50 pe-none' : ''}`}
                             style={{ 
-                              // Estilos personalizados Slate/Gris (#475569)
                               borderColor: selectedDataset === ds.id ? '#475569' : '#dee2e6',
                               cursor: status === 'training' ? 'pointer' : 'default',
                               backgroundColor: selectedDataset === ds.id ? '#f1f5f9' : '#fff'
@@ -407,11 +386,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA: VISUALIZACIÓN */}
+          {/* COLUMNA VISUALIZACIÓN */}
           <div className="col-lg-8">
             <div className="d-flex flex-column gap-4">
             
-              {/* Status & Progress (Con Objective Curve) */}
+              {/* Status & Progress */}
               <Card className="position-relative overflow-hidden">
                  {status === 'training' && (
                     <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#475569' }}></div>
@@ -434,7 +413,7 @@ export default function App() {
                    </div>
                  </div>
 
-                 {/* Chart Area - Objective Value Curve */}
+                 {/* Chart Area */}
                  <div className="bg-light rounded border p-2 position-relative" style={{ height: '250px' }}>
                    {optLogs.length === 0 ? (
                      <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
@@ -473,7 +452,7 @@ export default function App() {
                  </div>
               </Card>
 
-              {/* Results Section */}
+              {/* Resultados */}
               {status === 'completed' && finalMetrics && (
                 <div className="row g-4">
                   
@@ -503,7 +482,7 @@ export default function App() {
                     </Card>
                   </div>
 
-                  {/* Comparative Chart (Before vs After) */}
+                  {/* Grafico comparativo */}
                   <div className="col-md-8">
                     <Card className="h-100">
                        <h5 className="fw-bold mb-4 d-flex align-items-center gap-2">
@@ -523,7 +502,6 @@ export default function App() {
                             <Legend wrapperStyle={{ fontSize: '12px' }} />
                             <Bar dataKey="Actual" fill="#cbd5e1" radius={[4, 4, 0, 0]} name="Asignación Actual" />
                             <Bar dataKey="Optimizado" fill="#475569" radius={[4, 4, 0, 0]} name="Propuesta Óptima" />
-                            {/* Línea de capacidad podría ir aquí si Recharts soportara multi-tipo fácil en BarChart simple, pero las barras funcionan bien */}
                           </BarChart>
                         </ResponsiveContainer>
                       </div>

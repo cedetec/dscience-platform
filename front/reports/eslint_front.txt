@@ -1,48 +1,13 @@
-Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
-  npx update-browserslist-db@latest
-  Why you should do it regularly: https://github.com/browserslist/update-db#readme
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Dashboard.jsx
-  28:5  warning  'Zap' is defined but never used     no-unused-vars
-  29:5  warning  'Camera' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Main.jsx
-  9:10  warning  'ArrowRight' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Archivos.jsx
-  4:3   warning  'MoreVertical' is defined but never used  no-unused-vars
-  4:25  warning  'Filter' is defined but never used        no-unused-vars
-  5:56  warning  'Archive' is defined but never used       no-unused-vars
-  6:49  warning  'Cpu' is defined but never used           no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Clasificacion.jsx
-  1:38  warning  'useRef' is defined but never used         no-unused-vars
-  4:70  warning  'AlertTriangle' is defined but never used  no-unused-vars
 
 /home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Clustering.jsx
-    1:38  warning  'useRef' is defined but never used                    no-unused-vars
-    4:53  warning  'FileJson' is defined but never used                  no-unused-vars
    88:10  warning  'loadingData' is assigned a value but never used      no-unused-vars
-  108:10  warning  'clusterProfiles' is assigned a value but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/ComputerVision.jsx
-   5:3  warning  'Upload' is defined but never used     no-unused-vars
-  18:3  warning  'LineChart' is defined but never used  no-unused-vars
-  19:3  warning  'Line' is defined but never used       no-unused-vars
-  27:3  warning  'BarChart' is defined but never used   no-unused-vars
-  28:3  warning  'Bar' is defined but never used        no-unused-vars
-  29:3  warning  'Legend' is defined but never used     no-unused-vars
+  104:10  warning  'clusterProfiles' is assigned a value but never used  no-unused-vars
 
 /home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Modelos.jsx
   79:9  warning  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
 
 /home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Optimizacion.jsx
-    5:3   warning  'Upload' is defined but never used                                                                                                                                                                                                                                               no-unused-vars
-    7:3   warning  'Activity' is defined but never used                                                                                                                                                                                                                                             no-unused-vars
-   13:3   warning  'FileText' is defined but never used                                                                                                                                                                                                                                             no-unused-vars
-   19:3   warning  'LineChart' is defined but never used                                                                                                                                                                                                                                            no-unused-vars
-   20:3   warning  'Line' is defined but never used                                                                                                                                                                                                                                                 no-unused-vars
-  229:49  warning  The ref value 'progressInterval.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'progressInterval.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps
+  212:49  warning  The ref value 'progressInterval.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'progressInterval.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps
 
 /home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections-adm/Prediccion.jsx
   55:10  warning  'currentStep' is assigned a value but never used  no-unused-vars
@@ -51,53 +16,7 @@ Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
   253:77  warning  Expected '===' and instead saw '=='  eqeqeq
 
 /home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Clasificacion.jsx
-    3:3   warning  'Play' is defined but never used                                                                                                                                                                                                                                                                                                                                   no-unused-vars
-   12:3   warning  'Clock' is defined but never used                                                                                                                                                                                                                                                                                                                                  no-unused-vars
-  200:49  warning  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  195:49  warning  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
 
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Clustering.jsx
-   3:3  warning  'Play' is defined but never used           no-unused-vars
-   9:3  warning  'CheckCircle' is defined but never used    no-unused-vars
-  30:3  warning  'ReferenceLine' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/ComputerVision.jsx
-   3:3  warning  'Play' is defined but never used           no-unused-vars
-  10:3  warning  'CheckCircle' is defined but never used    no-unused-vars
-  22:3  warning  'CartesianGrid' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Inference/InferenceClassification.jsx
-  2:31  warning  'UploadCloud' is defined but never used    no-unused-vars
-  2:62  warning  'AlertTriangle' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Inference/InferencePrediction.jsx
-  2:21  warning  'UploadCloud' is defined but never used  no-unused-vars
-  2:34  warning  'FileText' is defined but never used     no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/MyModels.jsx
-  2:31  warning  'Search' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Optimizacion.jsx
-   3:3  warning  'Play' is defined but never used           no-unused-vars
-  11:3  warning  'AlertCircle' is defined but never used    no-unused-vars
-  12:3  warning  'DollarSign' is defined but never used     no-unused-vars
-  13:3  warning  'Users' is defined but never used          no-unused-vars
-  14:3  warning  'Clock' is defined but never used          no-unused-vars
-  19:3  warning  'LineChart' is defined but never used      no-unused-vars
-  20:3  warning  'Line' is defined but never used           no-unused-vars
-  27:3  warning  'ReferenceLine' is defined but never used  no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/Prediccion.jsx
-  12:3  warning  'Share2' is defined but never used      no-unused-vars
-  13:3  warning  'FileText' is defined but never used    no-unused-vars
-  15:3  warning  'ArrowRight' is defined but never used  no-unused-vars
-  19:3  warning  'LineChart' is defined but never used   no-unused-vars
-  20:3  warning  'Line' is defined but never used        no-unused-vars
-  28:3  warning  'BarChart' is defined but never used    no-unused-vars
-  29:3  warning  'Bar' is defined but never used         no-unused-vars
-
-/home/cromx/Documents/proyectos_react/dscience-platform/front/src/components/Sections/YourWork.jsx
-   7:3  warning  'Calendar' is defined but never used   no-unused-vars
-  12:3  warning  'BarChart2' is defined but never used  no-unused-vars
-
-✖ 59 problems (0 errors, 59 warnings)
+✖ 7 problems (0 errors, 7 warnings)
 

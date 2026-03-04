@@ -4,20 +4,15 @@ import {
   Settings, 
   Activity, 
   Calendar, 
-  Thermometer, // Para variables climáticas/estacionales
+  Thermometer, 
   Users, 
   TrendingUp, 
   AlertCircle,
   CheckCircle2,
-  Share2,
-  FileText,
   Cpu,
-  ArrowRight,
   RefreshCw
 } from 'lucide-react';
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -25,8 +20,6 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   ReferenceLine
 } from 'recharts';
 

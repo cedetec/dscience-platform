@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, UploadCloud, FileText, Download } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { inferirModelo } from '../../../services/ModelosService';
 import * as XLSX from 'xlsx';
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Box, Calendar, Search, LayoutGrid } from 'lucide-react';
+import { Play, Box, Calendar, LayoutGrid } from 'lucide-react';
 import { getModelos } from '../../services/ModelosService';
 
 // Sub-vistas de Inferencia

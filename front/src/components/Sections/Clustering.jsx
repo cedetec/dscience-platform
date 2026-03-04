@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { 
-  Play, 
   Settings, 
   Activity, 
   Network, 
   Users,
   Layers,
-  CheckCircle,
   RefreshCw,
   Zap,
   UserPlus,
@@ -27,7 +25,6 @@ import {
   PolarAngleAxis, 
   PolarRadiusAxis,
   Legend,
-  ReferenceLine,
   Cell
 } from 'recharts';
 

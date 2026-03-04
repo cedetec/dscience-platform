@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Play, Save, Settings, Database, 
-  Network, RefreshCw, Users, CheckCircle, Activity, FileJson, FileCog, Info, Tag, X, PlusCircle, List, Download
+  Network, RefreshCw, Users, CheckCircle, Activity, FileCog, Info, Tag, X, PlusCircle, List, Download
 } from 'lucide-react';
 import { 
   AreaChart, Area, ScatterChart, Scatter, 
@@ -95,21 +95,15 @@ export default function ClusteringView() {
   const [maxIter, setMaxIter] = useState(100);
   const [eps, setEps] = useState(0.5);
   const [minSamples, setMinSamples] = useState(5);
-   
-  // Estados de Entrenamiento
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]); 
   const [currentStep, setCurrentStep] = useState('');
-   
-  // Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
-  const [clusterData, setClusterData] = useState([]); // Datos del scatter (contiene indices y clusters)
+  const [clusterData, setClusterData] = useState([]); 
   const [clusterProfiles, setClusterProfiles] = useState({});
   const [clusterNames, setClusterNames] = useState({});
-  const [labeledDataPreview, setLabeledDataPreview] = useState([]); // Datos SOLO para preview (50 filas)
-  
-  // --- NUEVOS ESTADOS PARA EL MODAL Y GUARDADO ---
+  const [labeledDataPreview, setLabeledDataPreview] = useState([]);
   const [existingModels, setExistingModels] = useState([]); 
   const [showSaveModal, setShowSaveModal] = useState(false); 
   const [saveMode, setSaveMode] = useState('new'); 
@@ -117,16 +111,13 @@ export default function ClusteringView() {
   const [selectedExistingModelName, setSelectedExistingModelName] = useState(''); 
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
-  
-  // --- ESTADO PARA EXPORTACIÓN ---
   const [isExporting, setIsExporting] = useState(false);
 
-  // --- OPTIMIZACIÓN RENDIMIENTO (DEBOUNCE) ---
   const [debouncedClusterNames, setDebouncedClusterNames] = useState({});
 
   const isPredictive = ['kmeans', 'gmm'].includes(modelType);
 
-  // 1. CARGA INICIAL
+
   useEffect(() => {
     const initData = async () => {
       setLoadingData(true);
@@ -159,7 +150,7 @@ export default function ClusteringView() {
     initData();
   }, []);
 
-  // 2. EFECTO DEBOUNCE PARA NOMBRES
+
   useEffect(() => {
       const handler = setTimeout(() => {
           setDebouncedClusterNames(clusterNames);
@@ -167,7 +158,6 @@ export default function ClusteringView() {
       return () => clearTimeout(handler);
   }, [clusterNames]);
 
-  // 3. CALCULO DE PERFILES HUMANOS (Tabla Interpretación)
   const humanReadableProfiles = useMemo(() => {
       if (!labeledDataPreview || labeledDataPreview.length === 0 || !finalMetrics) return {};
       return calculateClusterStats(labeledDataPreview, finalMetrics.n_clusters);
@@ -178,7 +168,6 @@ export default function ClusteringView() {
       setSelectedDocSQLId(ds.sqlId);
   };
 
-  // 4. LÓGICA DE MEZCLA DE DATOS (PREVIEW)
   const fetchOriginalDataAndMerge = async (aiPreviewData) => {
     try {
         const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview`);
@@ -201,7 +190,7 @@ export default function ClusteringView() {
     }
   };
 
-  // 5. STREAMING (Lógica del gráfico en tiempo real)
+
   const startClustering = () => {
       if (!selectedDataset) return;
       
@@ -231,7 +220,6 @@ export default function ClusteringView() {
           if (data.status === "training") {
               setTrainingLogs(prev => [...prev, { iter: data.iter, inertia: data.inertia }]);
               
-              // Actualizar Scatter en tiempo real
               if (data.scatter_data) {
                   setClusterData(data.scatter_data);
               }
@@ -259,24 +247,18 @@ export default function ClusteringView() {
       });
   };
 
-  // 6. EXPORTACIÓN EXCEL CORREGIDA Y ROBUSTA
+
   const handleExportExcel = async () => {
     if (!finalMetrics) return alert("No hay modelo entrenado.");
     
-    // Usamos Estado React en vez de document.getElementById para evitar bugs visuales
     setIsExporting(true);
 
     try {
-        // 1. Descargar TODA la data cruda (ajusta el limit según necesites)
         const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview?limit=100000`);
         if (!response.ok) throw new Error("Error descargando dataset completo");
         const allOriginalRows = await response.json(); 
 
-        // 2. Fusionar Datos Originales + IDs de Cluster
-        // Asumimos que 'clusterData' tiene todos los puntos en el mismo orden que el dataset original
         const dataToExport = allOriginalRows.map((row, index) => {
-            // Intentamos buscar el cluster correspondiente por índice
-            // Si clusterData tiene menos filas, usamos -1 (ruido)
             const clusterInfo = clusterData[index];
             const clusterId = clusterInfo ? clusterInfo.cluster : -1;
 
@@ -300,7 +282,6 @@ export default function ClusteringView() {
     }
   };
 
-  // 7. GESTIÓN DEL MODAL
   const openSaveModal = () => {
       if (!finalMetrics) return alert("Primero debes entrenar un modelo.");
       setShowSaveModal(true);
@@ -488,7 +469,7 @@ export default function ClusteringView() {
           {/* PANEL DERECHO */}
           <div className="col-lg-8">
              
-             {/* --- MONITOR --- */}
+             {/* MONITOR  */}
              <Card className="mb-4 position-relative overflow-hidden">
                  {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.5s ease', backgroundColor: '#7c3aed' }}></div>}
                  <div className="d-flex justify-content-between align-items-start mb-3">
@@ -519,7 +500,6 @@ export default function ClusteringView() {
              </Card>
 
              <div className="d-flex flex-column gap-4">
-                {/* --- SCATTER PLOT --- */}
                 <Card>
                     <div className="d-flex justify-content-between align-items-center mb-4">
                         <h5 className="fw-bold mb-0">Mapa de Clusters (PCA)</h5>
@@ -554,7 +534,7 @@ export default function ClusteringView() {
                     </div>
                 </Card>
 
-                {/* --- TABLA INTERPRETACIÓN CON DATOS REALES --- */}
+                {/* TABLA INTERPRETACIÓN */}
                 {status === 'completed' && (
                     <Card>
                         <div className="d-flex align-items-center gap-2 mb-3">
@@ -609,7 +589,7 @@ export default function ClusteringView() {
                     </Card>
                 )}
 
-                {/* PREVIEW DE DATOS CON NOMBRES OPTIMIZADOS */}
+                {/* PREVIEW DE DATOS */}
                 {status === 'completed' && labeledDataPreview.length > 0 && (
                     <Card>
                         <div className="d-flex justify-content-between align-items-center mb-3">
@@ -654,7 +634,7 @@ export default function ClusteringView() {
           </div>
         </div>
 
-        {/* --- MODAL DE GUARDADO (FIXED) --- */}
+        {/* MODAL DE GUARDADO*/}
         {showSaveModal && (
             <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
                  style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050 }}>

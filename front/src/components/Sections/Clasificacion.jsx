@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { 
-  Play, 
   Settings, 
   Activity, 
   MessageSquare, 
@@ -9,7 +8,6 @@ import {
   CheckCircle2,
   Brain,
   Stethoscope,
-  Clock,
   AlertCircle,
   RefreshCw,
   Zap
@@ -88,14 +86,11 @@ export default function App() {
   const handleClassify = () => {
     setLoading(true);
     setResult(null);
-
-    // Simulación de inferencia NLP
     setTimeout(() => {
-      // Lógica simple simulada basada en palabras clave
       const text = inputText.toLowerCase();
       let esiLevel = 4;
       let label = "ESI 4 - Menos Urgente";
-      let probabilities = [5, 10, 15, 60, 10]; // Default ESI 4
+      let probabilities = [5, 10, 15, 60, 10];
 
       if (text.includes("pecho") || text.includes("respirar") || text.includes("inconsciente")) {
         esiLevel = 2;
@@ -245,7 +240,7 @@ export default function App() {
              </div>
           </div>
 
-          {/* COLUMNA DERECHA: RESULTADOS */}
+          {/* COLUMNA RESULTADOS */}
           <div className="col-lg-7 col-xl-8">
             {!result ? (
                 <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-5 border-2 border-dashed rounded-4 bg-white opacity-75">

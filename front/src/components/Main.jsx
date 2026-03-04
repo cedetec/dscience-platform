@@ -6,7 +6,7 @@
  * @author Tu Nombre / Equipo D-Science
  */
 
-import { ArrowRight, PlayCircle, FileText, Monitor, Server, Database, TrendingUp, Filter, Users, Activity } from "lucide-react";
+import { PlayCircle, FileText, Monitor, Server, Database, TrendingUp, Filter, Users, Activity } from "lucide-react";
 import "./Style.css";
 import Footer from "./Footer";
 
@@ -24,7 +24,7 @@ function Inicio() {
   return (
     <div className="inicio-container">
       
-      {/* 1. HERO SECTION (Igual a imagen 2) */}
+      {/* HERO SECTION */}
       <section className="hero-wrapper">
         <div className="hero-content">
           <span className="hero-badge">⚡ Labor Leittitia Nostra</span>
@@ -51,7 +51,7 @@ function Inicio() {
 
         <div className="hero-visual">
           <div className="glass-card">
-            {/* Visual abstracto o placeholder */}
+            {/* Visual placeholder */}
           </div>
           <div className="status-badge">
             <span className="status-label">Estado del Sistema</span>
@@ -62,7 +62,7 @@ function Inicio() {
         </div>
       </section>
 
-      {/* 2. ARQUITECTURA SECTION (Igual a imagen 3) */}
+      {/* ARQUITECTURA SECTION  */}
       <section className="section-container">
         <h2 className="section-title">Arquitectura Modular & Escalable</h2>
         <p className="section-subtitle">
@@ -77,7 +77,7 @@ function Inicio() {
             <span className="tech-tag">Puerto: 8081</span>
           </div>
 
-          {/* Card Backend (Negra) */}
+          {/* Card Backend */}
           <div className="arch-card dark">
             <h3>
               <Server size={20} /> Backend Gateway 
@@ -110,7 +110,7 @@ function Inicio() {
         </div>
       </section>
 
-      {/* 3. CAPACIDADES DE INFERENCIA (Igual a imagen 1) */}
+      {/* CAPACIDADES DE INFERENCIA */}
       <section className="section-container" style={{backgroundColor: '#f8fafc'}}>
         <div style={{marginBottom: '2rem'}}>
           <small className="text-uppercase fw-bold text-muted">Funcionalidades Principales</small>

@@ -1,19 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Play, Save, Settings, Database, 
-  Brain, RefreshCw, MessageSquare, CheckCircle, Activity, BarChart2, AlertTriangle, X, PlusCircle, List
+  Brain, RefreshCw, MessageSquare, CheckCircle, Activity, BarChart2, X, PlusCircle, List
 } from 'lucide-react';
 import { 
   AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
-
-// --- SERVICIOS ---
-// Asegúrate de tener estas funciones en 'services/ModelosService.js' y 'services/datasetService.js'
 import { runClassificationStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
-// --- HELPER LOCAL ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -23,7 +19,6 @@ const formatBytes = (bytes, decimals = 2) => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-// --- COMPONENTES UI ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">{children}</div>
@@ -57,18 +52,14 @@ export default function ClassificationView() {
   const [availableColumns, setAvailableColumns] = useState([]); 
   const [modelType, setModelType] = useState('rf');
   const [splitRatio, setSplitRatio] = useState(80);
-  
-  // Estado Entrenamiento
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]);
   const [currentStep, setCurrentStep] = useState('');
-  
-  // Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [featureImportance, setFeatureImportance] = useState([]);
 
-  // --- ESTADOS MODAL GUARDADO ---
+  // ESTADOS MODAL GUARDADO 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [existingModels, setExistingModels] = useState([]);
   const [saveMode, setSaveMode] = useState('new');
@@ -77,14 +68,12 @@ export default function ClassificationView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
-  // 1. CARGA INICIAL
   useEffect(() => {
       const fetchData = async () => {
         setLoadingData(true);
         try {
           const docs = await getDocumentosProcesados();
           
-          // Filtramos solo datasets de Clasificación
           const validDocs = docs.filter(doc => 
              doc.task_type === 'classification' || doc.task_type === 'supervised' || !doc.task_type
           );
@@ -94,14 +83,12 @@ export default function ClassificationView() {
             sqlId: doc.id, 
             name: doc.nombre_configuracion || "Sin nombre",
             size: formatBytes(doc.size),
-            // Si el preprocesamiento guardó el target, lo usamos directo
             target: doc.target_column 
           }));
     
           setDatasets(formatted);
           if (formatted.length > 0) handleSelectDataset(formatted[0]);
 
-          // Cargar modelos existentes para el modal
           const modelos = await getModelos('classification');
           setExistingModels(modelos);
 
@@ -114,32 +101,29 @@ export default function ClassificationView() {
     fetchData();
   }, []);
 
-  // Al seleccionar dataset, intentamos determinar el target o pedir columnas
   const handleSelectDataset = async (ds) => {
       setSelectedDataset(ds.id);
       
       if(ds.target) {
-          // Si ya viene definido desde Preprocesamiento
+          
           setTargetColumn(ds.target);
-          setAvailableColumns([ds.target]); // Simplificación visual
+          setAvailableColumns([ds.target]); 
       } else {
-          // Si no, pedimos preview al backend para sacar las columnas y que el usuario elija
           try {
-              // Asumiendo que existe este endpoint en tu backend Node
               const res = await fetch(`http://localhost:3000/api/ingesta/documentos/${ds.sqlId}/preview?limit=1`);
               if(res.ok) {
                   const data = await res.json();
                   if(data.length > 0) {
                       const cols = Object.keys(data[0]);
                       setAvailableColumns(cols);
-                      setTargetColumn(cols[cols.length - 1]); // Default: última columna suele ser target
+                      setTargetColumn(cols[cols.length - 1]); 
                   }
               }
           } catch(e) { console.error("Error fetching preview cols:", e); }
       }
   };
 
-  // 2. ENTRENAMIENTO (Conectado a Node -> Python)
+  //ENTRENAMIENTO 
   const startTraining = () => {
     if (!selectedDataset) return;
     if (!targetColumn) return alert("Debes seleccionar una Columna Objetivo (Target)");
@@ -154,20 +138,17 @@ export default function ClassificationView() {
     const config = {
         datasetId: selectedDataset,
         algorithm: modelType,
-        targetColumn: targetColumn, // CRÍTICO PARA SUPERVISADO
+        targetColumn: targetColumn, 
         testSize: (100 - splitRatio) / 100
     };
 
-    // Llamada al servicio de Node (que hace proxy a Python)
     runClassificationStream(config, (data) => {
         if (data.status === "training") {
-            // Actualizar gráfico en tiempo real
             setTrainingLogs(prev => [...prev, { epoch: data.epoch, accuracy: data.accuracy }]);
             setProgress(old => Math.min(old + 10, 95));
             if(data.message) setCurrentStep(data.message);
 
         } else if (data.status === "completed") {
-            // Resultados finales
             setFinalMetrics({
                 accuracy: (data.results.metrics.accuracy * 100).toFixed(1) + '%',
                 f1_weighted: data.results.metrics.f1.toFixed(3),
@@ -189,7 +170,7 @@ export default function ClassificationView() {
     });
   };
 
-  // 3. GESTIÓN DEL MODAL DE GUARDADO
+  // GESTIÓN DEL MODAL DE GUARDADO
   const openSaveModal = () => {
       setShowSaveModal(true);
       setSaveMessage(null);
@@ -212,7 +193,7 @@ export default function ClassificationView() {
       setIsSaving(true);
       try {
           const payload = {
-              task_type: 'classification', // Importante para el backend routing
+              task_type: 'classification', 
               nombreModelo: finalName,
               datasetId: selectedDataset,
               config: { 
@@ -225,7 +206,6 @@ export default function ClassificationView() {
           const res = await saveTrainedModel(payload);
           setSaveMessage({ type: 'success', text: `Modelo guardado exitosamente (v.${res.version.version})` });
           
-          // Actualizar lista
           const updated = await getModelos('classification');
           setExistingModels(updated);
           
@@ -268,7 +248,7 @@ export default function ClassificationView() {
 
         <div className="row g-4">
           
-          {/* COLUMNA IZQUIERDA: CONFIGURACIÓN */}
+          {/* COLUMNA CONFIGURACIÓN */}
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
               
@@ -306,7 +286,7 @@ export default function ClassificationView() {
                     </div>
                 )}
 
-                {/* SELECTOR DE TARGET (Si hay columnas disponibles) */}
+                {/* SELECTOR DE TARGET */}
                 <div className="mt-3">
                     <label className="form-label small fw-bold text-muted">Columna Objetivo (Target)</label>
                     <select 
@@ -369,7 +349,7 @@ export default function ClassificationView() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA: VISUALIZACIÓN */}
+          {/* COLUMNA VISUALIZACIÓN */}
           <div className="col-lg-8">
             <div className="d-flex flex-column gap-4">
             

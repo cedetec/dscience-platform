@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { 
-  Play, 
   Settings, 
   Activity, 
   Eye, 
   Scan, 
   Image as ImageIcon, 
   UploadCloud,
-  CheckCircle, 
   AlertTriangle,
   Maximize2,
   Aperture,
@@ -19,7 +17,6 @@ import {
   Bar, 
   XAxis, 
   YAxis, 
-  CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
   Cell

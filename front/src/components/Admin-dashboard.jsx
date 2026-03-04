@@ -18,7 +18,6 @@ import Prediction from "./Sections-adm/Prediccion";
 import Optimzation from "./Sections-adm/Optimizacion";
 import Clustering from "./Sections-adm/Clustering";
 import Clasication from "./Sections-adm/Clasificacion";
-import ComputerVision from "./Sections-adm/ComputerVision";
 import { 
     Home, 
     Users, 
@@ -29,7 +28,6 @@ import {
     BrainCircuit, 
     Boxes, 
     Tags, 
-    Camera, 
     LogOut, 
     User
 } from "lucide-react";
@@ -82,7 +80,6 @@ function Adm_dashboard() {
             case "optimization": return <Optimzation />;
             case "clustering": return <Clustering />;
             case "clasification": return <Clasication />;
-            case "computervision": return <ComputerVision />;
             default: return <HomeSection />;
         }
     };
@@ -129,9 +126,6 @@ function Adm_dashboard() {
                     </li>
                     <li onClick={() => setSelectedMenu("clasification")} className={menuItemClass("clasification")}>
                         <Tags size={20} /> Clasificación
-                    </li>
-                    <li onClick={() => setSelectedMenu("computervision")} className={menuItemClass("computervision")}>
-                        <Camera size={20} /> Visión Computacional
                     </li>
                     
                     <div className="border-t border-gray-600 my-2 pt-2">

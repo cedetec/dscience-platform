@@ -9,24 +9,21 @@ import { useNavigate } from "react-router-dom";
 import "./Style.css";
 import { useState, useEffect } from "react";
 
-// --- SECCIONES ---
+//  SECCIONES 
 import Home from "./Sections/Home";
 import YourWork from "./Sections/YourWork";
-import MyModels from "./Sections/MyModels"; // El Hub de Inferencia (Reutilizable)
+import MyModels from "./Sections/MyModels"; 
 
-// --- ICONOS ---
+//  ICONOS 
 import { 
     Home as HomeIcon, 
     Briefcase, 
     LogOut, 
     User,
-    FlaskConical, // Icono Laboratorio
-    LayoutGrid,   // Icono Todo
-    BrainCircuit, // Icono Predicción
-    Tags,         // Icono Clasificación
-    Boxes,        // Icono Clustering
-    Zap,          // Icono Optimización
-    Camera        // Icono Visión
+    LayoutGrid,   
+    BrainCircuit, 
+    Tags,         
+    Boxes        
 } from "lucide-react";
 
 function Dashboard() {
@@ -47,14 +44,13 @@ function Dashboard() {
         navigate("/"); 
     };
 
-    // --- ENRUTADOR DE INFERENCIA ---
-    // Todas las opciones llevan a 'MyModels', pero con diferentes filtros iniciales
+    // ENRUTADOR DE INFERENCIA 
     const renderContent = () => {
         switch (selectedMenu) {
             case "home": return <Home />;
             case "work": return <YourWork />;
             
-            // --- LABORATORIO (Accesos directos al Hub) ---
+            // Accesos directos al Hub 
             case "lab-all": 
                 return <MyModels initialFilter="all" />;
             
@@ -109,12 +105,6 @@ function Dashboard() {
                         </li>
                         <li onClick={() => setSelectedMenu("work")} className={menuItemClass("work")}>
                             <Briefcase size={18} /> Tu Espacio
-                        </li>
-
-                        {/* LABORATORIO VIRTUAL (Solo Inferencia) */}
-                        <div className="my-2 border-t border-gray-700"></div>
-                        <li className="px-2 py-2 text-[10px] font-bold text-blue-400 uppercase tracking-widest flex items-center gap-2">
-                            Laboratorio <FlaskConical size={14}/>
                         </li>
 
                         <li onClick={() => setSelectedMenu("lab-all")} className={menuItemClass("lab-all")}>
