@@ -3,3 +3,5 @@ npm-debug.log
 .dockerignore
 .env
 .git
+.postman
+/postman

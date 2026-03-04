@@ -1,0 +1,5 @@
+$kind: http-request
+name: 04 - Predicción
+url: ""
+method: GET
+order: 3851118392189992
