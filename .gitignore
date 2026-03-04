@@ -48,3 +48,5 @@ docker-compose.override.yml
 *.crt
 *.key
 /back/node_modules
+.venv/
+microservices/.venv/

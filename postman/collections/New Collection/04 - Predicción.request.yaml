@@ -1,5 +1,76 @@
 $kind: http-request
 name: 04 - Predicción
-url: ""
-method: GET
+url: 192.168.100.21:3000/api/modelos/prediction
+method: POST
+body:
+  type: json
+  content: '{"datasetId":"69a7cfec196891a4f18d10e9","algorithm":"rf","targetColumn":"smoker","testSize":0.2,"epochs":50}'
+scripts:
+  - type: afterResponse
+    code: >-
+      // 1. Validar que la conexión SSE fue exitosa
+
+      pm.test("Conexión de Streaming establecida (Status 200)", function () {
+          pm.response.to.have.status(200);
+      });
+
+
+      // 2. Validar que el Content-Type es el correcto para SSE
+
+      pm.test("El Header Content-Type es text/event-stream", function () {
+          pm.response.to.have.header("Content-Type", "text/event-stream");
+      });
+
+
+      // 3. Extraer y procesar el flujo SSE
+
+      let finalResult = null;
+
+      let parsedCorrectly = false;
+
+
+      try {
+          // Obtenemos todo el texto crudo de la respuesta
+          const responseText = pm.response.text();
+          
+          // Separamos el texto por saltos de línea y limpiamos los espacios
+          const lines = responseText.split('\n').map(line => line.trim());
+          
+          // Filtramos solo las líneas que empiezan con "data: "
+          const dataLines = lines.filter(line => line.startsWith('data: '));
+          
+          if (dataLines.length > 0) {
+              // Tomamos la última línea de datos enviada por el stream
+              const lastLine = dataLines[dataLines.length - 1];
+              
+              // Le quitamos el prefijo "data: " para que quede solo el JSON válido
+              const jsonString = lastLine.replace('data: ', '');
+              
+              // Parseamos el string a un objeto JSON de JavaScript
+              finalResult = JSON.parse(jsonString);
+              parsedCorrectly = true;
+          }
+      } catch (e) {
+          console.error("Error parseando el stream SSE:", e);
+      }
+
+
+      // 4. Validar que pudimos extraer un JSON válido al final del stream
+
+      pm.test("El stream finalizó con un JSON válido", function () {
+          pm.expect(parsedCorrectly).to.be.true;
+      });
+
+
+      // 5. Validar los datos del modelo (ajustado a lo que mostraste en el
+      error)
+
+      if (parsedCorrectly && finalResult) {
+          pm.test("El modelo retornó resultados completos y métricas", function () {
+              pm.expect(finalResult).to.have.property("status");
+              pm.expect(finalResult).to.have.property("metrics");
+              pm.expect(finalResult.metrics).to.have.property("r2_score");
+          });
+      }
+    language: text/javascript
 order: 3851118392189992

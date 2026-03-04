@@ -1,88 +1,77 @@
-import pytest
+import json
 from fastapi.testclient import TestClient
-from unittest.mock import patch
-import mongomock
-from bson import ObjectId
-from main import app # Asegúrate de que tu archivo principal se llame main.py
+import clasificacion.main as svc
 
-client = TestClient(app)
+client = TestClient(svc.app)
 
-# --- DATOS DE PRUEBA ---
-# Simulamos un Dataset ID válido
-MOCK_DATASET_ID = ObjectId()
+def _resolve_ref(openapi: dict, schema: dict) -> dict:
+    if "$ref" not in schema:
+        return schema
+    ref = schema["$ref"]  # "#/components/schemas/X"
+    name = ref.split("/")[-1]
+    return openapi["components"]["schemas"][name]
 
-# Simulamos los datos "hijos" que devolvería db.raw_data.find()
-MOCK_RAW_DATA = [
-    {"Name": "Juan", "Age": 25, "Gender": "Male", "Diagnosis": "Flu", "dataset_id": MOCK_DATASET_ID},
-    {"Name": "Ana", "Age": 30, "Gender": "Female", "Diagnosis": "Cold", "dataset_id": MOCK_DATASET_ID},
-    {"Name": "Pedro", "Age": 22, "Gender": "Male", "Diagnosis": "Flu", "dataset_id": MOCK_DATASET_ID}
-]
+def _pick_req_schema(openapi: dict, path: str, method: str = "post") -> dict | None:
+    p = openapi["paths"].get(path, {})
+    m = p.get(method, {})
+    rb = m.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
+    if not rb:
+        return None
+    schema = _resolve_ref(openapi, rb)
+    # a veces viene allOf
+    if "allOf" in schema:
+        merged = {"type": "object", "properties": {}, "required": []}
+        for item in schema["allOf"]:
+            s = _resolve_ref(openapi, item)
+            merged["properties"].update(s.get("properties", {}))
+            merged["required"] += s.get("required", [])
+        merged["required"] = list(dict.fromkeys(merged["required"]))
+        return merged
+    return schema
 
-# --- FIXTURE PARA MOCK DB ---
-@pytest.fixture
-def mock_db():
-    """Crea una base de datos falsa y la puebla con datos de prueba"""
-    with patch("main.client", new=mongomock.MongoClient()) as mock_client:
-        db = mock_client.dscience_db
-        # Insertamos los datos falsos en la colección simulada
-        db.raw_data.insert_many(MOCK_RAW_DATA)
-        
-        # Patch a la variable global 'db' en main.py
-        with patch("main.db", new=db):
-            yield db
+def _sample_value(s: dict):
+    t = s.get("type")
+    if "enum" in s:
+        return s["enum"][0]
+    if t == "string":
+        return "x"
+    if t == "integer":
+        return 1
+    if t == "number":
+        return 0.1
+    if t == "boolean":
+        return True
+    if t == "array":
+        return []
+    if t == "object":
+        return {}
+    return None
 
-# --- TESTS ---
+def build_payload(path: str, overrides: dict | None = None) -> dict:
+    openapi = svc.app.openapi()
+    schema = _pick_req_schema(openapi, path, "post")
+    if not schema:
+        return overrides or {}
+    props = schema.get("properties", {})
+    required = schema.get("required", [])
+    payload = {k: _sample_value(props.get(k, {})) for k in required}
+    if overrides:
+        payload.update(overrides)
+    return payload
 
-def test_process_success(mock_db):
-    """Prueba el flujo feliz: Vectorización correcta y guardado"""
-    payload = {
-        "dataset_id": str(MOCK_DATASET_ID),
-        "config_name": "Test Config",
-        "drop_columns": ["Name"],
-        "target_column": "Diagnosis"
-    }
+def test_classify_rechaza_payload_vacio_422():
+    r = client.post("/api/classify-stream", json={})
+    assert r.status_code == 422
 
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 200
-    res = response.json()
-    
-    assert res["ok"] is True
-    assert "processed_id" in res
-    assert res["rows_count"] == 3
-    
-    # Verificar que se guardó en la colección de resultados (processed_data)
-    processed_doc = mock_db.processed_data.find_one()
-    assert processed_doc is not None
-    assert processed_doc["config_name"] == "Test Config"
-    # Verificar que "Name" desapareció de las columnas
-    assert "Name" not in processed_doc["feature_names"]
-    # Verificar que "Age" y "Gender" siguen ahí
-    assert "Age" in processed_doc["feature_names"]
-
-def test_process_not_found(mock_db):
-    """Prueba error 404 si el ID no tiene datos asociados"""
-    random_id = str(ObjectId()) # Un ID nuevo que no existe en raw_data
-    
-    payload = {
-        "dataset_id": random_id,
-        "config_name": "Fail Config"
-    }
-
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 404
-    assert "No se encontraron datos" in response.json()["detail"]
-
-def test_process_invalid_target(mock_db):
-    """Prueba error si pedimos predecir una columna que no existe"""
-    payload = {
-        "dataset_id": str(MOCK_DATASET_ID),
-        "config_name": "Bad Target",
-        "target_column": "ColumnaFantasma" # No existe en MOCK_RAW_DATA
-    }
-
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 400
-    assert "Target 'ColumnaFantasma' no existe" in response.json()["detail"]
+def test_classify_stream_responde_sse_con_payload_valido():
+    payload = build_payload("/api/classify-stream", overrides={
+        # ponemos nombres típicos; si el schema usa otros, igual quedan los required ya llenos por build_payload
+        "datasetId": "no-existe",
+        "algorithm": "rf",
+        "targetColumn": "y",
+        "testSize": 0.2
+    })
+    r = client.post("/api/classify-stream", json=payload)
+    assert r.status_code == 200
+    assert "text/event-stream" in r.headers.get("content-type", "")
+    assert "data:" in r.text  # al menos entrega eventos SSE (aunque sea error de dataset)

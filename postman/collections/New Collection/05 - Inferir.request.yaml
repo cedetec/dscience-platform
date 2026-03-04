@@ -1,0 +1,63 @@
+$kind: http-request
+name: 05 - Inferir
+url: 192.168.100.21:3000/api/modelos/inferir
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - postman-cloud:///1f11793b-70de-4ad0-a44a-eec84851fd79
+      description: ""
+      disabled: false
+    - type: text
+      key: version_id
+      value: "1"
+      description: ""
+      disabled: false
+scripts:
+  - type: afterResponse
+    code: >-
+      // 1. Validar que la comunicación fue exitosa
+
+      pm.test("Inferencia ejecutada correctamente (Status 200)", function () {
+          pm.response.to.have.status(200);
+      });
+
+
+      // 2. Validar que la respuesta es un JSON
+
+      pm.test("El payload cumple con el contrato JSON esperado", function () {
+          pm.response.to.be.json;
+          const jsonData = pm.response.json();
+          
+          // Validar que existan las llaves principales mostradas en tu respuesta
+          pm.expect(jsonData).to.have.property("preview");
+          pm.expect(jsonData).to.have.property("total_rows");
+      });
+
+
+      // 3. Validar que la inferencia (predicción) se realizó correctamente
+
+      pm.test("El arreglo 'preview' contiene datos con la columna
+      'Valor_Predicho'", function () {
+          const jsonData = pm.response.json();
+          
+          // Verificar que preview es un arreglo y tiene datos
+          pm.expect(jsonData.preview).to.be.an("array");
+          pm.expect(jsonData.preview.length).to.be.above(0);
+          const primerRegistro = jsonData.preview[0];
+          pm.expect(primerRegistro).to.have.property("Valor_Predicho");
+          pm.expect(typeof primerRegistro.Valor_Predicho).to.eql("number");
+      });
+
+
+      // 4. Criterio de Rendimiento de la Tesis 
+
+      pm.test("Cumple Criterio: Tiempo de respuesta analítico (< 5000ms)",
+      function () {
+          pm.expect(pm.response.responseTime).to.be.below(5000); 
+      });
+    language: text/javascript
+order: 3879385138807136

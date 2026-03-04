@@ -1,0 +1,32 @@
+$kind: http-request
+name: 02 - Ingesta
+url: 192.168.100.21:3000/api/ingesta/upload
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - postman-cloud:///1f1178ee-e0b7-4840-a3fe-eb0d39a744d9
+      description: ""
+      disabled: false
+    - type: text
+      key: usuario_id
+      value: "1"
+      description: ""
+      disabled: false
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Carga de archivo exitosa (Status 200)", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El backend responde ok: true", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.ok).to.eql(true);
+          pm.expect(jsonData).to.have.property("documento");
+      });
+    language: text/javascript
+order: 2628714527812843

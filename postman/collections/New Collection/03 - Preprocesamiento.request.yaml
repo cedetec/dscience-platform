@@ -1,5 +1,40 @@
 $kind: http-request
 name: 03 - Preprocesamiento
-url: ""
-method: GET
+url: 192.168.100.21:3000/api/preprocessing/procesar
+method: POST
+body:
+  type: json
+  content: '{"documento_id":"14","config_name":"TestPostman2","target":"smoker","drop_cols":[],"task_type":"prediction"}'
+scripts:
+  - type: afterResponse
+    code: >-
+      // Validar que no hay errores 400 o 500
+
+      pm.test("Preprocesamiento exitoso (Status 200)", function () {
+          pm.response.to.have.status(200);
+      });
+
+
+      // Validar el contrato de la respuesta
+
+      pm.test("El payload de respuesta tiene la estructura correcta", function
+      () {
+          const jsonData = pm.response.json();
+          pm.expect(jsonData.ok).to.eql(true);
+          pm.expect(jsonData).to.have.property("id_procesado");
+          pm.expect(jsonData).to.have.property("detalles");
+      });
+
+
+      // Validar que el microservicio de Python retornó datos coherentes
+
+      pm.test("Python procesó filas y columnas", function () {
+          const jsonData = pm.response.json();
+          pm.expect(jsonData.detalles.filas).to.be.above(0);
+          pm.expect(jsonData.detalles.columnas).to.be.above(0);
+          
+          // Guardamos el ID procesado para la siguiente prueba (Inferencia/Entrenamiento)
+          pm.environment.set("dataset_procesado_id", jsonData.id_procesado);
+      });
+    language: text/javascript
 order: 3653077279659933

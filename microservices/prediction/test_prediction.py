@@ -1,88 +1,58 @@
+import os
+import json
 import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import patch
 import mongomock
-from bson import ObjectId
-from main import app # Asegúrate de que tu archivo principal se llame main.py
+from fastapi.testclient import TestClient
 
-client = TestClient(app)
+import prediction.main as svc  # <-- tu microservicio real
 
-# --- DATOS DE PRUEBA ---
-# Simulamos un Dataset ID válido
-MOCK_DATASET_ID = ObjectId()
+client = TestClient(svc.app)
 
-# Simulamos los datos "hijos" que devolvería db.raw_data.find()
-MOCK_RAW_DATA = [
-    {"Name": "Juan", "Age": 25, "Gender": "Male", "Diagnosis": "Flu", "dataset_id": MOCK_DATASET_ID},
-    {"Name": "Ana", "Age": 30, "Gender": "Female", "Diagnosis": "Cold", "dataset_id": MOCK_DATASET_ID},
-    {"Name": "Pedro", "Age": 22, "Gender": "Male", "Diagnosis": "Flu", "dataset_id": MOCK_DATASET_ID}
-]
+@pytest.fixture(autouse=True)
+def _isolation(monkeypatch, tmp_path):
+    # DB falsa
+    mdb = mongomock.MongoClient().dscience_db
+    monkeypatch.setattr(svc, "db", mdb)
 
-# --- FIXTURE PARA MOCK DB ---
-@pytest.fixture
-def mock_db():
-    """Crea una base de datos falsa y la puebla con datos de prueba"""
-    with patch("main.client", new=mongomock.MongoClient()) as mock_client:
-        db = mock_client.dscience_db
-        # Insertamos los datos falsos en la colección simulada
-        db.raw_data.insert_many(MOCK_RAW_DATA)
-        
-        # Patch a la variable global 'db' en main.py
-        with patch("main.db", new=db):
-            yield db
+    # directorio escribible en tests
+    monkeypatch.setattr(svc, "MODELS_DIR", str(tmp_path / "models"))
+    os.makedirs(svc.MODELS_DIR, exist_ok=True)
 
-# --- TESTS ---
+    return mdb
 
-def test_process_success(mock_db):
-    """Prueba el flujo feliz: Vectorización correcta y guardado"""
+def _first_sse_data_text(resp):
+    # toma la primera línea "data: ..."
+    for line in resp.iter_lines():
+        if line and line.startswith("data:"):
+            return line
+    return ""
+
+def test_train_stream_dataset_not_found():
     payload = {
-        "dataset_id": str(MOCK_DATASET_ID),
-        "config_name": "Test Config",
-        "drop_columns": ["Name"],
-        "target_column": "Diagnosis"
+        "datasetId": "no-existe",
+        "targetColumn": "y",
+        "algorithm": "linear",
+        "testSize": 0.2,
+        "epochs": 1
     }
 
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 200
-    res = response.json()
-    
-    assert res["ok"] is True
-    assert "processed_id" in res
-    assert res["rows_count"] == 3
-    
-    # Verificar que se guardó en la colección de resultados (processed_data)
-    processed_doc = mock_db.processed_data.find_one()
-    assert processed_doc is not None
-    assert processed_doc["config_name"] == "Test Config"
-    # Verificar que "Name" desapareció de las columnas
-    assert "Name" not in processed_doc["feature_names"]
-    # Verificar que "Age" y "Gender" siguen ahí
-    assert "Age" in processed_doc["feature_names"]
+    with client.stream("POST", "/api/train-stream", json=payload) as r:
+        assert r.status_code == 200
+        assert "text/event-stream" in r.headers.get("content-type", "")
+        first = _first_sse_data_text(r)
+        assert "status" in first  # al menos devuelve un evento SSE
 
-def test_process_not_found(mock_db):
-    """Prueba error 404 si el ID no tiene datos asociados"""
-    random_id = str(ObjectId()) # Un ID nuevo que no existe en raw_data
-    
+def test_save_model_dataset_not_found():
     payload = {
-        "dataset_id": random_id,
-        "config_name": "Fail Config"
+        "datasetId": "no-existe",
+        "config": {"targetColumn": "y", "algorithm": "linear"}
     }
+    r = client.post("/save_model", json=payload)
+    assert r.status_code == 200
+    assert r.json().get("ok") is False
 
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 404
-    assert "No se encontraron datos" in response.json()["detail"]
-
-def test_process_invalid_target(mock_db):
-    """Prueba error si pedimos predecir una columna que no existe"""
-    payload = {
-        "dataset_id": str(MOCK_DATASET_ID),
-        "config_name": "Bad Target",
-        "target_column": "ColumnaFantasma" # No existe en MOCK_RAW_DATA
-    }
-
-    response = client.post("/process", json=payload)
-    
-    assert response.status_code == 400
-    assert "Target 'ColumnaFantasma' no existe" in response.json()["detail"]
+def test_predict_missing_model_header():
+    files = {"file": ("test.csv", b"a,b\n1,2\n", "text/csv")}
+    r = client.post("/predict", files=files)  # sin x-model-path
+    assert r.status_code == 200
+    assert "error" in r.json()

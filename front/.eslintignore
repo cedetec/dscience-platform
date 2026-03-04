@@ -1,0 +1,5 @@
+# .eslintignore (frontend)
+public/doxygen-static/**
+build/**
+dist/**
+node_modules/**

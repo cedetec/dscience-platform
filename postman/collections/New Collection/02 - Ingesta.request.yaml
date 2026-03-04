@@ -1,5 +1,0 @@
-$kind: http-request
-name: 02 - Ingesta
-url: ""
-method: GET
-order: 988077359414913

@@ -25,13 +25,13 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 app = FastAPI()
 
 # --- CONFIGURACIÓN MONGO Y DIRECTORIOS ---
+
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
 client = MongoClient(MONGO_URI)
 db = client["dscience_db"]
 
-MODELS_DIR = "/app/models_storage"
-if not os.path.exists(MODELS_DIR):
-    os.makedirs(MODELS_DIR)
+MODELS_DIR = os.getenv("MODELS_DIR", "./models_storage")
+os.makedirs(MODELS_DIR, exist_ok=True)
 
 app.add_middleware(
     CORSMiddleware,

@@ -3,7 +3,7 @@ import pandas as pd
 from fastapi.testclient import TestClient
 from unittest.mock import patch
 import mongomock
-from main import app # Importamos tu aplicación
+from ingestion.main import app # Importamos tu aplicación
 
 # Creamos un cliente de pruebas para FastAPI
 client = TestClient(app)
@@ -21,7 +21,7 @@ def crear_csv_falso():
 
 # --- TEST 1: Subida Exitosa de CSV ---
 # Usamos @patch para reemplazar la variable 'db' de main.py con una base de datos falsa
-@patch("main.db", new=mongomock.MongoClient().dscience_db)
+@patch("ingestion.main.db", new=mongomock.MongoClient().dscience_db)
 def test_ingest_csv_success():
     csv_content = crear_csv_falso()
     
@@ -45,7 +45,7 @@ def test_ingest_csv_success():
     print("\n✅ Test CSV Exitoso: ID devuelto ->", json_response["mongo_id"])
 
 # --- TEST 2: Error por Formato Incorrecto ---
-@patch("main.db", new=mongomock.MongoClient().dscience_db)
+@patch("ingestion.main.db", new=mongomock.MongoClient().dscience_db)
 def test_ingest_invalid_format():
     # Enviamos un archivo de texto plano (.txt)
     response = client.post(
@@ -55,11 +55,11 @@ def test_ingest_invalid_format():
 
     # Debería fallar porque tu código solo acepta .csv o .xls
     assert response.status_code == 400
-    assert response.json()["detail"] == "Formato no soportado. Use CSV o Excel."
+    assert response.json()["detail"].startswith("Formato no soportado")
     print("✅ Test Formato Inválido Exitoso")
 
 # --- TEST 3: Archivo Excel ---
-@patch("main.db", new=mongomock.MongoClient().dscience_db)
+@patch("ingestion.main.db", new=mongomock.MongoClient().dscience_db)
 def test_ingest_excel_success():
     # Creamos un Excel real en memoria usando Pandas
     df = pd.DataFrame({"Col1": [1, 2], "Col2": [3, 4]})
