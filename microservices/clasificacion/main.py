@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import joblib 
 import uuid
+import time
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 from bson import ObjectId
@@ -21,7 +22,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
+from sklearn.metrics import accuracy_score, f1_score, precision_score, confusion_matrix, recall_score, precision_recall_fscore_support
 from sklearn.impute import SimpleImputer
 
 app = FastAPI()
@@ -336,7 +337,6 @@ def save_model_endpoint(req: SaveModelRequest):
         }
         mongo_res = db.model_metadata.insert_one(metadata_doc)
 
-        # ✅ Return estandarizado para Node -> training_runs
         return {
             "ok": True,
             "modelo_uri": file_path,
@@ -347,7 +347,7 @@ def save_model_endpoint(req: SaveModelRequest):
                 "dataset_name": dataset_name,
                 "n_rows": n_rows,
                 "n_features": n_features,
-                "target_column": "target_data",  # o doc.get("target_name") si lo guardas
+                "target_column": "target_data",  
             },
         }
 

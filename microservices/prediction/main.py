@@ -305,7 +305,6 @@ def save_model_endpoint(req: SaveModelRequest):
         }
         mongo_res = db.model_metadata.insert_one(metadata_doc)
 
-        # ✅ Return con métricas + resumen para Postgres (training_runs)
         return {
             "ok": True,
             "modelo_uri": file_path,
