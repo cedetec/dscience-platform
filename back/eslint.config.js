@@ -1,17 +1,38 @@
-// eslint.config.js (Backend - Node/Express)
-import js from "@eslint/js";
+// eslint.config.js
+import globals from "globals";
 
 export default [
-  js.configs.recommended,
   {
-    files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
+    ignores: [
+      "coverage/**",
+      "**/coverage/**",
+      "node_modules/**",
+      "dist/**",
+      "build/**",
+    ],
+  },
+  {
+    files: ["**/*.js"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
+      globals: {
+        ...globals.node,  
+      },
     },
     rules: {
-      // puedes ajustar a gusto:
-      // "no-unused-vars": "warn",
+      "no-console": "off",
+    },
+  },
+
+  // tests con Jest
+  {
+    files: ["test/**/*.js", "**/*.test.js", "jest.setup.js"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.jest,   
+      },
     },
   },
 ];

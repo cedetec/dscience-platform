@@ -1,4 +1,4 @@
-import { describe, test, expect, jest, beforeEach, afterEach } from "@jest/globals";
+import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 import request from "supertest";
 import express from "express";
 import { Readable } from "stream";

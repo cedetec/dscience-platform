@@ -5,3 +5,4 @@ npm-debug.log
 .git
 .postman
 /postman
+coverage/

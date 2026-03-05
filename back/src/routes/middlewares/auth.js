@@ -10,14 +10,13 @@ export const requireAuth = (req, res, next) => {
 
   try {
     const payload = jwt.verify(token, ACCESS_SECRET);
-    req.user = payload; // { sub, email, rol_id, nombre, iat, exp }
+    req.user = payload; 
     return next();
   } catch (err) {
     return res.status(401).json({ ok: false, msg: "Token inválido o expirado" });
   }
 };
 
-// roles: lista de rol_id permitidos (ej: [1,2])
 export const requireRole = (...roles) => {
   return (req, res, next) => {
     const rol = req.user?.rol_id;

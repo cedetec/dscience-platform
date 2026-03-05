@@ -11,27 +11,19 @@ const upload = multer({ storage: multer.memoryStorage() });
 // ==========================================
 const SERVICES = {
   clustering: "http://dscience-clustering:8007",       
-  classification: "http://dscience-clasification:8008", // Ojo con el typo "clasification" si es intencional
+  classification: "http://dscience-clasification:8008", 
   prediction: "http://dscience-prediction:8006",       
   optimization: "http://dscience-optimizacion:8009"    
 };
 
 // ==========================================
-// 1. HELPER PARA STREAMING (SOLO VISUALIZACIÓN)
+// 1. HELPER PARA STREAMING 
 // ==========================================
-// Este helper ahora es "tonto": solo pasa datos de A a B sin tocar la base de datos SQL.
 const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo) => {
   const bodyData = { ...req.body };
-  // Extraemos datos que no necesita Python si es necesario, o enviamos todo.
   const { documento_id_sql } = bodyData;
 
   try {
-    console.log(`[Stream] Iniciando ${modeloTipo} para doc SQL: ${documento_id_sql} (Solo visualización)`);
-
-    // 1. NO GUARDAMOS EN SQL AQUÍ. 
-    // La persistencia ocurre solo en /guardar cuando el usuario está feliz con el resultado.
-
-    // 2. PROXY DIRECTO A PYTHON
     const url = `${SERVICES[serviceName]}${endpoint}`;
     
     const response = await axios({
@@ -41,7 +33,7 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
       responseType: 'stream'
     });
 
-    // 3. RESPONDER AL FRONTEND (Server-Sent Events)
+    // RESPONDER AL FRONTEND
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
@@ -50,12 +42,10 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
 
     response.data.on('end', () => res.end());
     response.data.on('error', (err) => {
-        console.error(`[Proxy] Error Stream: ${err.message}`);
         res.end();
     });
 
   } catch (error) {
-    console.error(`Error proxying ${serviceName}:`, error.message);
     const errorPayload = JSON.stringify({
         status: "error",
         message: `Error conectando con servicio de IA: ${error.message}`
@@ -72,16 +62,15 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
 };
 
 // ==========================================
-// 2. ENDPOINT DE GUARDADO (PERSISTENCIA OFICIAL)
+// 2. ENDPOINT DE GUARDADO (PERSISTENCIA)
 // ==========================================
-// Este endpoint es el ÚNICO que escribe en 'modelos' y 'versiones_modelos'
 router.post("/guardar", async (req, res) => {
   const { 
-    task_type,      // 'clustering', 'classification', etc.
-    nombreModelo,   // Nombre amigable (Padre)
-    datasetId,      // ID del dataset usado
-    config,         // Hyperparámetros
-    clusterNames    // Mapeo de etiquetas
+    task_type,      
+    nombreModelo,   
+    datasetId,      
+    config,         
+    clusterNames    
   } = req.body;
 
   if (!SERVICES[task_type]) {
@@ -93,7 +82,7 @@ router.post("/guardar", async (req, res) => {
   try {
     await client.query('BEGIN'); 
 
-    // A. GESTIÓN DEL MODELO PADRE
+    // A. GESTIÓN DEL MODELO 
     let modeloRes = await client.query(
       "SELECT id FROM modelos WHERE nombre = $1", 
       [nombreModelo]
@@ -110,7 +99,7 @@ router.post("/guardar", async (req, res) => {
       modeloId = nuevoModelo.rows[0].id;
     }
 
-    // B. COMUNICACIÓN CON MICROSERVICIO (Guardado real)
+    // COMUNICACIÓN CON MICROSERVICIO
     const serviceUrl = SERVICES[task_type];
     const pyResponse = await axios.post(`${serviceUrl}/save_model`, {
       datasetId,
@@ -124,7 +113,7 @@ router.post("/guardar", async (req, res) => {
 
     const { modelo_uri, mongo_ref } = pyResponse.data;
 
-    // C. INSERTAR VERSIÓN EN POSTGRES
+    // INSERTAR VERSIÓN EN POSTGRES
     const versionStr = `v.${Date.now()}`; 
 
     const insertSql = `
@@ -151,7 +140,6 @@ router.post("/guardar", async (req, res) => {
 
   } catch (error) {
     await client.query('ROLLBACK'); 
-    console.error(`Error guardando modelo (${task_type}):`, error.message);
     res.status(500).json({ ok: false, error: error.message });
   } finally {
     client.release();
@@ -162,7 +150,7 @@ router.post("/guardar", async (req, res) => {
 // 3. LISTAR MODELOS DISPONIBLES
 // ==========================================
 router.get("/disponibles", async (req, res) => {
-    const { tipo } = req.query; // Ej: ?tipo=clustering
+    const { tipo } = req.query; 
 
     try {
         let sql = `
@@ -178,7 +166,6 @@ router.get("/disponibles", async (req, res) => {
         
         const params = [];
         
-        // Filtramos por tipo si viene en la query (clustering, prediction, etc)
         if (tipo) {
             sql += ` WHERE m.tipo_problema = $1`;
             params.push(tipo);
@@ -190,7 +177,6 @@ router.get("/disponibles", async (req, res) => {
         res.json(result.rows);
 
     } catch (error) {
-        console.error("Error listando modelos:", error);
         res.status(500).json({ error: "Error al obtener modelos" });
     }
 });
@@ -206,7 +192,7 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
     }
 
     try {
-        // A. Obtener datos del modelo desde Postgres
+        // Obtener datos del modelo desde Postgres
         const sqlRes = await pool.query(
             `SELECT v.modelo_uri, v.mongo_ref, m.tipo_problema 
              FROM versiones_modelos v 
@@ -219,17 +205,16 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         
         const { modelo_uri, mongo_ref, tipo_problema } = sqlRes.rows[0];
 
-        // B. Determinar a qué servicio llamar
         if (!SERVICES[tipo_problema]) {
             return res.status(400).json({ msg: `Servicio no configurado para ${tipo_problema}` });
         }
         const pyUrl = `${SERVICES[tipo_problema]}/predict`;
 
-        // C. Preparar FormData para enviar a Python
+        // Preparar FormData para enviar a Python
         const formData = new FormData();
         formData.append("file", req.file.buffer, req.file.originalname);
         
-        // D. Enviar a Python (pasando rutas en Headers)
+        // Enviar a Python 
         const pyRes = await axios.post(pyUrl, formData, {
             headers: { 
                 ...formData.getHeaders(),
@@ -241,7 +226,6 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         res.json(pyRes.data);
 
     } catch (error) {
-        console.error("Error en inferencia:", error.message);
         res.status(500).json({ msg: "Error procesando inferencia en el servidor" });
     }
 });
