@@ -110,7 +110,6 @@ export default function InferencePrediction({ model, onBack }) {
       return { ok: false, msg: "No se detectaron columnas (cabecera vacía). Revisa que el archivo tenga encabezados." };
     }
 
-    // Si tienes columnas esperadas, valida faltantes
     if (expectedColumns && Array.isArray(expectedColumns) && expectedColumns.length > 0) {
       const setH = new Set(headers.map((h) => h.trim()));
       const missing = expectedColumns.filter((c) => !setH.has(String(c).trim()));
@@ -140,7 +139,6 @@ export default function InferencePrediction({ model, onBack }) {
 
     setLoading(true);
     try {
-      // Pre-validación de columnas
       const headers = await getHeadersFromFile(file);
       const hv = validateHeaders(headers);
       if (!hv.ok) {
@@ -149,7 +147,6 @@ export default function InferencePrediction({ model, onBack }) {
         return;
       }
 
-      // OK -> enviar al backend
       const formData = new FormData();
       formData.append("file", file);
       formData.append("version_id", model.id);
@@ -168,7 +165,6 @@ export default function InferencePrediction({ model, onBack }) {
       setResults(preview);
       setOk("Inferencia completada", `Se procesó el archivo correctamente. Filas en vista previa: ${preview.length}.`);
     } catch (e) {
-      // Manejo de error “humano”
       const backendMsg =
         e?.response?.data?.detail ||
         e?.response?.data?.message ||
@@ -190,7 +186,7 @@ export default function InferencePrediction({ model, onBack }) {
     XLSX.writeFile(wb, `Prediccion_${safeModelName}.xlsx`);
   };
 
-  // ------------------ CSV/PDF export (igual que antes) ------------------
+  // ------------------ CSV/PDF export  ------------------
   const toCsv = (rows) => {
     if (!rows?.length) return "";
     const headers = Object.keys(rows[0]);

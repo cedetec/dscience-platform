@@ -35,7 +35,7 @@ function Navbar() {
 
   // Enlaces Internos
   const internalLinks = [
-    { to: "/dashboard", label: "Dashboard" },
+    { to: "/dashboard", label: "Inferencia" },
     { to: "/admin", label: "Administración" },
   ];
 
