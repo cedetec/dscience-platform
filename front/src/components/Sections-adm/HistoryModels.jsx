@@ -63,6 +63,7 @@ export default function AdminTrainingHistory() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const fetchRuns = async () => {
     setLoading(true);
@@ -73,6 +74,7 @@ export default function AdminTrainingHistory() {
 
       const data = await getTrainingRuns({
         algoritmo: algFilter,
+        status: statusFilter,
         from,
         to,
         q: query?.trim() || undefined,
@@ -116,7 +118,7 @@ export default function AdminTrainingHistory() {
   useEffect(() => {
     const t = setTimeout(() => fetchRuns(), 300);
     return () => clearTimeout(t);
-  }, [query, algFilter, dateFrom, dateTo]);
+  }, [query, algFilter, statusFilter, dateFrom, dateTo]);
 
   const selectedRow = useMemo(
     () => (runs ?? []).find((r) => r.run_id === selectedRunId) ?? null,
@@ -185,7 +187,21 @@ export default function AdminTrainingHistory() {
               <option value="clustering">Clustering</option>
             </select>
           </div>
-
+          <div className="col-md-2">
+            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+              <Filter size={14} /> Estado
+            </label>
+            <select
+              className="form-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="all">Todos</option>
+              <option value="SUCCESS">SUCCESS</option>
+              <option value="FAILED">FAILED</option>
+              <option value="RUNNING">RUNNING</option>
+            </select>
+          </div>
           <div className="col-md-2">
             <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <CalendarDays size={14} /> Desde
@@ -221,6 +237,7 @@ export default function AdminTrainingHistory() {
             onClick={() => {
               setQuery("");
               setAlgFilter("all");
+              setStatusFilter("all");
               setDateFrom("");
               setDateTo("");
               setSelectedRunId(null);

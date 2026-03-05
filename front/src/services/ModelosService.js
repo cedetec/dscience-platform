@@ -191,17 +191,20 @@ export const inferirModelo = async (formData) => {
 export const getTrainingRuns = async (filters = {}) => {
   const params = new URLSearchParams();
 
-  if (filters.algoritmo) params.set("algoritmo", filters.algoritmo);
+  if (filters.algoritmo && filters.algoritmo !== "all") params.set("algoritmo", filters.algoritmo);
+  if (filters.status && filters.status !== "all") params.set("status", filters.status);
+
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
   if (filters.q) params.set("q", filters.q);
+
   if (filters.limit != null) params.set("limit", String(filters.limit));
   if (filters.offset != null) params.set("offset", String(filters.offset));
 
   const res = await fetch(`${BASE_URL}/training-runs?${params.toString()}`);
   const data = await res.json().catch(() => ({}));
 
-  if (!res.ok) throw new Error(data.msg || "Error cargando training runs");
+  if (!res.ok) throw new Error(data.msg || data.error || "Error cargando training runs");
   return data;
 };
 
@@ -209,6 +212,6 @@ export const getTrainingRun = async (runId) => {
   const res = await fetch(`${BASE_URL}/training-runs/${runId}`);
   const data = await res.json().catch(() => ({}));
 
-  if (!res.ok) throw new Error(data.msg || "Error cargando training run");
+  if (!res.ok) throw new Error(data.msg || data.error || "Error cargando training run");
   return data;
 };

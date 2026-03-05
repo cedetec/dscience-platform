@@ -300,7 +300,7 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
 // 5. Historial
 // ==========================================
 router.get("/training-runs", async (req, res) => {
-  const { algoritmo = "all", from, to, q, limit = 50, offset = 0 } = req.query;
+  const { algoritmo = "all", status = "all", from, to, q, limit = 50, offset = 0 } = req.query;
 
   const filtros = [];
   const params = [];
@@ -308,6 +308,11 @@ router.get("/training-runs", async (req, res) => {
   if (algoritmo !== "all") {
     params.push(algoritmo);
     filtros.push(`tr.algoritmo = $${params.length}`);
+  }
+  
+  if (status !== "all") {
+    params.push(String(status).toUpperCase());
+    filtros.push(`tr.status = $${params.length}`);
   }
 
   if (from) {
