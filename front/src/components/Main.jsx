@@ -27,7 +27,6 @@ function Inicio() {
       {/* HERO SECTION */}
       <section className="hero-wrapper">
         <div className="hero-content">
-          <span className="hero-badge">⚡ Labor Leittitia Nostra</span>
           
           <h1 className="hero-title">
             Ciencia de Datos Modular <br />
@@ -38,74 +37,14 @@ function Inicio() {
             Una plataforma diseñada bajo principios <strong>FAIR</strong> y arquitectura de microservicios 
             para cerrar la brecha entre la investigación académica y la aplicación clínica en salud.
           </p>
-          
-          <div className="hero-buttons">
-            <a href="/simulacion" className="btn-orange">
-              Ver Simulación <PlayCircle size={18} />
-            </a>
-            <a href="/docs" className="btn-outline">
-              <FileText size={18} /> Leer Documentación
-            </a>
-          </div>
         </div>
 
         <div className="hero-visual">
-          <div className="glass-card">
-            {/* Visual placeholder */}
-          </div>
           <div className="status-badge">
             <span className="status-label">Estado del Sistema</span>
             <span className="status-value">
               <div className="dot-green"></div> Operativo (Docker)
             </span>
-          </div>
-        </div>
-      </section>
-
-      {/* ARQUITECTURA SECTION  */}
-      <section className="section-container">
-        <h2 className="section-title">Arquitectura Modular & Escalable</h2>
-        <p className="section-subtitle">
-          Basada en contenedores Docker independientes para garantizar la reproducibilidad y el despliegue flexible en entornos locales o nube.
-        </p>
-
-        <div className="arch-grid">
-          {/* Card Frontend */}
-          <div className="arch-card frontend">
-            <h3><Monitor size={20} className="text-primary"/> Frontend (UI/UX)</h3>
-            <p>React + Bootstrap. Dos vistas principales: Clínico e Investigador.</p>
-            <span className="tech-tag">Puerto: 8081</span>
-          </div>
-
-          {/* Card Backend */}
-          <div className="arch-card dark">
-            <h3>
-              <Server size={20} /> Backend Gateway 
-              <span className="badge-node">Node.js</span>
-            </h3>
-            <p>Orquestación de peticiones, autenticación y gestión de ciclo de vida.</p>
-            
-            <div className="btn-group-mini flex-wrap">
-              <div className="btn-mini">Auth Service</div>
-              <div className="btn-mini">Ingesta Datos</div>
-              <div className="btn-mini">Predicción</div>
-              <div className="btn-mini">Agrupamiento</div>
-              <div className="btn-mini">Optimización</div>
-              <div className="btn-mini">Inferencia</div>
-            </div>
-          </div>
-
-          {/* Card Persistencia */}
-          <div className="arch-card persistence">
-            <h3><Database size={20} className="text-success"/> Persistencia Híbrida</h3>
-            <div className="mb-3">
-              <strong className="d-block mb-1 text-dark" style={{fontSize: '0.9rem'}}>PostgreSQL:</strong>
-              <p className="m-0 mb-2">Datos relacionales y usuarios.</p>
-            </div>
-            <div>
-              <strong className="d-block mb-1 text-dark" style={{fontSize: '0.9rem'}}>MongoDB:</strong>
-              <p className="m-0">Datasets clínicos no estructurados (JSON).</p>
-            </div>
           </div>
         </div>
       </section>

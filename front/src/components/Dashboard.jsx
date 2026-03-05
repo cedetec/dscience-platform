@@ -10,14 +10,11 @@ import "./Style.css";
 import { useState, useEffect } from "react";
 
 //  SECCIONES 
-import Home from "./Sections/Home";
-import YourWork from "./Sections/YourWork";
 import MyModels from "./Sections/MyModels"; 
 
 //  ICONOS 
 import { 
     Home as HomeIcon, 
-    Briefcase, 
     LogOut, 
     User,
     LayoutGrid,   
@@ -29,7 +26,7 @@ import {
 function Dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
-    const [selectedMenu, setSelectedMenu] = useState("home");
+    const [selectedMenu, setSelectedMenu] = useState("lab-all");
 
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
@@ -47,9 +44,6 @@ function Dashboard() {
     // ENRUTADOR DE INFERENCIA 
     const renderContent = () => {
         switch (selectedMenu) {
-            case "home": return <Home />;
-            case "work": return <YourWork />;
-            
             // Accesos directos al Hub 
             case "lab-all": 
                 return <MyModels initialFilter="all" />;
@@ -97,18 +91,8 @@ function Dashboard() {
                 <div className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
                     <ul className="space-y-1">
                         
-                        {/* GENERAL */}
-                        <li className="px-2 py-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">General</li>
-                        
-                        <li onClick={() => setSelectedMenu("home")} className={menuItemClass("home")}>
-                            <HomeIcon size={18} /> Inicio
-                        </li>
-                        <li onClick={() => setSelectedMenu("work")} className={menuItemClass("work")}>
-                            <Briefcase size={18} /> Tu Espacio
-                        </li>
-
                         <li onClick={() => setSelectedMenu("lab-all")} className={menuItemClass("lab-all")}>
-                            <LayoutGrid size={18} /> Mis Modelos (Todos)
+                            <LayoutGrid size={18} /> Todos los Modelos 
                         </li>
                         
                         <li onClick={() => setSelectedMenu("lab-prediction")} className={menuItemClass("lab-prediction")}>

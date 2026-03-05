@@ -25,17 +25,15 @@ function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Define qué rutas se consideran "Públicas" (donde se ve el botón Login)
-  const publicPaths = ["/", "/login", "/features", "/docs"];
+  const publicPaths = ["/", "/login", "/docs"];
   const isPublicPage = publicPaths.includes(location.pathname);
 
   // Enlaces Públicos
   const publicLinks = [
-    { to: "/features", label: "Características" },
     { to: "/docs", label: "Documentación" },
   ];
 
-  // Enlaces Internos (Dashboard)
+  // Enlaces Internos
   const internalLinks = [
     { to: "/dashboard", label: "Dashboard" },
     { to: "/admin", label: "Administración" },
@@ -47,10 +45,9 @@ function Navbar() {
     <nav className={`navbar navbar-expand-lg smnn-navbar fixed-top ${scrolled ? "smnn-navbar--scrolled" : ""}`}>
       <div className="container-fluid px-4">
         
-        {/* GRUPO IZQUIERDO: LOGIN (Condicional) + LOGO */}
+        {/* GRUPO IZQUIERDO*/}
         <div className="left-group">
             
-            {/* 1. Botón Login: Solo se muestra si es página pública */}
             {isPublicPage && (
               <Link to="/login" className="btn-login-nav">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -60,7 +57,6 @@ function Navbar() {
               </Link>
             )}
 
-            {/* 2. Logo dscience: Se desplaza a la derecha si no hay botón de login */}
             <Link 
               className="brand-link" 
               to="/"
@@ -71,7 +67,7 @@ function Navbar() {
             </Link>
         </div>
 
-        {/* Botón Hamburguesa (Móvil) */}
+        {/* Botón Hamburguesa */}
         <button
           className="navbar-toggler"
           type="button"
@@ -84,7 +80,7 @@ function Navbar() {
           <span className="navbar-toggler-icon"></span>
         </button>
 
-        {/* GRUPO DERECHO: LINKS */}
+        {/* GRUPO DERECHO*/}
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav ms-auto align-items-center">
             {linksToShow.map(({ to, label }) => (

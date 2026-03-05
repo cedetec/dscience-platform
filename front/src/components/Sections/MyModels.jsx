@@ -14,28 +14,42 @@ export default function MyModels({ initialFilter = 'all' }) {
     const [models, setModels] = useState([]);
     const [selectedModel, setSelectedModel] = useState(null);
     const [filter, setFilter] = useState(initialFilter);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    // Efecto para actualizar el filtro si cambias de menú en el Dashboard
     useEffect(() => {
         setFilter(initialFilter);
-        setSelectedModel(null); // Reseteamos selección al cambiar de sección
+        setSelectedModel(null); 
     }, [initialFilter]);
 
     useEffect(() => {
         const fetchAll = async () => {
+            setLoading(true);
+            setError(null);
+
             try {
-                // Traemos todos y filtramos en el cliente (o podrías filtrar en backend)
-                const p = await getModelos('prediction');
-                const c = await getModelos('classification');
-                const cl = await getModelos('clustering');
-                const all = [...p, ...c, ...cl].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+                const [p, c, cl] = await Promise.all([
+                    getModelos("prediction"),
+                    getModelos("classification"),
+                    getModelos("clustering"),
+                ]);
+
+                const all = [...p, ...c, ...cl].sort(
+                    (a, b) => new Date(b.created_at) - new Date(a.created_at)
+                );
+
                 setModels(all);
-            } catch (e) { console.error(e); }
+            } catch (e) {
+                console.error(e);
+                setError("No se pudieron cargar los modelos");
+            } finally {
+                setLoading(false);
+            }
         };
+
         fetchAll();
     }, []);
 
-    // ... (La lógica de Renderizado Condicional del Modelo Seleccionado es igual) ...
     if (selectedModel) {
         const props = { model: selectedModel, onBack: () => setSelectedModel(null) };
         switch(selectedModel.algoritmo) {
@@ -54,7 +68,7 @@ export default function MyModels({ initialFilter = 'all' }) {
             case 'prediction': return 'Laboratorio: Predicción';
             case 'classification': return 'Laboratorio: Clasificación';
             case 'clustering': return 'Laboratorio: Clustering';
-            default: return 'Todos mis Modelos';
+            default: return 'Todos los Modelos';
         }
     };
 
@@ -66,7 +80,7 @@ export default function MyModels({ initialFilter = 'all' }) {
                     <p className="text-muted mb-0">Selecciona un modelo para comenzar la inferencia.</p>
                 </div>
                 
-                {/* Solo mostramos el selector si estamos en la vista "General" ('all') */}
+                {/**/}
                 {initialFilter === 'all' && (
                     <div className="d-flex gap-2">
                         <select className="form-select w-auto border-0 shadow-sm" value={filter} onChange={e => setFilter(e.target.value)}>
@@ -78,40 +92,51 @@ export default function MyModels({ initialFilter = 'all' }) {
                     </div>
                 )}
             </div>
+            {loading && <div className="p-5 text-center">Cargando modelos...</div>}
 
-            {filteredModels.length === 0 ? (
-                <div className="text-center py-5">
-                    <LayoutGrid size={48} className="text-gray-300 mb-3"/>
-                    <p className="text-muted">No hay modelos de este tipo disponibles.</p>
-                </div>
-            ) : (
-                <div className="row g-4">
-                    {filteredModels.map(m => (
-                        <div key={m.id} className="col-md-6 col-lg-4 col-xl-3">
-                            <Card>
-                                <div className="d-flex justify-content-between align-items-start mb-3">
-                                    <div className={`p-2 rounded-3 ${
-                                        m.algoritmo === 'prediction' ? 'bg-primary bg-opacity-10 text-primary' :
-                                        m.algoritmo === 'classification' ? 'bg-warning bg-opacity-10 text-dark' :
-                                        'bg-success bg-opacity-10 text-success'
-                                    }`}>
-                                        <Box size={24} />
-                                    </div>
-                                    <span className="badge bg-light text-muted border fw-normal">{m.version}</span>
-                                </div>
-                                <h5 className="fw-bold mb-1 text-truncate" title={m.nombre_modelo}>{m.nombre_modelo}</h5>
-                                <p className="text-muted small mb-3 text-capitalize opacity-75">{m.algoritmo}</p>
-                                <div className="d-flex align-items-center gap-2 text-muted small mb-4">
-                                    <Calendar size={14}/> {new Date(m.created_at).toLocaleDateString()}
-                                </div>
-                                <button onClick={() => setSelectedModel(m)} className="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-2 py-2">
-                                    <Play size={16} /> Usar Modelo
-                                </button>
-                            </Card>
-                        </div>
-                    ))}
-                </div>
+            {!loading && error && (
+            <div className="p-5 text-center">
+                <p className="text-danger mb-3">{error}</p>
+                <button className="btn btn-outline-dark" onClick={() => window.location.reload()}>
+                Reintentar
+                </button>
+            </div>
             )}
+
+            {!loading && !error && (
+                filteredModels.length === 0 ? (
+                    <div className="text-center py-5">
+                        <LayoutGrid size={48} className="text-gray-300 mb-3"/>
+                        <p className="text-muted">No hay modelos de este tipo disponibles.</p>
+                    </div>
+                ) : (
+                    <div className="row g-4">
+                        {filteredModels.map(m => (
+                            <div key={m.id} className="col-md-6 col-lg-4 col-xl-3">
+                                <Card>
+                                    <div className="d-flex justify-content-between align-items-start mb-3">
+                                        <div className={`p-2 rounded-3 ${
+                                            m.algoritmo === 'prediction' ? 'bg-primary bg-opacity-10 text-primary' :
+                                            m.algoritmo === 'classification' ? 'bg-warning bg-opacity-10 text-dark' :
+                                            'bg-success bg-opacity-10 text-success'
+                                        }`}>
+                                            <Box size={24} />
+                                        </div>
+                                        <span className="badge bg-light text-muted border fw-normal">{m.version}</span>
+                                    </div>
+                                    <h5 className="fw-bold mb-1 text-truncate" title={m.nombre_modelo}>{m.nombre_modelo}</h5>
+                                    <p className="text-muted small mb-3 text-capitalize opacity-75">{m.algoritmo}</p>
+                                    <div className="d-flex align-items-center gap-2 text-muted small mb-4">
+                                        <Calendar size={14}/> {new Date(m.created_at).toLocaleDateString()}
+                                    </div>
+                                    <button onClick={() => setSelectedModel(m)} className="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-2 py-2">
+                                        <Play size={16} /> Usar Modelo
+                                    </button>
+                                </Card>
+                            </div>
+                        ))}
+                    </div>
+            ))}
         </div>
     );
 }
