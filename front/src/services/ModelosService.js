@@ -15,12 +15,10 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
     });
 
     if (!response.ok) {
-      // Intentamos leer el error del backend si viene en JSON
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || `Error del servidor: ${response.statusText}`);
     }
 
-    // --- MAGIA DEL STREAMING ---
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
@@ -29,15 +27,11 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
       const { value, done } = await reader.read();
       if (done) break;
 
-      // 1. Decodificar el chunk de bytes a texto
       const chunk = decoder.decode(value, { stream: true });
       buffer += chunk;
 
-      // 2. Procesar el buffer buscando separadores de SSE ("\n\n")
-      // Los eventos vienen en formato: "data: {json}\n\n"
       const parts = buffer.split("\n\n");
       
-      // El último fragmento puede estar incompleto, lo guardamos en el buffer para la siguiente vuelta
       buffer = parts.pop(); 
 
       for (const part of parts) {
@@ -49,13 +43,11 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
           try {
             const data = JSON.parse(jsonStr);
             
-            // Si el backend envía un error explícito dentro del stream
             if (data.status === 'error') {
                 if (onError) onError(new Error(data.message));
-                return; // Cortamos el flujo
+                return; 
             }
 
-            // Notificamos al componente (React) con los datos frescos
             if (onMessage) onMessage(data);
 
           } catch (e) {
@@ -179,4 +171,44 @@ export const inferirModelo = async (formData) => {
     console.error("Error en inferirModelo:", error);
     throw error;
   }
+};
+
+// ==========================================
+// HISTORIAL DE ENTRENAMIENTOS (training_runs)
+// ==========================================
+
+/**
+ * Lista training_runs con filtros
+ * GET /api/modelos/training-runs
+ *
+ * filtros:
+ *  - algoritmo: "all" | "prediction" | "classification" | "clustering" | ...
+ *  - from: "YYYY-MM-DD" o ISO (timestamptz)
+ *  - to:   "YYYY-MM-DD" o ISO (timestamptz)
+ *  - q: texto (nombre modelo, version o run_id)
+ *  - limit / offset
+ */
+export const getTrainingRuns = async (filters = {}) => {
+  const params = new URLSearchParams();
+
+  if (filters.algoritmo) params.set("algoritmo", filters.algoritmo);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.q) params.set("q", filters.q);
+  if (filters.limit != null) params.set("limit", String(filters.limit));
+  if (filters.offset != null) params.set("offset", String(filters.offset));
+
+  const res = await fetch(`${BASE_URL}/training-runs?${params.toString()}`);
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) throw new Error(data.msg || "Error cargando training runs");
+  return data;
+};
+
+export const getTrainingRun = async (runId) => {
+  const res = await fetch(`${BASE_URL}/training-runs/${runId}`);
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) throw new Error(data.msg || "Error cargando training run");
+  return data;
 };

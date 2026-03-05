@@ -215,78 +215,147 @@ def save_model_endpoint(req: SaveModelRequest):
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
         if not doc:
-             try: doc = db.processed_data.find_one({"id": int(req.datasetId)})
-             except: pass
-        if not doc: return {"ok": False, "error": "Dataset no encontrado"}
+            try:
+                doc = db.processed_data.find_one({"id": int(req.datasetId)})
+            except:
+                pass
+        if not doc:
+            return {"ok": False, "error": "Dataset no encontrado"}
 
-        # --- RECUPERAR MAPPINGS (Si existen) ---
         mappings = doc.get("mappings", {})
-        # ---------------------------------------
 
-        # B. Re-entrenar modelo
-        raw_data = doc["features_data"]
+        # B. DataFrame
+        raw_data = doc.get("features_data", [])
         feature_names = doc.get("feature_names", [])
-        
-        X = pd.DataFrame(raw_data)
-        X = X.fillna(0)
+
+        X_df = pd.DataFrame(raw_data, columns=feature_names if feature_names else None)
+        X_df = X_df.fillna(0)
+
+        # solo numéricas
+        X_num = X_df.select_dtypes(include=[np.number])
+        n_rows = int(X_num.shape[0])
+        n_features = int(X_num.shape[1])
+
+        if n_rows == 0 or n_features == 0:
+            return {"ok": False, "error": "Dataset vacío o sin features numéricas"}
+
+        # C. Entrenamiento + métricas
+        start_time = time.time()
+
         scaler = StandardScaler()
-        X_scaled = scaler.fit_transform(X)
+        X_scaled = scaler.fit_transform(X_num)
 
         algo = req.config.get("algorithm", "kmeans")
         model = None
-        labels = [] # Guardar labels para DBSCAN (KNN training)
-        
-        if algo == 'kmeans':
-            model = KMeans(
-                n_clusters=int(req.config.get("clustersK", 3)),
-                max_iter=int(req.config.get("maxIter", 100)),
-                random_state=42
-            )
+        labels = None
+
+        if algo == "kmeans":
+            k = int(req.config.get("clustersK", 3))
+            max_iter = int(req.config.get("maxIter", 100))
+
+            model = KMeans(n_clusters=k, max_iter=max_iter, random_state=42, n_init="auto")
+            labels = model.fit_predict(X_scaled)
+
+        elif algo == "dbscan":
+            eps = float(req.config.get("eps", 0.5))
+            min_samples = int(req.config.get("minSamples", 5))
+
+            model = DBSCAN(eps=eps, min_samples=min_samples)
+            labels = model.fit_predict(X_scaled)
+
+        elif algo == "gmm":
+            k = int(req.config.get("clustersK", 3))
+            max_iter = int(req.config.get("maxIter", 100))
+
+            model = GaussianMixture(n_components=k, max_iter=max_iter, random_state=42)
             model.fit(X_scaled)
-        elif algo == 'dbscan':
-            model = DBSCAN(
-                eps=float(req.config.get("eps", 0.5)),
-                min_samples=int(req.config.get("minSamples", 5))
-            )
-            labels = model.fit_predict(X_scaled) # DBSCAN necesita labels para entrenar KNN después
-        elif algo == 'gmm':
-             model = GaussianMixture(
-                n_components=int(req.config.get("clustersK", 3)),
-                max_iter=int(req.config.get("maxIter", 100)),
-                random_state=42
-            )
-             model.fit(X_scaled)
-        
-        # C. Guardar Artefacto .joblib
-        # IMPORTANTE: Guardamos todo lo necesario para reproducir la lógica
+            labels = model.predict(X_scaled)
+
+        else:
+            return {"ok": False, "error": f"Algoritmo no soportado: {algo}"}
+
+        duration_sec = float(time.time() - start_time)
+
+        # D. Métricas (seguras)
+        metrics = {"algorithm": algo}
+
+        unique_labels = np.unique(labels)
+        # Para DBSCAN: -1 es ruido
+        if algo == "dbscan":
+            n_noise = int(np.sum(labels == -1))
+            noise_ratio = float(n_noise / len(labels)) if len(labels) else 0.0
+            n_clusters = int(len(set(labels)) - (1 if -1 in labels else 0))
+            metrics.update({
+                "n_clusters": n_clusters,
+                "n_noise": n_noise,
+                "noise_ratio": noise_ratio,
+            })
+        else:
+            metrics["n_clusters"] = int(len(unique_labels))
+
+        # silhouette/davies/calinski requieren >=2 clusters válidos
+        # En DBSCAN ignoramos ruido (-1) para silhouette si hay clusters reales
+        try:
+            if algo == "dbscan":
+                mask = labels != -1
+                labels_valid = labels[mask]
+                X_valid = X_scaled[mask]
+                if len(np.unique(labels_valid)) >= 2 and len(labels_valid) >= 3:
+                    metrics["silhouette"] = float(silhouette_score(X_valid, labels_valid))
+                    metrics["davies_bouldin"] = float(davies_bouldin_score(X_valid, labels_valid))
+                    metrics["calinski_harabasz"] = float(calinski_harabasz_score(X_valid, labels_valid))
+            else:
+                if len(unique_labels) >= 2 and len(labels) >= 3:
+                    metrics["silhouette"] = float(silhouette_score(X_scaled, labels))
+                    metrics["davies_bouldin"] = float(davies_bouldin_score(X_scaled, labels))
+                    metrics["calinski_harabasz"] = float(calinski_harabasz_score(X_scaled, labels))
+        except:
+            pass
+
+        # E. Guardar artefacto
         artifact = {
             "model": model,
             "scaler": scaler,
-            "mappings": mappings, # <--- Diccionario de traducciones
-            "cluster_names": req.cluster_names, # <--- Nombres amigables de clusters
-            "feature_names": feature_names,
+            "mappings": mappings,
+            "cluster_names": req.cluster_names,
+            "feature_names": list(X_num.columns),
             "algorithm": algo,
-            # Para DBSCAN, necesitamos los datos de entrenamiento para el KNN
-            "X_train_dbscan": X_scaled if algo == 'dbscan' else None,
-            "y_train_dbscan": labels if algo == 'dbscan' else None
+            "X_train_dbscan": X_scaled if algo == "dbscan" else None,
+            "y_train_dbscan": labels if algo == "dbscan" else None
         }
-        
+
         filename = f"cluster_{uuid.uuid4().hex}.joblib"
         file_path = os.path.join(MODELS_DIR, filename)
         joblib.dump(artifact, file_path)
-        
-        # D. Metadata en Mongo
+
+        # F. Metadata Mongo
+        dataset_name = doc.get("config_name") or doc.get("filename") or str(doc.get("_id"))
         metadata_doc = {
             "dataset_source_id": str(doc["_id"]),
+            "dataset_name": dataset_name,
             "algorithm": algo,
             "parameters": req.config,
             "cluster_mapping": req.cluster_names,
             "created_at": datetime.utcnow(),
-            "type": "model_metadata_clustering"
+            "type": "model_metadata_clustering",
+            "metrics": metrics,
+            "duration_sec": duration_sec,
         }
         mongo_res = db.model_metadata.insert_one(metadata_doc)
-        
-        return { "ok": True, "modelo_uri": file_path, "mongo_ref": str(mongo_res.inserted_id) }
+
+        return {
+            "ok": True,
+            "modelo_uri": file_path,
+            "mongo_ref": str(mongo_res.inserted_id),
+            "metrics": metrics,
+            "duration_sec": duration_sec,
+            "dataset_summary": {
+                "dataset_name": dataset_name,
+                "n_rows": n_rows,
+                "n_features": n_features,
+                "target_column": None,
+            },
+        }
 
     except Exception as e:
         print(f"Error saving model: {str(e)}")

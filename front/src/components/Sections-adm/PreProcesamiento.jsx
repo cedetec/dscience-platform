@@ -34,13 +34,6 @@ const TASK_TYPES = [
     desc: 'Regresión numérica (Costos)',
     icon: TrendingUp,
     requiresTarget: true 
-  },
-  {
-    id: 'optimization',
-    label: 'Optimización',
-    desc: 'Maximizar recursos',
-    icon: Zap,
-    requiresTarget: true 
   }
 ];
 

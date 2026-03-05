@@ -198,36 +198,112 @@ async def classification_stream(config: ClassificationConfig):
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
     try:
+        # A. Dataset
         doc = None
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
         if not doc:
-            try: doc = db.processed_data.find_one({"id": int(req.datasetId)})
-            except: pass
-        
-        if not doc: return {"ok": False, "error": "Dataset no encontrado"}
+            try:
+                doc = db.processed_data.find_one({"id": int(req.datasetId)})
+            except:
+                pass
+
+        if not doc:
+            return {"ok": False, "error": "Dataset no encontrado"}
 
         mappings = doc.get("mappings", {})
 
+        # B. X / y
         X = pd.DataFrame(doc["features_data"], columns=doc.get("feature_names", []))
         y = pd.Series(doc["target_data"])
 
-        drop_cols = [c for c in X.columns if 'id' in c.lower() or 'código' in c.lower()]
+        drop_cols = [c for c in X.columns if "id" in c.lower() or "código" in c.lower()]
         if drop_cols and len(X.columns) > len(drop_cols):
             X = X.drop(columns=drop_cols)
 
-        scaler = StandardScaler()
-        X_scaled = scaler.fit_transform(X)
+        X = X.fillna(0)
 
+        # Solo numéricas (por si acaso)
+        X_num = X.select_dtypes(include=[np.number])
+        n_rows = int(X_num.shape[0])
+        n_features = int(X_num.shape[1])
+
+        if n_rows == 0 or n_features == 0:
+            return {"ok": False, "error": "Dataset vacío o sin features numéricas"}
+
+        # Label encode
         le = LabelEncoder()
-        y_encoded = le.fit_transform(y)
+        y_encoded = le.fit_transform(y.astype(str))
+        classes = [str(c) for c in le.classes_]
+        n_classes = int(len(classes))
+
+        # ----------- C. Entrenamiento + métricas (train/test) -----------
+        start_time = time.time()
+
+        test_size = float(req.config.get("testSize", 0.2))
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_num, y_encoded, test_size=test_size, random_state=42, stratify=y_encoded if n_classes > 1 else None
+        )
+
+        scaler_eval = StandardScaler()
+        X_train_s = scaler_eval.fit_transform(X_train)
+        X_test_s = scaler_eval.transform(X_test)
 
         algo = req.config.get("algorithm", "rf")
-        clf = None
-        if algo == 'rf': clf = RandomForestClassifier(n_estimators=100, random_state=42)
-        elif algo == 'svc': clf = SVC(probability=True, kernel='linear', random_state=42)
-        elif algo == 'knn': clf = KNeighborsClassifier(n_neighbors=5)
-        else: clf = LogisticRegression(max_iter=1000)
+
+        if algo == "rf":
+            n_estimators = int(req.config.get("n_estimators", 100))
+            clf_eval = RandomForestClassifier(n_estimators=n_estimators, random_state=42)
+        elif algo == "svc":
+            kernel = req.config.get("kernel", "linear")
+            clf_eval = SVC(probability=True, kernel=kernel, random_state=42)
+        elif algo == "knn":
+            n_neighbors = int(req.config.get("n_neighbors", 5))
+            clf_eval = KNeighborsClassifier(n_neighbors=n_neighbors)
+        else:
+            max_iter = int(req.config.get("max_iter", 1000))
+            clf_eval = LogisticRegression(max_iter=max_iter)
+
+        clf_eval.fit(X_train_s, y_train)
+        y_pred = clf_eval.predict(X_test_s)
+
+        metrics = {
+            "accuracy": float(accuracy_score(y_test, y_pred)),
+            "f1_macro": float(f1_score(y_test, y_pred, average="macro", zero_division=0)),
+            "precision_macro": float(precision_score(y_test, y_pred, average="macro", zero_division=0)),
+            "recall_macro": float(recall_score(y_test, y_pred, average="macro", zero_division=0)),
+            "n_classes": n_classes,
+            "test_size": test_size,
+        }
+
+        # Confusion matrix compacta (opcional)
+        try:
+            cm = confusion_matrix(y_test, y_pred, labels=list(range(n_classes)))
+            metrics["confusion_matrix"] = {
+                "labels": classes,
+                "matrix": cm.tolist(),
+            }
+        except:
+            pass
+
+        duration_sec = float(time.time() - start_time)
+
+        # ----------- D. Re-entrenar en TODO para guardar artefacto final -----------
+        scaler = StandardScaler()
+        X_scaled = scaler.fit_transform(X_num)
+
+        if algo == "rf":
+            n_estimators = int(req.config.get("n_estimators", 100))
+            clf = RandomForestClassifier(n_estimators=n_estimators, random_state=42)
+        elif algo == "svc":
+            kernel = req.config.get("kernel", "linear")
+            clf = SVC(probability=True, kernel=kernel, random_state=42)
+        elif algo == "knn":
+            n_neighbors = int(req.config.get("n_neighbors", 5))
+            clf = KNeighborsClassifier(n_neighbors=n_neighbors)
+        else:
+            max_iter = int(req.config.get("max_iter", 1000))
+            clf = LogisticRegression(max_iter=max_iter)
 
         clf.fit(X_scaled, y_encoded)
 
@@ -236,26 +312,44 @@ def save_model_endpoint(req: SaveModelRequest):
             "scaler": scaler,
             "label_encoder": le,
             "mappings": mappings,
-            "feature_names_in": list(X.columns),
+            "feature_names_in": list(X_num.columns),
             "algorithm": algo,
-            "type": "classification"
+            "type": "classification",
         }
 
         filename = f"clf_{uuid.uuid4().hex}.joblib"
         file_path = os.path.join(MODELS_DIR, filename)
         joblib.dump(artifact, file_path)
 
+        # E. Mongo metadata
+        dataset_name = doc.get("config_name") or doc.get("filename") or str(doc.get("_id"))
         metadata_doc = {
             "dataset_source_id": str(doc["_id"]),
+            "dataset_name": dataset_name,
             "algorithm": algo,
             "parameters": req.config,
-            "classes": [str(c) for c in le.classes_],
+            "classes": classes,
             "created_at": datetime.utcnow(),
-            "type": "model_metadata_classification"
+            "type": "model_metadata_classification",
+            "metrics": metrics,
+            "duration_sec": duration_sec,
         }
         mongo_res = db.model_metadata.insert_one(metadata_doc)
 
-        return { "ok": True, "modelo_uri": file_path, "mongo_ref": str(mongo_res.inserted_id) }
+        # ✅ Return estandarizado para Node -> training_runs
+        return {
+            "ok": True,
+            "modelo_uri": file_path,
+            "mongo_ref": str(mongo_res.inserted_id),
+            "metrics": metrics,
+            "duration_sec": duration_sec,
+            "dataset_summary": {
+                "dataset_name": dataset_name,
+                "n_rows": n_rows,
+                "n_features": n_features,
+                "target_column": "target_data",  # o doc.get("target_name") si lo guardas
+            },
+        }
 
     except Exception as e:
         print(f"Error saving: {e}")

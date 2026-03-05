@@ -65,26 +65,53 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
 // 2. ENDPOINT DE GUARDADO (PERSISTENCIA)
 // ==========================================
 router.post("/guardar", async (req, res) => {
-  const { 
-    task_type,      
-    nombreModelo,   
-    datasetId,      
-    config,         
-    clusterNames    
-  } = req.body;
+  const { task_type, nombreModelo, datasetId, config, clusterNames } = req.body;
 
   if (!SERVICES[task_type]) {
     return res.status(400).json({ ok: false, msg: "Tipo de tarea no válido" });
   }
 
+  let runId = null;
+  const requestPayload = { task_type, nombreModelo, datasetId, config, clusterNames };
+
+  try {
+    const runIns = await pool.query(
+      `
+      INSERT INTO training_runs (
+        algoritmo, status, started_at,
+        dataset_name, dataset_path,
+        hyperparams, request_payload,
+        created_by
+      )
+      VALUES (
+        $1, 'RUNNING', NOW(),
+        $2, $3,
+        $4::jsonb, $5::jsonb,
+        $6
+      )
+      RETURNING run_id
+      `,
+      [
+        task_type,
+        null,                          
+        String(datasetId ?? ""),        
+        JSON.stringify(config ?? {}),
+        JSON.stringify(requestPayload),
+        null,                           
+      ]
+    );
+    runId = runIns.rows[0].run_id;
+  } catch (e) {
+    console.error("No se pudo crear training_run:", e.message);
+  }
+
   const client = await pool.connect();
 
   try {
-    await client.query('BEGIN'); 
+    await client.query("BEGIN");
 
-    // A. GESTIÓN DEL MODELO 
     let modeloRes = await client.query(
-      "SELECT id FROM modelos WHERE nombre = $1", 
+      "SELECT id FROM modelos WHERE nombre = $1",
       [nombreModelo]
     );
 
@@ -99,48 +126,87 @@ router.post("/guardar", async (req, res) => {
       modeloId = nuevoModelo.rows[0].id;
     }
 
-    // COMUNICACIÓN CON MICROSERVICIO
     const serviceUrl = SERVICES[task_type];
     const pyResponse = await axios.post(`${serviceUrl}/save_model`, {
       datasetId,
       config,
-      cluster_names: clusterNames 
+      cluster_names: clusterNames,
+      sql_history_id: runId, 
     });
 
     if (!pyResponse.data.ok) {
       throw new Error(pyResponse.data.error || "Error al guardar en el microservicio de IA");
     }
 
-    const { modelo_uri, mongo_ref } = pyResponse.data;
+    const { modelo_uri, mongo_ref, metrics, dataset_summary, duration_sec } = pyResponse.data;
+    const durationSecInt = duration_sec == null ? null : Math.round(Number(duration_sec));
 
-    // INSERTAR VERSIÓN EN POSTGRES
-    const versionStr = `v.${Date.now()}`; 
-
+    const versionStr = `v.${Date.now()}`;
     const insertSql = `
-      INSERT INTO versiones_modelos 
-      (modelo_id, version, modelo_uri, mongo_ref, created_at)
+      INSERT INTO versiones_modelos (modelo_id, version, modelo_uri, mongo_ref, created_at)
       VALUES ($1, $2, $3, $4, NOW())
       RETURNING *
     `;
-
     const versionResult = await client.query(insertSql, [
-      modeloId,
-      versionStr,
-      modelo_uri, 
-      mongo_ref   
+      modeloId, versionStr, modelo_uri, mongo_ref
     ]);
 
-    await client.query('COMMIT'); 
+    await client.query("COMMIT");
 
+    if (runId) {
+      await pool.query(
+        `
+        UPDATE training_runs
+        SET status='SUCCESS',
+            ended_at=NOW(),
+            duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))::int),
+            version_id=$3,
+            metrics=$4::jsonb,
+            dataset_name = COALESCE($5, dataset_name),
+            dataset_path = COALESCE($6, dataset_path),
+            n_rows=$7,
+            n_features=$8,
+            target_column=$9,
+            error_message=NULL
+        WHERE run_id=$1
+        `,
+        [
+          runId,
+          durationSecInt,
+          versionResult.rows[0].id,            
+          JSON.stringify(metrics ?? {}),
+          dataset_summary?.dataset_name ?? null,
+          String(datasetId ?? ""),
+          dataset_summary?.n_rows ?? null,
+          dataset_summary?.n_features ?? null,
+          dataset_summary?.target_column ?? null,
+        ]
+      );
+    }
     res.json({
       ok: true,
       msg: "Modelo guardado y listo para inferencia",
-      version: versionResult.rows[0]
+      version: versionResult.rows[0],
+      run_id: runId,
     });
 
   } catch (error) {
-    await client.query('ROLLBACK'); 
-    res.status(500).json({ ok: false, error: error.message });
+    await client.query("ROLLBACK");
+
+    if (runId) {
+      await pool.query(
+        `
+        UPDATE training_runs
+        SET status='FAILED',
+            ended_at=NOW(),
+            error_message=$2
+        WHERE run_id=$1
+        `,
+        [runId, error.message]
+      );
+    }
+
+    res.status(500).json({ ok: false, error: error.message, run_id: runId });
   } finally {
     client.release();
   }
@@ -228,6 +294,108 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
     } catch (error) {
         res.status(500).json({ msg: "Error procesando inferencia en el servidor" });
     }
+});
+
+// ==========================================
+// 5. Historial
+// ==========================================
+router.get("/training-runs", async (req, res) => {
+  const { algoritmo = "all", from, to, q, limit = 50, offset = 0 } = req.query;
+
+  const filtros = [];
+  const params = [];
+
+  if (algoritmo !== "all") {
+    params.push(algoritmo);
+    filtros.push(`tr.algoritmo = $${params.length}`);
+  }
+
+  if (from) {
+    params.push(from);
+    filtros.push(`tr.started_at >= $${params.length}::timestamptz`);
+  }
+
+  if (to) {
+    params.push(to);
+    filtros.push(`tr.started_at <= $${params.length}::timestamptz`);
+  }
+
+  if (q) {
+    params.push(`%${String(q).toLowerCase()}%`);
+    filtros.push(`(
+      lower(coalesce(m.nombre,'')) LIKE $${params.length}
+      OR lower(coalesce(vm.version,'')) LIKE $${params.length}
+      OR tr.run_id::text LIKE $${params.length}
+    )`);
+  }
+
+  const where = filtros.length ? `WHERE ${filtros.join(" AND ")}` : "";
+
+  params.push(Number(limit));
+  params.push(Number(offset));
+
+  const sql = `
+    SELECT
+      tr.run_id,
+      tr.version_id,
+      tr.algoritmo,
+      tr.status,
+      tr.created_at,
+      tr.started_at,
+      tr.ended_at,
+      tr.duration_sec,
+      tr.dataset_name,
+      tr.dataset_path,
+      tr.n_rows,
+      tr.n_features,
+      tr.target_column,
+      tr.hyperparams,
+      tr.metrics,
+      tr.request_payload,
+      tr.error_message,
+      tr.created_by,
+
+      vm.version,
+      m.nombre AS nombre_modelo
+    FROM training_runs tr
+    LEFT JOIN versiones_modelos vm ON vm.id = tr.version_id
+    LEFT JOIN modelos m ON m.id = vm.modelo_id
+    ${where}
+    ORDER BY tr.started_at DESC NULLS LAST, tr.created_at DESC
+    LIMIT $${params.length - 1} OFFSET $${params.length};
+  `;
+
+  try {
+    const { rows } = await pool.query(sql, params);
+    res.json(rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ msg: "Error listando training_runs" });
+  }
+});
+
+router.get("/training-runs/:run_id", async (req, res) => {
+  const { run_id } = req.params;
+
+  const sql = `
+    SELECT
+      tr.*,
+      vm.version,
+      m.nombre AS nombre_modelo
+    FROM training_runs tr
+    LEFT JOIN versiones_modelos vm ON vm.id = tr.version_id
+    LEFT JOIN modelos m ON m.id = vm.modelo_id
+    WHERE tr.run_id = $1
+  `;
+
+  try {
+    const { rows } = await pool.query(sql, [run_id]);
+    if (!rows.length) return res.status(404).json({ msg: "Run no encontrado" });
+    res.json(rows[0]);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ msg: "Error leyendo training_run" });
+  }
 });
 
 // ==========================================

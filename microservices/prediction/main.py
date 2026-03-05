@@ -200,71 +200,124 @@ def save_model_endpoint(req: SaveModelRequest):
         doc = None
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
-        if not doc: 
-             try: doc = db.processed_data.find_one({"id": int(req.datasetId)})
-             except: pass
-        
-        if not doc: return {"ok": False, "error": "Dataset no encontrado"}
+        if not doc:
+            try:
+                doc = db.processed_data.find_one({"id": int(req.datasetId)})
+            except:
+                pass
 
-        # --- CLAVE: RECUPERAR MAPPINGS (Diccionarios Texto -> Número) ---
-        mappings = doc.get("mappings", {}) 
-        # ----------------------------------------------------------------
+        if not doc:
+            return {"ok": False, "error": "Dataset no encontrado"}
+
+        mappings = doc.get("mappings", {})
 
         # B. Preparar Datos
         df = pd.DataFrame(doc["features_data"], columns=doc.get("feature_names"))
         df = df.fillna(0)
-        
+
         target_col = req.config.get("targetColumn")
         y = None
-        if "target_data" in doc: y = pd.Series(doc["target_data"])
-        
+        if "target_data" in doc:
+            y = pd.Series(doc["target_data"])
+
         if target_col in df.columns:
-             if y is None: y = df[target_col]
-             df = df.drop(columns=[target_col])
-        
-        if y is None: return {"ok": False, "error": "Columna target no encontrada"}
-        
+            if y is None:
+                y = df[target_col]
+            df = df.drop(columns=[target_col])
+
+        if y is None:
+            return {"ok": False, "error": "Columna target no encontrada"}
+
         X = df.select_dtypes(include=[np.number])
+        n_rows = int(df.shape[0])
+        n_features = int(X.shape[1])
+
+        # ----------- C. Entrenamiento + métricas (train/test) -----------
+        start_time = time.time()
+
+        test_size = float(req.config.get("testSize", 0.2))  # usa tu config si viene
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=test_size, random_state=42
+        )
+
+        scaler_eval = StandardScaler()
+        X_train_s = scaler_eval.fit_transform(X_train)
+        X_test_s = scaler_eval.transform(X_test)
+
+        algo = req.config.get("algorithm", "linear")
+        if algo == "rf":
+            n_estimators = int(req.config.get("n_estimators", 50))
+            model_eval = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
+        elif algo == "ridge":
+            model_eval = Ridge()
+        else:
+            model_eval = LinearRegression()
+
+        model_eval.fit(X_train_s, y_train)
+        y_pred = model_eval.predict(X_test_s)
+
+        metrics = {
+            "mse": float(mean_squared_error(y_test, y_pred)),
+            "mae": float(mean_absolute_error(y_test, y_pred)),
+            "r2_score": float(r2_score(y_test, y_pred)),
+        }
+
+        duration_sec = float(time.time() - start_time)
+
+        # ----------- D. Re-entrenar en TODO para guardar artefacto final -----------
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
 
-        # C. Entrenar
-        algo = req.config.get("algorithm", "linear")
-        model = None
-        if algo == 'rf': model = RandomForestRegressor(n_estimators=50, random_state=42)
-        elif algo == 'ridge': model = Ridge()
-        else: model = LinearRegression()
-            
+        if algo == "rf":
+            n_estimators = int(req.config.get("n_estimators", 50))
+            model = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
+        elif algo == "ridge":
+            model = Ridge()
+        else:
+            model = LinearRegression()
+
         model.fit(X_scaled, y)
 
-        # D. Guardar Artefacto con MAPPINGS
         artifact = {
             "model": model,
             "scaler": scaler,
             "feature_names": list(X.columns),
-            "mappings": mappings,  # <--- GUARDAMOS EL DICCIONARIO AQUÍ
+            "mappings": mappings,
             "algorithm": algo,
-            "type": "prediction"
+            "type": "prediction",
         }
-        
+
         filename = f"pred_{uuid.uuid4().hex}.joblib"
         file_path = os.path.join(MODELS_DIR, filename)
         joblib.dump(artifact, file_path)
 
-        # E. Metadata
+        # E. Metadata (Mongo)
+        dataset_name = doc.get("config_name") or doc.get("filename") or str(doc.get("_id"))
         metadata_doc = {
             "dataset_source_id": str(doc["_id"]),
+            "dataset_name": dataset_name,
             "algorithm": algo,
             "parameters": req.config,
             "created_at": datetime.utcnow(),
-            "type": "model_metadata_prediction"
+            "type": "model_metadata_prediction",
+            "metrics": metrics,
+            "duration_sec": duration_sec,
         }
         mongo_res = db.model_metadata.insert_one(metadata_doc)
 
+        # ✅ Return con métricas + resumen para Postgres (training_runs)
         return {
-            "ok": True, 
-            "modelo_uri": file_path, 
-            "mongo_ref": str(mongo_res.inserted_id)
+            "ok": True,
+            "modelo_uri": file_path,
+            "mongo_ref": str(mongo_res.inserted_id),
+            "metrics": metrics,
+            "duration_sec": duration_sec,
+            "dataset_summary": {
+                "dataset_name": dataset_name,
+                "n_rows": n_rows,
+                "n_features": n_features,
+                "target_column": target_col,
+            },
         }
 
     except Exception as e:

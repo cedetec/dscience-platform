@@ -15,7 +15,7 @@ import Modelos from "./Sections-adm/Modelos";
 import Archivos from "./Sections-adm/Archivos";
 import Reportes from "./Sections-adm/Reportes";
 import Prediction from "./Sections-adm/Prediccion";
-import Optimzation from "./Sections-adm/Optimizacion";
+import HistoryModels from "./Sections-adm/HistoryModels";
 import Clustering from "./Sections-adm/Clustering";
 import Clasication from "./Sections-adm/Clasificacion";
 import { 
@@ -24,7 +24,6 @@ import {
     FileInput, 
     FileCog, 
     FolderOpen, 
-    Zap, 
     BrainCircuit, 
     Boxes, 
     Tags, 
@@ -74,10 +73,10 @@ function Adm_dashboard() {
             case "ingesta": return <Ingesta />;
             case "procesamiento": return <PreProcesamiento />;
             case "modelos": return <Modelos />;
+            case "history": return <HistoryModels />;
             case "archivos": return <Archivos onNavigate={handleNavigation} />;
             case "reportes": return <Reportes />;
             case "prediction": return <Prediction />;
-            case "optimization": return <Optimzation />;
             case "clustering": return <Clustering />;
             case "clasification": return <Clasication />;
             default: return <HomeSection />;
@@ -115,8 +114,8 @@ function Adm_dashboard() {
                     <li onClick={() => setSelectedMenu("archivos")} className={menuItemClass("archivos")}>
                         <FolderOpen size={20} /> Archivos
                     </li>
-                    <li onClick={() => setSelectedMenu("optimization")} className={menuItemClass("optimization")}>
-                        <Zap size={20} /> Optimización
+                    <li onClick={() => setSelectedMenu("history")} className={menuItemClass("history")}>
+                        <BrainCircuit size={20} /> Historial Modelos
                     </li>
                     <li onClick={() => setSelectedMenu("prediction")} className={menuItemClass("prediction")}>
                         <BrainCircuit size={20} /> Predicción
