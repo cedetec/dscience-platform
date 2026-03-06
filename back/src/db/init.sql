@@ -110,6 +110,27 @@ CREATE TABLE usuario_modelo (
     PRIMARY KEY (usuario_id, modelo_id)
 );
 
+CREATE TABLE IF NOT EXISTS training_runs (
+  run_id         BIGSERIAL PRIMARY KEY,
+  version_id     BIGINT NULL,
+  algoritmo      TEXT NOT NULL,
+  status         TEXT NOT NULL,
+  created_at     TIMESTAMPTZ DEFAULT NOW(),
+  started_at     TIMESTAMPTZ,
+  ended_at       TIMESTAMPTZ,
+  duration_sec   NUMERIC,       -- recomendable NUMERIC o DOUBLE PRECISION
+  dataset_name   TEXT,
+  dataset_path   TEXT,
+  n_rows         INTEGER,
+  n_features     INTEGER,
+  target_column  TEXT,
+  hyperparams    JSONB,
+  metrics        JSONB,
+  request_payload JSONB,
+  error_message  TEXT,
+  created_by     TEXT
+);
+
 -- ============================================
 -- 🔹 Datos iniciales (Roles y Usuario demo)
 -- ============================================
