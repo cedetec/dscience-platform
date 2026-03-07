@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS training_runs (
   created_at     TIMESTAMPTZ DEFAULT NOW(),
   started_at     TIMESTAMPTZ,
   ended_at       TIMESTAMPTZ,
-  duration_sec   NUMERIC,       -- recomendable NUMERIC o DOUBLE PRECISION
+  duration_sec   NUMERIC,       
   dataset_name   TEXT,
   dataset_path   TEXT,
   n_rows         INTEGER,

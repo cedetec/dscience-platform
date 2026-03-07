@@ -1,11 +1,42 @@
-
 services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: dscience-nginx
+    restart: unless-stopped
+    depends_on:
+      - front
+      - back
+    ports:
+      - "80:80"
+      # - "443:443"   
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      # - ./nginx/certs:/etc/nginx/certs:ro
+    networks:
+      - dscience-net
+
   back:
     build:
       context: ./back
     container_name: dscience-back
-    ports:
-      - "3000:3000"
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    expose:
+      - "3000"
+    volumes:
+      - models_storage:/app/models_storage
+    depends_on:
+      - postgres
+      - mongo
+      - ingestion_service
+      - preprocessing_service
+      - prediction_service
+      - clustering_service
+      - clasification_service
+      - optimization_service
+      - inference_service
     networks:
       - dscience-net
 
@@ -13,13 +44,178 @@ services:
     build:
       context: ./front
     container_name: dscience-front
+    restart: unless-stopped
+    expose:
+      - "80"
     depends_on:
       - back
+    networks:
+      - dscience-net
+
+  ingestion_service:
+    build:
+      context: ./microservices/ingestion
+    container_name: dscience-ingestion
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    expose:
+      - "8000"
+    networks:
+      - dscience-net
+
+  preprocessing_service:
+    build:
+      context: ./microservices/preprocessing
+    container_name: dscience-preprocessing
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    expose:
+      - "8005"
+    networks:
+      - dscience-net
+
+  prediction_service:
+    build:
+      context: ./microservices/prediction
+    container_name: dscience-prediction
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MODELS_DIR=/app/models_storage
+    expose:
+      - "8006"
+    volumes:
+      - models_storage:/app/models_storage
+    networks:
+      - dscience-net
+
+  clustering_service:
+    build:
+      context: ./microservices/clustering
+    container_name: dscience-clustering
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MODELS_DIR=/app/models_storage
+    expose:
+      - "8007"
+    volumes:
+      - models_storage:/app/models_storage
+    networks:
+      - dscience-net
+
+  clasification_service:
+    build:
+      context: ./microservices/clasificacion
+    container_name: dscience-clasification
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MODELS_DIR=/app/models_storage
+    expose:
+      - "8008"
+    volumes:
+      - models_storage:/app/models_storage
+    networks:
+      - dscience-net
+
+  optimization_service:
+    build:
+      context: ./microservices/optimizacion
+    container_name: dscience-optimizacion
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MODELS_DIR=/app/models_storage
+    expose:
+      - "8009"
+    volumes:
+      - models_storage:/app/models_storage
+    networks:
+      - dscience-net
+
+  inference_service:
+    build:
+      context: ./microservices/inferencia
+    container_name: dscience-inferencia
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MODELS_DIR=/app/models_storage
+    expose:
+      - "8010"
+    volumes:
+      - models_storage:/app/models_storage
+    depends_on:
+      - mongo
+    networks:
+      - dscience-net
+
+  postgres:
+    image: postgres:16
+    container_name: dscience-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./back/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    expose:
+      - "5432"
+    networks:
+      - dscience-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: dscience-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    expose:
+      - "27017"
+    networks:
+      - dscience-net
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: dscience-pgadmin
+    restart: unless-stopped
+    profiles: ["admin"]
+    env_file:
+      - .env.dev
     ports:
-      - "8081:80"
+      - "127.0.0.1:5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - dscience-net
+
+  mongo-express:
+    image: mongo-express
+    container_name: dscience-mongo-express
+    restart: unless-stopped
+    profiles: ["admin"]
+    env_file:
+      - .env.dev
+    ports:
+      - "127.0.0.1:8082:8081"
+    depends_on:
+      - mongo
     networks:
       - dscience-net
 
 networks:
   dscience-net:
     driver: bridge
+
+volumes:
+  postgres_data:
+  mongo_data:
+  models_storage:

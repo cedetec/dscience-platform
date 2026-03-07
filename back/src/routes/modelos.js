@@ -13,7 +13,14 @@ const SERVICES = {
   clustering: "http://dscience-clustering:8007",       
   classification: "http://dscience-clasification:8008", 
   prediction: "http://dscience-prediction:8006",       
-  optimization: "http://dscience-optimizacion:8009"    
+  optimization: "http://dscience-optimizacion:8009",
+  inferencia: "http://dscience-inferencia:8010"    
+};
+
+const INFERENCE_ENDPOINTS = {
+  classification: "/predict/classification",
+  clustering: "/predict/clustering",
+  prediction: "/predict/prediction"
 };
 
 // ==========================================
@@ -274,7 +281,8 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         if (!SERVICES[tipo_problema]) {
             return res.status(400).json({ msg: `Servicio no configurado para ${tipo_problema}` });
         }
-        const pyUrl = `${SERVICES[tipo_problema]}/predict`;
+        const inferenceEndpoint = INFERENCE_ENDPOINTS[tipo_problema];
+        const pyUrl = `${SERVICES.inferencia}${inferenceEndpoint}`;
 
         // Preparar FormData para enviar a Python
         const formData = new FormData();

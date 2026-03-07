@@ -323,67 +323,6 @@ def save_model_endpoint(req: SaveModelRequest):
         print(f"Error saving: {e}")
         return {"ok": False, "error": str(e)}
 
-# ==========================================
-# 3. ENDPOINT INFERENCIA (¡CORREGIDO!)
-# ==========================================
-@app.post("/predict")
-async def predict_endpoint(file: UploadFile = File(...), x_model_path: str = Header(None)):
-    try:
-        if not x_model_path or not os.path.exists(x_model_path):
-             return {"error": "Modelo no encontrado en disco"}
-        
-        # A. Cargar Modelo y Mappings
-        artifact = joblib.load(x_model_path)
-        model = artifact["model"]
-        scaler = artifact["scaler"]
-        feature_names = artifact["feature_names"]
-        mappings = artifact.get("mappings", {}) # <--- RECUPERAMOS DICCIONARIO
-
-        # B. Leer Archivo
-        contents = await file.read()
-        import io
-        if file.filename.endswith('.csv'):
-            df_new = pd.read_csv(io.BytesIO(contents))
-        else:
-            df_new = pd.read_excel(io.BytesIO(contents))
-
-        # C. PREPROCESAMIENTO DE INFERENCIA
-        df_processed = df_new.copy()
-
-        # 1. Aplicar mapeos (Traducir Texto -> Número)
-        # Esto soluciona el error "could not convert string to float: female"
-        for col, map_dict in mappings.items():
-            if col in df_processed.columns:
-                # Convertimos a string para buscar en el dict, y mapeamos
-                df_processed[col] = df_processed[col].astype(str).map(map_dict)
-                # Si hay valores nuevos (ej: "robot") que no estaban, ponemos 0
-                df_processed[col] = df_processed[col].fillna(0)
-
-        # 2. Alinear Columnas (Solo las que el modelo conoce)
-        for col in feature_names:
-            if col not in df_processed.columns:
-                df_processed[col] = 0
-            
-        X_new = df_processed[feature_names].fillna(0)
-        
-        # 3. Escalar
-        X_scaled = scaler.transform(X_new)
-
-        # D. Predecir
-        preds = model.predict(X_scaled)
-
-        results = []
-        for i, val in enumerate(preds):
-            row = df_new.iloc[i].to_dict() # Devolvemos fila original con texto
-            row['Valor_Predicho'] = round(float(val), 2)
-            results.append(row)
-
-        return {"preview": results[:100], "total_rows": len(results)}
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return {"error": str(e)}
 
 # --- ROUTER ---
 @app.post("/api/train-stream")
