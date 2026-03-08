@@ -110,7 +110,7 @@ CREATE TABLE usuario_modelo (
     PRIMARY KEY (usuario_id, modelo_id)
 );
 
-CREATE TABLE IF NOT EXISTS training_runs (
+CREATE TABLE training_runs (
   run_id         BIGSERIAL PRIMARY KEY,
   version_id     BIGINT NULL,
   algoritmo      TEXT NOT NULL,
