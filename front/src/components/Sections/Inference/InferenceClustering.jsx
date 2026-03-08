@@ -218,6 +218,10 @@ export default function InferenceClustering({ model, onBack }) {
     setExportOpen(false);
   };
 
+  const getVisibleColumns = (row) => {
+    return Object.keys(row).filter((k) => k !== "Predicción" && k !== "ID_Grupo" && k !== "Nombre Grupo");
+  };
+
   return (
     <div className="container-fluid py-4" style={{ maxWidth: "1200px" }}>
       <button
@@ -335,37 +339,40 @@ export default function InferenceClustering({ model, onBack }) {
                   <thead className="table-light">
                     <tr>
                       <th className="text-success">Grupo Asignado</th>
-                      {Object.keys(results[0])
-                        .filter((k) => k !== "Predicción")
-                        .map((k) => (
-                          <th key={k} className="text-muted fw-normal">
-                            {k}
-                          </th>
-                        ))}
+                      {getVisibleColumns(results[0]).map((k) => (
+                        <th key={k} className="text-muted fw-normal">
+                          {k}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
 
                   <tbody>
                     {results.map((row, i) => {
-                      const raw = row?.["Predicción"];
-                      const n = Number(raw);
-                      const clusterId = Number.isFinite(n) ? n : 0;
-                      const color = CLUSTER_COLORS[Math.abs(clusterId) % CLUSTER_COLORS.length];
+                      const predValue = row?.["Predicción"];
+                      const groupId = row?.["ID_Grupo"]; 
+                      
+                      // Calculamos el color usando ID_Grupo si existe, sino usamos el índice como fallback
+                      const colorIndex = groupId !== undefined && !isNaN(groupId) 
+                            ? Number(groupId) 
+                            : (isNaN(predValue) ? i : Number(predValue));
+                            
+                      const color = CLUSTER_COLORS[Math.abs(colorIndex) % CLUSTER_COLORS.length];
 
                       return (
                         <tr key={i}>
                           <td>
                             <div className="d-flex align-items-center gap-2">
-                              <div style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: color }} />
-                              <span className="fw-bold">Grupo {raw}</span>
+                              <div style={{ minWidth: 10, width: 10, height: 10, borderRadius: "50%", backgroundColor: color }} />
+                              <span className="fw-bold">
+                                {!isNaN(predValue) ? `Grupo ${predValue}` : predValue}
+                              </span>
                             </div>
                           </td>
 
-                          {Object.entries(row)
-                            .filter(([k]) => k !== "Predicción")
-                            .map(([k, v], j) => (
+                          {getVisibleColumns(row).map((k, j) => (
                               <td key={j} className="text-muted">
-                                {v}
+                                {row[k]}
                               </td>
                             ))}
                         </tr>

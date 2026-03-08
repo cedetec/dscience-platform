@@ -4,6 +4,11 @@ import {
   PlayCircle, StopCircle, RefreshCw, Terminal, Shield, CheckCircle
 } from 'lucide-react';
 
+// ==========================================
+// CONFIGURACIÓN DE API
+// ==========================================
+const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+
 // --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "", noPadding = false }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px', overflow: 'hidden' }}>
@@ -13,9 +18,7 @@ const Card = ({ children, className = "", noPadding = false }) => (
   </div>
 );
 
-// Componente Badge optimizado
 const StatusBadge = ({ status }) => {
-  // Aseguramos que status exista y lo pasamos a minúsculas
   const s = status ? status.toLowerCase() : 'unknown';
   const isRunning = s === 'running' || s === 'active';
   
@@ -27,84 +30,15 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-// --- Mock Data (Respaldo si falla el backend) ---
-const MOCK_DOCKER_STATS = [
-  { id: 'c1', name: 'api-gateway', image: 'nginx:alpine', status: 'running', port: '80:80', cpu: '0.5%', mem: '12 MB', uptime: '4d 2h' },
-  { id: 'c2', name: 'auth-service', image: 'node:18-alpine', status: 'running', port: '3000:3000', cpu: '2.1%', mem: '145 MB', uptime: '4d 2h' },
-  { id: 'c3', name: 'ingestion-worker', image: 'python:3.9-slim', status: 'running', port: '-', cpu: '15.4%', mem: '450 MB', uptime: '2h 15m' },
-  { id: 'c5', name: 'postgres-db', image: 'postgres:15', status: 'running', port: '5432:5432', cpu: '1.2%', mem: '210 MB', uptime: '15d' },
-];
-
 function Admin() {
   const [usuarios, setUsuarios] = useState([]);
-  
-  // CORRECCIÓN 1: Inicializamos vacío para intentar carga real primero
   const [dockerContainers, setDockerContainers] = useState([]); 
-  
-  const [loading, setLoading] = useState(false); // Carga general (Usuarios)
-  
-  // CORRECCIÓN 2: Estado específico para la carga de Docker
+  const [loading, setLoading] = useState(false); 
   const [dockerLoading, setDockerLoading] = useState(false); 
-  
+
   const [estadisticas, setEstadisticas] = useState({
-    totalUsuarios: 12, modelosEntrenados: 8, archivosSubidos: 156, errores: 0, systemHealth: '98%'
+    totalUsuarios: 0, modelosEntrenados: 0, archivosSubidos: 0, errores: 0, systemHealth: 'Óptimo'
   });
-
-  // Carga de Usuarios
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const resUsers = await fetch("http://localhost:3000/api/usuarios");
-        if (resUsers.ok) {
-            const dataUsers = await resUsers.json();
-            setUsuarios(dataUsers);
-            setEstadisticas(prev => ({...prev, totalUsuarios: dataUsers.length}));
-        } else {
-             // Fallback Mock Data
-             setUsuarios([
-                { _id: '1', nombre: 'Admin Master', email: 'admin@sys.com', rol: 'Admin' },
-                { _id: '2', nombre: 'Data Scientist', email: 'ds1@sys.com', rol: 'Editor' },
-             ]);
-        }
-      } catch (err) {
-        console.warn("Modo Offline activado para usuarios");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  // Función separada para Docker
-  const fetchDockerStats = async () => {
-    setDockerLoading(true); // Ahora sí existe esta variable
-    try {
-        const res = await fetch('http://localhost:3000/api/infra/docker-stats');
-        const data = await res.json();
-        if (data.ok) {
-            const filteredData = data.data.filter(c => c.name.includes('dscience-'));
-            setDockerContainers(filteredData);
-        }
-    } catch (error) {
-        console.warn("Backend no disponible. Usando datos MOCK.");
-        // CORRECCIÓN 3: Si falla la conexión, usamos el array MOCK
-        const filteredMock = MOCK_DOCKER_STATS.filter(c => c.name.includes('dscience-'));
-        setDockerContainers(filteredMock);
-    } finally {
-        setDockerLoading(false);
-    }
-  };
-
-  // Intervalo para Docker
-  useEffect(() => {
-      fetchDockerStats();
-      const interval = setInterval(fetchDockerStats, 10000); 
-      return () => clearInterval(interval);
-  }, []);
-
-  const runningCount = dockerContainers.filter(c => c.status === 'running').length;
-  const stoppedCount = dockerContainers.filter(c => c.status !== 'running').length;
 
   const [stats, setFileStats] = useState({
     total: 0,
@@ -112,11 +46,31 @@ function Admin() {
     pendientes: 0
   });
 
-  // 2. Obtener datos al cargar
+  // 1. CARGA DE USUARIOS
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const resUsers = await fetch(`${API_BASE_URL}/usuarios`);
+        if (resUsers.ok) {
+            const dataUsers = await resUsers.json();
+            setUsuarios(dataUsers);
+            setEstadisticas(prev => ({...prev, totalUsuarios: dataUsers.length}));
+        }
+      } catch (err) {
+        console.error("Error al cargar usuarios", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // 2. CARGA DE STATS DE ARCHIVOS
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch("http://localhost:3000/api/ingesta/stats"); // Ajusta tu URL
+        const res = await fetch(`${API_BASE_URL}/ingesta/stats`); 
         const data = await res.json();
         if (data.ok) {
           setFileStats(data.stats);
@@ -125,9 +79,54 @@ function Admin() {
         console.error("Error cargando stats de archivos", error);
       }
     };
-
     fetchStats();
   }, []);
+
+  // 3. CARGA DE STATS DE MODELOS 
+  useEffect(() => {
+    const fetchModelStats = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/modelos/stats`); 
+        const data = await res.json();
+        
+        if (data.ok) {
+          setEstadisticas(prev => ({
+            ...prev, 
+            modelosEntrenados: data.stats.total
+          }));
+        }
+      } catch (error) {
+        console.error("Error cargando stats de modelos", error);
+      }
+    };
+    fetchModelStats();
+  }, []);
+
+  // 4. CARGA DE DOCKER STATS
+  const fetchDockerStats = async () => {
+    setDockerLoading(true); 
+    try {
+        const res = await fetch(`${API_BASE_URL}/infra/docker-stats`);
+        const data = await res.json();
+        if (data.ok) {
+            const filteredData = data.data.filter(c => c.name.includes('dscience-'));
+            setDockerContainers(filteredData);
+        }
+    } catch (error) {
+        console.error("Error cargando Docker stats", error);
+    } finally {
+        setDockerLoading(false);
+    }
+  };
+
+  useEffect(() => {
+      fetchDockerStats();
+      const interval = setInterval(fetchDockerStats, 10000); 
+      return () => clearInterval(interval);
+  }, []);
+
+  const runningCount = dockerContainers.filter(c => c.status === 'running').length;
+  const stoppedCount = dockerContainers.filter(c => c.status !== 'running').length;
 
   return (
     <div className="bg-light min-vh-100 py-4 font-sans text-dark">
@@ -143,11 +142,7 @@ function Admin() {
                     </span>
                 </div>
 
-                <div 
-                    className="p-5 rounded-4 shadow-sm text-white position-relative overflow-hidden" 
-                    style={{ backgroundColor: '#112240' }}
-                >
-                    {/* Decoración de fondo */}
+                <div className="p-5 rounded-4 shadow-sm text-white position-relative overflow-hidden" style={{ backgroundColor: '#112240' }}>
                     <div className="position-absolute end-0 top-0 h-100 w-50 opacity-10" style={{background: 'radial-gradient(circle, rgba(100,255,218,0.4) 0%, rgba(17,34,64,0) 70%)', transform: 'translate(30%, -30%)'}}></div>
                     
                     <div className="position-relative z-1">
@@ -176,8 +171,8 @@ function Admin() {
                             <Users size={24} />
                         </div>
                     </div>
-                    <div className="mt-3 small text-success d-flex align-items-center gap-1">
-                        <Activity size={12} /> +2 registrados hoy
+                    <div className="mt-3 small text-muted d-flex align-items-center gap-1">
+                        <Activity size={12} /> Actualizado en tiempo real
                     </div>
                 </Card>
             </div>
@@ -194,56 +189,24 @@ function Admin() {
                         </div>
                     </div>
                     <div className="mt-3 small text-muted">
-                        8 listos para inferencia
+                        Registrados en el sistema
                     </div>  
                 </Card>
             </div>
 
-            <div className="col-md-6 col-lg-3">
+          <div className="col-md-6 col-lg-3">
                 <Card className="h-100 border-start border-4 border-warning">
-        
-                    {/* PARTE SUPERIOR: TOTAL GENERAL */}
-                    <div className="d-flex justify-content-between align-items-start mb-4">
-                    <div>
-                        <p className="text-uppercase text-muted small fw-bold mb-1">Data Ingestada</p>
-                        <h2 className="fw-bold text-dark mb-0 display-6" style={{ fontSize: '2rem' }}>
-                        {stats.total}
-                        </h2>
-                        <span className="small text-muted">Documentos totales</span>
-                    </div>
-                    <div className="p-3 bg-warning bg-opacity-10 rounded-3 text-warning">
-                        <FileText size={24} />
-                    </div>
-                    </div>
-
-                    {/* PARTE INFERIOR: DETALLE (Procesados vs Pendientes) */}
-                    <div className="pt-3 border-top d-flex justify-content-between align-items-center">
-                    
-                    {/* Procesados (Verde) */}
-                    <div className="d-flex align-items-center gap-2">
-                        <div className="bg-success bg-opacity-10 p-1 rounded-circle d-flex align-items-center justify-content-center" style={{width: 24, height: 24}}>
-                            <CheckCircle size={14} className="text-success" />
+                    <div className="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p className="text-uppercase text-muted small fw-bold mb-1">Data Ingestada</p>
+                            <h2 className="fw-bold text-dark mb-0">{stats.total}</h2>
                         </div>
-                        <div className="d-flex flex-column" style={{ lineHeight: '1.2' }}>
-                        <span className="fw-bold text-dark">{stats.procesados}</span>
-                        <span className="text-muted text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.5px' }}>Listos</span>
+                        <div className="p-2 bg-warning bg-opacity-10 rounded text-warning">
+                            <FileText size={24} />
                         </div>
                     </div>
-
-                    {/* Separador Vertical */}
-                    <div className="vr opacity-25" style={{ height: '25px' }}></div>
-
-                    {/* Pendientes (Naranja/Amarillo) */}
-                    <div className="d-flex align-items-center gap-2">
-                        <div className="d-flex flex-column text-end" style={{ lineHeight: '1.2' }}>
-                        <span className="fw-bold text-dark">{stats.pendientes}</span>
-                        <span className="text-muted text-uppercase" style={{ fontSize: '0.65rem', letterSpacing: '0.5px' }}>Pendientes</span>
-                        </div>
-                        <div className="bg-warning bg-opacity-10 p-1 rounded-circle d-flex align-items-center justify-content-center" style={{width: 24, height: 24}}>
-                            <Clock size={14} className="text-warning" />
-                        </div>
-                    </div>
-
+                    <div className="mt-3 small text-muted">
+                        Documentos en el sistema
                     </div>
                 </Card>
             </div>
@@ -260,14 +223,13 @@ function Admin() {
                         </div>
                     </div>
                     <div className="mt-3 small text-muted">
-                        Uptime: 99.9%
+                        Monitoreo de servicios
                     </div>
                 </Card>
             </div>
         </div>
 
         <div className="row g-4">
-            
             {/* DOCKER STATUS SECTION */}
             <div className="col-xl-8">
                 <div className="card h-100 border-0 shadow-sm rounded-4">
@@ -300,44 +262,51 @@ function Admin() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {dockerContainers.map((c) => (
-                                    <tr key={c.id}>
-                                        <td className="px-4">
-                                            <div className="d-flex align-items-center gap-2">
-                                                <Box size={16} className="text-muted" />
-                                                <span className="fw-medium font-monospace text-truncate" style={{maxWidth: '150px'}} title={c.name}>
-                                                    {c.name.replace('dscience-', '')}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 text-muted small text-truncate" style={{maxWidth: '120px'}} title={c.image}>
-                                            {c.image}
-                                        </td>
-                                        <td className="px-4">
-                                            {/* CORRECCIÓN 4: Usamos el componente StatusBadge */}
-                                            <StatusBadge status={c.status} />
-                                        </td>
-                                        <td className="px-4 font-monospace small text-muted text-truncate" style={{maxWidth: '120px'}}>
-                                            {c.port}
-                                        </td>
-                                        <td className="px-4">
-                                            {c.status === 'running' ? (
-                                                <div className="d-flex flex-column" style={{width: '100px'}}>
-                                                    <div className="d-flex justify-content-between small text-muted mb-1">
-                                                        <span>CPU</span>
-                                                        <span>{c.cpu}</span>
-                                                    </div>
-                                                    <div className="progress" style={{height: '4px'}}>
-                                                        <div 
-                                                            className="progress-bar bg-info" 
-                                                            style={{width: `${Math.min(parseFloat(c.cpu) * 5, 100)}%`}}
-                                                        ></div>
-                                                    </div>
+                                {dockerContainers.length > 0 ? (
+                                    dockerContainers.map((c) => (
+                                        <tr key={c.id}>
+                                            <td className="px-4">
+                                                <div className="d-flex align-items-center gap-2">
+                                                    <Box size={16} className="text-muted" />
+                                                    <span className="fw-medium font-monospace text-truncate" style={{maxWidth: '150px'}} title={c.name}>
+                                                        {c.name.replace('dscience-', '')}
+                                                    </span>
                                                 </div>
-                                            ) : <span className="text-muted small">-</span>}
+                                            </td>
+                                            <td className="px-4 text-muted small text-truncate" style={{maxWidth: '120px'}} title={c.image}>
+                                                {c.image}
+                                            </td>
+                                            <td className="px-4">
+                                                <StatusBadge status={c.status} />
+                                            </td>
+                                            <td className="px-4 font-monospace small text-muted text-truncate" style={{maxWidth: '120px'}}>
+                                                {c.port}
+                                            </td>
+                                            <td className="px-4">
+                                                {c.status === 'running' ? (
+                                                    <div className="d-flex flex-column" style={{width: '100px'}}>
+                                                        <div className="d-flex justify-content-between small text-muted mb-1">
+                                                            <span>CPU</span>
+                                                            <span>{c.cpu}</span>
+                                                        </div>
+                                                        <div className="progress" style={{height: '4px'}}>
+                                                            <div 
+                                                                className="progress-bar bg-info" 
+                                                                style={{width: `${Math.min(parseFloat(c.cpu) * 5, 100)}%`}}
+                                                            ></div>
+                                                        </div>
+                                                    </div>
+                                                ) : <span className="text-muted small">-</span>}
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan="5" className="text-center py-4 text-muted">
+                                            {dockerLoading ? 'Cargando contenedores...' : 'No hay contenedores activos o backend no disponible.'}
                                         </td>
                                     </tr>
-                                ))}
+                                )}
                             </tbody>
                         </table>
                     </div>

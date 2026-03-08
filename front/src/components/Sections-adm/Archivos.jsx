@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
-  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2, CheckCircle, Eye,
-  Clock, AlertCircle, HardDrive, Database, ArrowRight, Layers, 
+  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2, Eye,
+  AlertCircle, HardDrive, Database, ArrowRight, Layers, 
   BrainCircuit, TrendingUp, Sliders, RefreshCw, Target, FileDigit
 } from 'lucide-react';
 
@@ -64,24 +64,21 @@ const Badge = ({ children, type = "light", className="" }) => {
 
 const SkeletonRow = () => (
     <div className="d-flex align-items-center px-3 py-3 border-bottom">
-        <div style={{width: '30%'}} className="d-flex align-items-center gap-3">
+        <div style={{width: '40%'}} className="d-flex align-items-center gap-3">
             <div className="bg-light rounded flex-shrink-0" style={{width: 40, height: 40}}></div>
             <div className="w-100">
                 <div className="bg-light rounded mb-2" style={{height: 16, width: '70%'}}></div>
                 <div className="bg-light rounded" style={{height: 12, width: '40%'}}></div>
             </div>
         </div>
-        <div style={{width: '10%'}}>
-            <div className="bg-light rounded-pill" style={{height: 22, width: 60}}></div>
-        </div>
-        <div style={{width: '10%'}}>
+        <div style={{width: '15%'}}>
             <div className="bg-light rounded-pill" style={{height: 22, width: 70}}></div>
         </div>
-        <div style={{width: '20%'}}>
-            <div className="bg-light rounded-pill" style={{height: 22, width: 120   }}></div>
+        <div style={{width: '15%'}}>
+            <div className="bg-light rounded-pill" style={{height: 22, width: 100}}></div>
         </div>
         <div style={{width: '10%'}}>
-            <div className="bg-light r  ounded" style={{height: 14, width: 50}}></div>
+            <div className="bg-light rounded" style={{height: 14, width: 50}}></div>
         </div>
         <div style={{width: '15%'}} className="d-flex justify-content-end">
             <div className="bg-light rounded" style={{height: 14, width: 90}}></div>
@@ -120,7 +117,6 @@ export default function FileManager({ onNavigate }) {
             size: item.size, 
             date: formatDate(item.creado_en),
             type: getExtension(item.titulo),
-            status: 'pending',
             origin: 'Subida Manual'
         });
 
@@ -132,7 +128,6 @@ export default function FileManager({ onNavigate }) {
             size: item.stats?.size || item.size || 0,
             date: formatDate(item.created_at),
             type: 'parquet',
-            status: 'ready',
             origin: `Origen ID: ${item.documento_original_id || item.source_dataset_id}`
         });
 
@@ -172,15 +167,6 @@ export default function FileManager({ onNavigate }) {
     if (['parquet', 'bin', 'dataset'].includes(t)) return <Database size={24} className="text-primary" />;
     if (['png', 'jpg'].includes(t)) return <ImageIcon size={24} className="text-info" />;
     return <FileText size={24} className="text-secondary" />;
-  };
-
-  const getStatusBadge = (status) => {
-    switch(status) {
-      case 'pending': return <Badge type="light"><Clock size={12} /> Pendiente</Badge>;
-      case 'processing': return <Badge type="primary"><RefreshCw size={12} className="spin-animation" /> Proc...</Badge>;
-      case 'ready': return <Badge type="success"><CheckCircle size={12} /> Listo</Badge>;
-      default: return <Badge type="light">{status}</Badge>;
-    }
   };
 
   const getModeloBadge = (taskType) => {
@@ -307,9 +293,8 @@ export default function FileManager({ onNavigate }) {
 
                 {/* TABLE HEADER */}
                 <div className="d-flex px-3 py-2 bg-light text-muted fw-bold text-uppercase border-bottom" style={{fontSize: '0.75rem'}}>
-                    <div style={{width: '35%'}}>Archivo</div>
-                    <div style={{width: '10%'}}>Estado</div>
-                    <div style={{width: '10%'}}>Modelo</div>
+                    <div style={{width: '40%'}}>Archivo</div>
+                    <div style={{width: '15%'}}>Modelo</div>
                     <div style={{width: '15%'}}>Target (Y)</div>
                     <div style={{width: '10%'}}>Tamaño</div>
                     <div style={{width: '15%'}}>Fecha</div>
@@ -338,7 +323,7 @@ export default function FileManager({ onNavigate }) {
                                     className={`d-flex align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${selectedFile?.id === file.id ? 'bg-primary bg-opacity-10' : 'bg-white hover-bg-light'}`}
                                 >
                                     {/* COL: NAME */}
-                                    <div className="d-flex align-items-center gap-3 overflow-hidden" style={{width: '35%'}}>
+                                    <div className="d-flex align-items-center gap-3 overflow-hidden" style={{width: '40%'}}>
                                         <div className="p-2 rounded bg-white border shadow-sm flex-shrink-0">
                                             {getIcon(file.type)}
                                         </div>
@@ -353,8 +338,7 @@ export default function FileManager({ onNavigate }) {
                                     </div>
                                     
                                     {/* META COLUMNS */}
-                                    <div style={{width: '10%'}}>{getStatusBadge(file.status)}</div>
-                                    <div style={{width: '10%'}}>{getModeloBadge(file.task)}</div>
+                                    <div style={{width: '15%'}}>{getModeloBadge(file.task)}</div>
                                     <div style={{width: '15%'}}>{getTargetBadge(file.target)}</div>
                                     <div style={{width: '10%'}} className="text-muted small fw-medium">{formatBytes(file.size)}</div>
                                     <div style={{width: '15%'}} className="text-muted small">{file.date}</div>

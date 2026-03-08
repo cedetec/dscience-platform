@@ -1,7 +1,0 @@
-fastapi
-uvicorn
-pymongo
-pandas
-numpy
-pulp
-pydantic

@@ -1,23 +1,23 @@
 /**
  * @file Adm_dashboard.jsx
  * @brief Panel de administración del sistema D-Science.
- * @description Vista exclusiva para usuarios con rol de administrador.
  */
 
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Style.css";
-import { useState, useEffect } from "react";
+
+// SECCIONES (Asegúrate de tener todas estas importaciones correctas)
 import HomeSection from "./Sections-adm/Home";
 import Usuarios from "./Sections-adm/Usuarios";
 import Ingesta from "./Sections-adm/Ingesta";
 import PreProcesamiento from "./Sections-adm/PreProcesamiento";
-import Modelos from "./Sections-adm/Modelos";
 import Archivos from "./Sections-adm/Archivos";
-import Reportes from "./Sections-adm/Reportes";
 import Prediction from "./Sections-adm/Prediccion";
 import HistoryModels from "./Sections-adm/HistoryModels";
 import Clustering from "./Sections-adm/Clustering";
 import Clasication from "./Sections-adm/Clasificacion";
+
+// ICONOS
 import { 
     Home, 
     Users, 
@@ -28,14 +28,11 @@ import {
     Boxes, 
     Tags, 
     LogOut, 
-    User
+    User,
+    Database
 } from "lucide-react";
 
-/**
- * @function Adm_dashboard
- * @brief Contenedor principal para la interfaz de administración.
- */
-function Adm_dashboard() {
+export default function Adm_dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
 
@@ -56,7 +53,6 @@ function Adm_dashboard() {
     }, []);
 
     const handleLogout = () => {
-        console.log("Sesión cerrada");
         localStorage.removeItem("user"); 
         localStorage.removeItem("lastSelectedMenu"); 
         navigate("/");
@@ -72,10 +68,8 @@ function Adm_dashboard() {
             case "usuarios": return <Usuarios />;
             case "ingesta": return <Ingesta />;
             case "procesamiento": return <PreProcesamiento />;
-            case "modelos": return <Modelos />;
             case "history": return <HistoryModels />;
             case "archivos": return <Archivos onNavigate={handleNavigation} />;
-            case "reportes": return <Reportes />;
             case "prediction": return <Prediction />;
             case "clustering": return <Clustering />;
             case "clasification": return <Clasication />;
@@ -83,60 +77,95 @@ function Adm_dashboard() {
         }
     };
 
-    const menuItemClass = (menuName) => 
-        `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:text-blue-300 ${selectedMenu === menuName ? "active text-blue-400 font-bold" : ""}`;
+    // Helper: Sin mb-1. Usamos py-2.5 para darles un buen tamaño de clic sin separarlos.
+    const getNavItemClass = (menuName) => {
+        const baseClass = "nav-link d-flex align-items-center gap-3 py-2 px-3 rounded transition-all cursor-pointer border-0 w-100 text-start";
+        return selectedMenu === menuName 
+            // Color azul encendido como en tu diseño para el estado activo
+            ? `${baseClass} active fw-bold shadow-sm bg-primary text-white` 
+            : `${baseClass} text-white text-opacity-75 bg-transparent bg-hover-dark`;
+    };
 
     return (
-        <div className="dashboard-container">
-            {/* Sidebar */}
-            <aside className="sidebar">
-                <div className="profile flex flex-col items-center mb-6">
-                    <div className="avatar bg-gray-700 p-4 rounded-full mb-2">
-                        <User size={40} className="text-white" />
+        <div className="d-flex vh-100 overflow-hidden bg-light">
+            
+            {/* SIDEBAR */}
+            <aside 
+                className="bg-dark text-white d-flex flex-column flex-shrink-0 shadow-lg" 
+                style={{ width: "280px", zIndex: 10 }}
+            >
+                {/* Perfil del Administrador */}
+                <div className="p-4 border-bottom border-secondary border-opacity-50 text-center">
+                    <div 
+                        className="bg-danger bg-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                        style={{ width: "64px", height: "64px" }}
+                    >
+                        <User size={32} className="text-white" />
                     </div>
-                    <h4 className="font-semibold">{user ? user.nombre : "Cargando..."}</h4>
-                    <p className="text-sm text-gray-400">{user ? user.email : "Cargando..."}</p>
+                    <h5 className="fw-bold mb-1 text-truncate">
+                        {user ? user.nombre : "Admin DScience"}
+                    </h5>
+                    <p className="text-white-50 small mb-0 text-truncate">
+                        {user ? user.email : "admin@dscience.cl"}
+                    </p>
                 </div>
 
-                <ul className="menu space-y-2">
-                    <li onClick={() => setSelectedMenu("home")} className={menuItemClass("home")}>
-                        <Home size={20} /> Home
-                    </li>
-                    <li onClick={() => setSelectedMenu("usuarios")} className={menuItemClass("usuarios")}>
-                        <Users size={20} /> Usuarios
-                    </li>
-                    <li onClick={() => setSelectedMenu("ingesta")} className={menuItemClass("ingesta")}>
-                        <FileInput size={20} /> Ingresar Documentos
-                    </li>
-                    <li onClick={() => setSelectedMenu("procesamiento")} className={menuItemClass("procesamiento")}>
-                        <FileCog size={20} /> Pre-Procesamiento
-                    </li>
-                    <li onClick={() => setSelectedMenu("archivos")} className={menuItemClass("archivos")}>
-                        <FolderOpen size={20} /> Archivos
-                    </li>
-                    <li onClick={() => setSelectedMenu("history")} className={menuItemClass("history")}>
-                        <BrainCircuit size={20} /> Historial Modelos
-                    </li>
-                    <li onClick={() => setSelectedMenu("prediction")} className={menuItemClass("prediction")}>
-                        <BrainCircuit size={20} /> Predicción
-                    </li>
-                    <li onClick={() => setSelectedMenu("clustering")} className={menuItemClass("clustering")}>
-                        <Boxes size={20} /> Clustering
-                    </li>
-                    <li onClick={() => setSelectedMenu("clasification")} className={menuItemClass("clasification")}>
-                        <Tags size={20} /> Clasificación
-                    </li>
+                {/* Menú de Navegación con Scroll Interno */}
+                <div className="flex-grow-1 overflow-y-auto p-3 custom-scrollbar">
                     
-                    <div className="border-t border-gray-600 my-2 pt-2">
-                        <li onClick={handleLogout} className="flex items-center gap-3 cursor-pointer p-2 text-red-400 hover:text-red-300 transition-colors">
-                            <LogOut size={20} /> Cerrar sesión
-                        </li>
-                    </div>
-                </ul>
+                    <nav className="nav nav-pills flex-column">
+                        <button onClick={() => setSelectedMenu("home")} className={getNavItemClass("home")}>
+                            <Home size={18} /> Home
+                        </button>
+                        <button onClick={() => setSelectedMenu("usuarios")} className={getNavItemClass("usuarios")}>
+                            <Users size={18} /> Usuarios
+                        </button>
+                    </nav>
+
+                    <nav className="nav nav-pills flex-column">
+                        <button onClick={() => setSelectedMenu("ingesta")} className={getNavItemClass("ingesta")}>
+                            <FileInput size={18} /> Ingresar Docs
+                        </button>
+                        <button onClick={() => setSelectedMenu("procesamiento")} className={getNavItemClass("procesamiento")}>
+                            <FileCog size={18} /> Pre-Procesamiento
+                        </button>
+                        <button onClick={() => setSelectedMenu("archivos")} className={getNavItemClass("archivos")}>
+                            <FolderOpen size={18} /> Gestión de Archivos
+                        </button>
+                    </nav>
+                    <nav className="nav nav-pills flex-column">
+                        <button onClick={() => setSelectedMenu("history")} className={getNavItemClass("history")}>
+                            <Database size={18} /> Historial Modelos
+                        </button>
+                        <button onClick={() => setSelectedMenu("prediction")} className={getNavItemClass("prediction")}>
+                            <BrainCircuit size={18} /> Predicción
+                        </button>
+                        <button onClick={() => setSelectedMenu("clustering")} className={getNavItemClass("clustering")}>
+                            <Boxes size={18} /> Clustering
+                        </button>
+                        <button onClick={() => setSelectedMenu("clasification")} className={getNavItemClass("clasification")}>
+                            <Tags size={18} /> Clasificación
+                        </button>
+                    </nav>
+                </div>
+
+                {/* Footer del Sidebar (Logout) */}
+                <div className="p-3 border-top border-secondary border-opacity-50 mt-auto">
+                    <button 
+                        onClick={handleLogout} 
+                        className="btn btn-outline-danger border-0 w-100 d-flex align-items-center gap-3 px-3 py-2 text-start"
+                    >
+                        <LogOut size={18} /> Cerrar sesión
+                    </button>
+                </div>
             </aside>
-            <main className="main-dashboard">{renderContent()}</main>
+
+            {/* MAIN CONTENT */}
+            <main className="flex-grow-1 overflow-y-auto bg-light position-relative">
+                <div className="p-4 p-md-5 w-100 mx-auto" style={{ maxWidth: "1600px" }}>
+                    {renderContent()}
+                </div>
+            </main>
         </div>
     );
 }
-
-export default Adm_dashboard;

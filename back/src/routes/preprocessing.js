@@ -4,8 +4,7 @@ import pool from "../db/postgres.js";
 
 const router = express.Router();
 
-// URL del microservicio Python (Asegúrate que el nombre en docker-compose sea este)
-// A veces se llama 'dscience-preprocessing' en vez de 'preprocessing_service'
+// URL del microservicio Python 
 const PREPROCESSING_URL = "http://dscience-preprocessing:8005"; 
 
 router.post("/procesar", async (req, res) => {
@@ -30,13 +29,12 @@ router.post("/procesar", async (req, res) => {
     const dataset_id = docQuery.rows[0].mongo_ref;
 
     // 3. Llamar al Microservicio de Python
-    // [CORRECCIÓN]: Agregamos task_type al payload enviado a Python
     const response = await axios.post(`${PREPROCESSING_URL}/process`, {
         dataset_id: dataset_id,
         config_name: config_name,
         target_column: target || null,
         drop_columns: drop_cols || [],
-        task_type: task_type || "general" // <--- ESTA LÍNEA FALTABA
+        task_type: task_type || "general" //
     });
 
     if (!response.data.ok) {
@@ -46,7 +44,6 @@ router.post("/procesar", async (req, res) => {
     const { processed_id, features_count, rows_count, file_size } = response.data;
 
     // 4. Guardar en PostgreSQL 
-    // ESTO ESTABA PERFECTO: Aquí es donde realmente importa el task_type para tus vistas
     await pool.query(
         `INSERT INTO datasets_procesados 
         (documento_original_id, nombre_configuracion, target_column, mongo_ref, size, task_type, created_at)

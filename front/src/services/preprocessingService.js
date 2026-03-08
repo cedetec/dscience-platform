@@ -12,7 +12,6 @@ export const getDocumentos = async () => {
 
 /**
  * Obtiene las columnas detectadas de un documento específico
- * (Llama al endpoint que creamos: /ingesta/documentos/:id/columnas)
  */
 export const getColumnasDocumento = async (id) => {
   const res = await fetch(`${BASE_URL}/ingesta/documentos/${id}/columnas`);

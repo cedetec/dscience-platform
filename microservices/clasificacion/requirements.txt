@@ -8,3 +8,4 @@ pydantic
 joblib
 python-multipart
 openpyxl
+gunicorn

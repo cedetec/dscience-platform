@@ -4,15 +4,15 @@ import pytest
 from httpx import AsyncClient
 from httpx import ASGITransport
 
-from main import app  # ajusta import
+from main import app  
 
 @pytest.mark.asyncio
 async def test_predict_missing_header():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         files = {"file": ("test.csv", b"a,b\n1,2\n", "text/csv")}
-        r = await ac.post("/predict", files=files)  # sin x-model-path
-        assert r.status_code in (200, 400)  # según tu implementación
+        r = await ac.post("/predict", files=files)  
+        assert r.status_code in (200, 400)  
         assert "error" in r.json()
 
 @pytest.mark.asyncio

@@ -22,7 +22,6 @@ services:
       - prediction_service
       - clustering_service
       - clasification_service
-      - optimization_service
       - inference_service
     networks:
       - dscience-net
@@ -85,20 +84,6 @@ services:
       - "8008:8008"
     volumes:
       # Volumen PERSISTENTE para modelos guardados
-      - models_storage:/app/models_storage
-    environment:
-      - MONGO_URI=mongodb://mongo:27017
-    networks:
-      - dscience-net
-
-  optimization_service:
-    build:
-      context: ./microservices/optimizacion
-    container_name: dscience-optimizacion
-    ports:
-      - "8009:8009"
-    volumes:
-      # Volumen PERSISTENTE para modelos guardados (si aplica)
       - models_storage:/app/models_storage
     environment:
       - MONGO_URI=mongodb://mongo:27017

@@ -88,7 +88,7 @@ async def classification_stream(config: ClassificationConfig):
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset no encontrado'})}\n\n"
             return
 
-        # 2. PREPARACIÓN DE DATOS (Ya son numéricos desde Mongo)
+        # 2. PREPARACIÓN DE DATOS 
         if "features_data" not in doc or "target_data" not in doc:
             raise ValueError("Faltan datos en el dataset.")
 
@@ -194,7 +194,7 @@ async def classification_stream(config: ClassificationConfig):
 
 
 # ==========================================
-# 2. ENDPOINT GUARDAR MODELO (CON MAPPINGS)
+# 2. ENDPOINT GUARDAR MODELO 
 # ==========================================
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
@@ -224,7 +224,6 @@ def save_model_endpoint(req: SaveModelRequest):
 
         X = X.fillna(0)
 
-        # Solo numéricas (por si acaso)
         X_num = X.select_dtypes(include=[np.number])
         n_rows = int(X_num.shape[0])
         n_features = int(X_num.shape[1])
@@ -277,7 +276,7 @@ def save_model_endpoint(req: SaveModelRequest):
             "test_size": test_size,
         }
 
-        # Confusion matrix compacta (opcional)
+        # Confusion matrix compacta 
         try:
             cm = confusion_matrix(y_test, y_pred, labels=list(range(n_classes)))
             metrics["confusion_matrix"] = {
@@ -289,7 +288,6 @@ def save_model_endpoint(req: SaveModelRequest):
 
         duration_sec = float(time.time() - start_time)
 
-        # ----------- D. Re-entrenar en TODO para guardar artefacto final -----------
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X_num)
 
@@ -322,7 +320,7 @@ def save_model_endpoint(req: SaveModelRequest):
         file_path = os.path.join(MODELS_DIR, filename)
         joblib.dump(artifact, file_path)
 
-        # E. Mongo metadata
+
         dataset_name = doc.get("config_name") or doc.get("filename") or str(doc.get("_id"))
         metadata_doc = {
             "dataset_source_id": str(doc["_id"]),
@@ -358,7 +356,7 @@ def save_model_endpoint(req: SaveModelRequest):
 
 
 # ==========================================
-# 4. ROUTER ORIGINAL
+# 4. ROUTER 
 # ==========================================
 @app.post("/api/classify-stream")
 async def classify_endpoint(config: ClassificationConfig):

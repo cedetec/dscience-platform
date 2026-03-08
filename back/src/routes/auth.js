@@ -23,7 +23,6 @@ router.post("/login", async (req, res) => {
 
     const user = result.rows[0];
 
-    // ✅ Soporta usuarios antiguos (plain) y nuevos (bcrypt)
     const dbPass = String(user.password ?? "");
     let okPassword = false;
 
@@ -37,7 +36,7 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ ok: false, msg: "Contraseña incorrecta" });
     }
 
-    // ✅ Token (para que tu front lo guarde en localStorage)
+
     const token = jwt.sign(
       { sub: user.id, email: user.email, rol_id: user.rol_id, nombre: user.nombre },
       ACCESS_SECRET,

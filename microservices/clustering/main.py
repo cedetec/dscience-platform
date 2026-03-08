@@ -91,14 +91,12 @@ async def clustering_generator(config: ClusteringConfig):
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset sin features'})}\n\n"
             return
             
-        # Feature Engineering (Ya viene pre-procesado de Mongo, asumimos numérico)
         X = pd.DataFrame(doc["features_data"], columns=doc.get("feature_names", []))
         X = X.fillna(0)
         
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
 
-        # PCA para visualización
         pca = PCA(n_components=2)
         X_pca = pca.fit_transform(X_scaled)
         
@@ -126,7 +124,7 @@ async def clustering_generator(config: ClusteringConfig):
             labels = model.fit_predict(X_scaled)
             final_inertia = model.bic(X_scaled)
 
-        else: # Default
+        else: 
             model = KMeans(n_clusters=3)
             labels = model.fit_predict(X_scaled)
             final_inertia = model.inertia_
@@ -154,17 +152,48 @@ async def clustering_generator(config: ClusteringConfig):
             sil_score = silhouette_score(X_scaled, labels, sample_size=sample_size)
             db_score = davies_bouldin_score(X_scaled, labels)
 
-        # E. Respuesta Final
+     # E. Respuesta Final
         scatter_data = []
-        limit = min(len(X_pca), 1000)
-        for i in range(limit):
+        limit_pca = min(len(X_pca), 1000)
+        for i in range(limit_pca):
             scatter_data.append({
                 "x": round(float(X_pca[i, 0]), 2),
                 "y": round(float(X_pca[i, 1]), 2),
                 "cluster": int(labels[i])
             })
 
-        # Perfiles de Clusters
+
+        labeled_data_preview = []
+        try:
+   
+            source_id = doc.get("source_dataset_id")
+            
+            if source_id:
+               
+                raw_cursor = db.raw_data.find(
+                    {"dataset_id": source_id}, 
+                    {"_id": 0, "dataset_id": 0}
+                ).limit(200)
+                
+                raw_rows = list(raw_cursor)
+                
+                if raw_rows and len(raw_rows) > 0:
+                    
+                    for i, row in enumerate(raw_rows):
+                       
+                        if i < len(labels):
+                            row["cluster_id"] = int(labels[i])
+                            labeled_data_preview.append(row)
+             
+                
+        except Exception as e:
+            print(f"Error buscando datos raw: {str(e)}")
+
+        if not labeled_data_preview:
+            df_preview = X.copy()
+            df_preview['cluster_id'] = labels
+            labeled_data_preview = df_preview.head(200).to_dict(orient='records')
+      
         df_temp = X.copy()
         df_temp['cluster'] = labels
         cluster_stats = df_temp.groupby('cluster').mean(numeric_only=True).to_dict(orient='index')
@@ -180,9 +209,9 @@ async def clustering_generator(config: ClusteringConfig):
                 "n_clusters": n_clusters_found
             },
             "scatter_data": scatter_data,
-            "cluster_profiles": interpretable_stats
+            "cluster_profiles": interpretable_stats,
+            "labeled_data_preview": labeled_data_preview 
         }
-        
         # Guardar Log
         try:
             mongo_record = {
@@ -206,7 +235,7 @@ async def clustering_generator(config: ClusteringConfig):
 
 
 # ==========================================
-# 2. ENDPOINT DE GUARDADO (PERSISTENCIA COMPLETA)
+# 2. ENDPOINT DE GUARDADO 
 # ==========================================
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
@@ -232,7 +261,6 @@ def save_model_endpoint(req: SaveModelRequest):
         X_df = pd.DataFrame(raw_data, columns=feature_names if feature_names else None)
         X_df = X_df.fillna(0)
 
-        # solo numéricas
         X_num = X_df.select_dtypes(include=[np.number])
         n_rows = int(X_num.shape[0])
         n_features = int(X_num.shape[1])
@@ -277,11 +305,11 @@ def save_model_endpoint(req: SaveModelRequest):
 
         duration_sec = float(time.time() - start_time)
 
-        # D. Métricas (seguras)
+        # D. Métricas 
         metrics = {"algorithm": algo}
 
         unique_labels = np.unique(labels)
-        # Para DBSCAN: -1 es ruido
+    
         if algo == "dbscan":
             n_noise = int(np.sum(labels == -1))
             noise_ratio = float(n_noise / len(labels)) if len(labels) else 0.0
@@ -294,8 +322,7 @@ def save_model_endpoint(req: SaveModelRequest):
         else:
             metrics["n_clusters"] = int(len(unique_labels))
 
-        # silhouette/davies/calinski requieren >=2 clusters válidos
-        # En DBSCAN ignoramos ruido (-1) para silhouette si hay clusters reales
+    
         try:
             if algo == "dbscan":
                 mask = labels != -1

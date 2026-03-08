@@ -13,7 +13,6 @@ const SERVICES = {
   clustering: "http://dscience-clustering:8007",       
   classification: "http://dscience-clasification:8008", 
   prediction: "http://dscience-prediction:8006",       
-  optimization: "http://dscience-optimizacion:8009",
   inferencia: "http://dscience-inferencia:8010"    
 };
 
@@ -255,7 +254,25 @@ router.get("/disponibles", async (req, res) => {
 });
 
 // ==========================================
-// 4. INFERENCIA 
+// 4. ESTADÍSTICAS DE MODELOS 
+// ==========================================
+router.get("/stats", async (req, res) => {
+    try {
+        // Contamos las versiones de modelos guardadas (listas para usar)
+        const result = await pool.query("SELECT COUNT(*) FROM versiones_modelos");
+        const count = parseInt(result.rows[0].count, 10);
+        
+        res.json({ 
+            ok: true, 
+            stats: { total: count }
+        });
+    } catch (error) {
+        console.error("Error al obtener stats de modelos:", error);
+        res.status(500).json({ ok: false, error: "Error interno del servidor" });
+    }
+});
+// ==========================================
+// 5. INFERENCIA 
 // ==========================================
 router.post("/inferir", upload.single("file"), async (req, res) => {
     const { version_id } = req.body;
@@ -305,7 +322,7 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
 });
 
 // ==========================================
-// 5. Historial
+// 6. Historial
 // ==========================================
 router.get("/training-runs", async (req, res) => {
   const { algoritmo = "all", status = "all", from, to, q, limit = 50, offset = 0 } = req.query;
@@ -427,8 +444,5 @@ router.post("/prediction", async (req, res) => {
     await proxyStreamingRequest(req, res, "prediction", "/api/train-stream", "prediction");
 });
 
-router.post("/optimization", async (req, res) => {
-    await proxyStreamingRequest(req, res, "optimization", "/api/optimize-stream", "optimization");
-});
 
 export default router;

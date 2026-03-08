@@ -35,7 +35,6 @@ services:
       - prediction_service
       - clustering_service
       - clasification_service
-      - optimization_service
       - inference_service
     networks:
       - dscience-net
@@ -121,20 +120,6 @@ services:
     networks:
       - dscience-net
 
-  optimization_service:
-    build:
-      context: ./microservices/optimizacion
-    container_name: dscience-optimizacion
-    restart: unless-stopped
-    environment:
-      - MONGO_URI=mongodb://mongo:27017
-      - MODELS_DIR=/app/models_storage
-    expose:
-      - "8009"
-    volumes:
-      - models_storage:/app/models_storage
-    networks:
-      - dscience-net
 
   inference_service:
     build:

@@ -19,10 +19,7 @@ export default function InferencePrediction({ model, onBack }) {
     return base.replace(/[^\w\-]+/g, "_");
   }, [model]);
 
-  // Si tienes columnas esperadas en el modelo, úsalo aquí:
-  // Ej: model.feature_columns = ["col1","col2",...]
   const expectedColumns = useMemo(() => {
-    // Ajusta el nombre del campo según tu backend
     return model?.feature_columns ?? model?.expected_columns ?? null;
   }, [model]);
 

@@ -243,10 +243,10 @@ async def predict_clustering(
         for i, label in enumerate(labels):
             label_str = str(label)
             friendly_name = cluster_names.get(label_str, f"Grupo {label}")
-
             row = df_new.iloc[i].to_dict()
-            row["Predicción"] = int(label) if str(label).isdigit() else str(label)
-            row["Nombre Grupo"] = friendly_name
+            row["Predicción"] = friendly_name
+            row["ID_Grupo"] = int(label) if str(label).isdigit() else str(label)
+            
             results.append(row)
 
         return convert_numpy({

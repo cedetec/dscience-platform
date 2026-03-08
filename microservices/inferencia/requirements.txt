@@ -9,3 +9,4 @@ xgboost
 pymongo
 joblib
 openpyxl
+gunicorn

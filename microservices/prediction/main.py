@@ -58,7 +58,7 @@ class SaveModelRequest(BaseModel):
     cluster_names: dict = {} 
 
 # ==========================================
-# 1. GENERADOR DE STREAMING (LÓGICA REAL)
+# 1. Entrenamiento
 # ==========================================
 async def training_generator(config: TrainingConfig):
     try:
@@ -78,7 +78,7 @@ async def training_generator(config: TrainingConfig):
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset no encontrado'})}\n\n"
             return
 
-        # B. Preparar DataFrame (Features ya vienen numéricas de Mongo)
+        # B. Preparar DataFrame 
         if "features_data" not in doc:
              raise ValueError("Faltan features_data en el documento")
 
@@ -89,14 +89,14 @@ async def training_generator(config: TrainingConfig):
         target_col = config.targetColumn
         y = None
         
-        # Estrategia 1: Target data separado en Mongo
+   
         if "target_data" in doc and doc["target_data"]:
              if doc.get("target_name") == target_col or target_col in doc.get("target_data", []): 
                  y = pd.Series(doc["target_data"])
              else:
-                 y = pd.Series(doc["target_data"]) # Fallback
+                 y = pd.Series(doc["target_data"]) 
 
-        # Estrategia 2: Target dentro de features
+        
         if y is None and target_col in df.columns:
              y = df[target_col]
              df = df.drop(columns=[target_col])
@@ -130,7 +130,6 @@ async def training_generator(config: TrainingConfig):
         final_mae = mean_absolute_error(y_test, y_pred)
         total_time = time.time() - start_time
 
-        # --- STREAMING LOOP (Simulación Visual) ---
         current_loss = final_mse * 2.5
         for i in range(config.epochs):
             await asyncio.sleep(0.05)
@@ -169,7 +168,6 @@ async def training_generator(config: TrainingConfig):
             "scatter_data": scatter_data
         }
 
-        # Log Mongo
         try:
             db.analysis_results.insert_one({
                 "dataset_id": doc["_id"],
@@ -191,7 +189,7 @@ async def training_generator(config: TrainingConfig):
 
 
 # ==========================================
-# 2. ENDPOINT GUARDAR (¡CORREGIDO!)
+# 2. ENDPOINT GUARDAR
 # ==========================================
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
@@ -232,10 +230,9 @@ def save_model_endpoint(req: SaveModelRequest):
         n_rows = int(df.shape[0])
         n_features = int(X.shape[1])
 
-        # ----------- C. Entrenamiento + métricas (train/test) -----------
         start_time = time.time()
 
-        test_size = float(req.config.get("testSize", 0.2))  # usa tu config si viene
+        test_size = float(req.config.get("testSize", 0.2))
         X_train, X_test, y_train, y_test = train_test_split(
             X, y, test_size=test_size, random_state=42
         )
@@ -264,7 +261,7 @@ def save_model_endpoint(req: SaveModelRequest):
 
         duration_sec = float(time.time() - start_time)
 
-        # ----------- D. Re-entrenar en TODO para guardar artefacto final -----------
+       
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
 

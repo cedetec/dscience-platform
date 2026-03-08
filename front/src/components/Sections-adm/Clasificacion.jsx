@@ -256,7 +256,7 @@ export default function ClassificationView() {
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#f97316' }} size={20} />
-                  <h5 className="mb-0 fw-bold">1. Corpus de Datos</h5>
+                  <h5 className="mb-0 fw-bold">1. Dataset</h5>
                 </div>
                 
                 {loadingData ? (

@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, memo } from 'react';
 import { 
   Play, Save, Settings, Database, 
-  Network, RefreshCw, Users, CheckCircle, Activity, FileCog, Info, Tag, X, PlusCircle, List, Download
+  Network, RefreshCw, Users, CheckCircle, Activity, FileCog, Info, Tag, X, PlusCircle, List, Download, MessageSquare, Check
 } from 'lucide-react';
 import { 
   AreaChart, Area, ScatterChart, Scatter, 
@@ -23,50 +23,6 @@ const formatBytes = (bytes, decimals = 2) => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-// --- HELPER: Calcular estadísticas legibles por humano (Promedios/Modas) ---
-const calculateClusterStats = (data, nClusters) => {
-    const stats = {};
-    for (let i = 0; i < nClusters; i++) stats[i] = {};
-
-    // Agrupar datos por cluster
-    const grouped = data.reduce((acc, row) => {
-        const cId = row.cluster_id;
-        if (!acc[cId]) acc[cId] = [];
-        acc[cId].push(row);
-        return acc;
-    }, {});
-
-    Object.keys(grouped).forEach(cId => {
-        const rows = grouped[cId];
-        // Filtramos columnas técnicas
-        const keys = Object.keys(rows[0]).filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id');
-
-        const summary = {};
-        keys.forEach(key => {
-            const sampleValue = rows[0][key];
-            
-            // Si es número: Promedio
-            if (typeof sampleValue === 'number') {
-                const sum = rows.reduce((a, b) => a + (b[key] || 0), 0);
-                const avg = (sum / rows.length).toFixed(1); 
-                summary[key] = avg;
-            } 
-            // Si es texto: Moda (el más repetido)
-            else if (typeof sampleValue === 'string') {
-                const counts = {};
-                rows.forEach(r => {
-                    const val = r[key];
-                    counts[val] = (counts[val] || 0) + 1;
-                });
-                const topVal = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-                summary[key] = topVal;
-            }
-        });
-        stats[cId] = summary;
-    });
-    return stats;
-};
-
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">{children}</div>
@@ -78,9 +34,48 @@ const CLUSTER_COLORS = ['#7c3aed', '#db2777', '#059669', '#d97706', '#2563eb', '
 const MODEL_TYPES = [
   { id: 'kmeans', name: 'K-Means Clustering', type: 'Centroides' },
   { id: 'dbscan', name: 'DBSCAN', type: 'Densidad' },
-  { id: 'hierarchical', name: 'Agglomerative Clustering', type: 'Jerárquico' },
   { id: 'gmm', name: 'Gaussian Mixture Models', type: 'Probabilístico' },
 ];
+
+
+const ClusterNameInput = memo(({ index, initialName, onConfirm }) => {
+    const [localName, setLocalName] = useState(initialName || '');
+
+    useEffect(() => {
+        setLocalName(initialName || '');
+    }, [initialName]);
+
+    const handleConfirm = () => {
+        onConfirm(index, localName);
+    };
+
+    return (
+        <div className="input-group input-group-sm">
+            <input 
+                type="text" 
+                className="form-control" 
+                placeholder={`Nombre grupo ${index}...`} 
+                value={localName} 
+                onChange={(e) => setLocalName(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleConfirm();
+                    }
+                }}
+            />
+            <button 
+                className="btn btn-outline-success d-flex align-items-center justify-content-center" 
+                type="button" 
+                onClick={handleConfirm}
+                title="Confirmar nombre"
+            >
+                <Check size={14} strokeWidth={3} />
+            </button>
+        </div>
+    );
+});
+
 
 export default function ClusteringView() {
   // Estados de Datos
@@ -103,6 +98,7 @@ export default function ClusteringView() {
   const [clusterData, setClusterData] = useState([]); 
   const [clusterProfiles, setClusterProfiles] = useState({});
   const [clusterNames, setClusterNames] = useState({});
+  
   const [labeledDataPreview, setLabeledDataPreview] = useState([]);
   const [existingModels, setExistingModels] = useState([]); 
   const [showSaveModal, setShowSaveModal] = useState(false); 
@@ -112,8 +108,6 @@ export default function ClusteringView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
-
-  const [debouncedClusterNames, setDebouncedClusterNames] = useState({});
 
   const isPredictive = ['kmeans', 'gmm'].includes(modelType);
 
@@ -150,51 +144,18 @@ export default function ClusteringView() {
     initData();
   }, []);
 
-
-  useEffect(() => {
-      const handler = setTimeout(() => {
-          setDebouncedClusterNames(clusterNames);
-      }, 500);
-      return () => clearTimeout(handler);
-  }, [clusterNames]);
-
-  const humanReadableProfiles = useMemo(() => {
-      if (!labeledDataPreview || labeledDataPreview.length === 0 || !finalMetrics) return {};
-      return calculateClusterStats(labeledDataPreview, finalMetrics.n_clusters);
-  }, [labeledDataPreview, finalMetrics]);
-
   const handleSelectDataset = (ds) => {
       setSelectedDataset(ds.id);
       setSelectedDocSQLId(ds.sqlId);
   };
 
-  const fetchOriginalDataAndMerge = async (aiPreviewData) => {
-    try {
-        const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview`);
-        if (!response.ok) throw new Error("Error obteniendo datos originales");
-        const originalRows = await response.json();
-        
-        const limit = Math.min(originalRows.length, aiPreviewData.length);
-        const mergedData = [];
-        for (let i = 0; i < limit; i++) {
-            mergedData.push({
-                cluster_id: aiPreviewData[i].cluster_id,
-                ...originalRows[i]
-            });
-        }
-        setLabeledDataPreview(mergedData);
-
-    } catch (error) {
-        console.error("Error preview:", error);
-        setLabeledDataPreview(aiPreviewData); 
-    }
+  const handleConfirmClusterName = (index, newName) => {
+      setClusterNames(prev => ({ ...prev, [index]: newName }));
   };
-
 
   const startClustering = () => {
       if (!selectedDataset) return;
       
-      // Reinicio de estados
       setStatus('training'); 
       setProgress(0); 
       setTrainingLogs([]); 
@@ -231,10 +192,12 @@ export default function ClusteringView() {
               setFinalMetrics(data.metrics);
               setClusterData(data.scatter_data); 
               
-              if (data.cluster_profiles) setClusterProfiles(data.cluster_profiles);
+              if (data.cluster_profiles) {
+                  setClusterProfiles(data.cluster_profiles);
+              }
               
               if (data.labeled_data_preview) {
-                  fetchOriginalDataAndMerge(data.labeled_data_preview);
+                  setLabeledDataPreview(data.labeled_data_preview);
               }
 
               setStatus('completed'); 
@@ -326,7 +289,7 @@ export default function ClusteringView() {
                   eps: parseFloat(eps),
                   minSamples: parseInt(minSamples)
               },
-              clusterNames: clusterNames
+              clusterNames: clusterNames 
           };
 
           const response = await saveTrainedModel(payload);
@@ -398,16 +361,32 @@ export default function ClusteringView() {
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
-                  <h5 className="mb-0 fw-bold">1. Datos</h5>
+                  <h5 className="mb-0 fw-bold">1. Dataset</h5>
                 </div>
                 <div className="d-flex flex-column gap-2" style={{maxHeight: '250px', overflowY: 'auto'}}>
                     {datasets.map((ds) => (
-                        <div key={ds.id} onClick={() => status !== 'training' && handleSelectDataset(ds)}
-                             className={`p-2 rounded border d-flex justify-content-between cursor-pointer`}
-                             style={{ backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff', borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6' }}>
-                             <span className="small fw-bold">{ds.name}</span>
-                             {selectedDataset === ds.id && <CheckCircle size={16} color="#7c3aed" />}
+                    <div 
+                        key={ds.id}
+                        onClick={() => status !== 'training' && handleSelectDataset(ds)}
+                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
+                        style={{ 
+                        borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
+                        backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff'
+                        }}
+                    >
+                        <div className="d-flex align-items-center gap-3 overflow-hidden">
+                        <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
+                        <div className="text-truncate">
+                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
+                            {ds.name}
+                            </p>
+                            <small className="text-muted">
+                            {ds.size}
+                            </small>
                         </div>
+                        </div>
+                        {selectedDataset === ds.id && <CheckCircle size={16} color="#7c3aed" />}
+                    </div>
                     ))}
                 </div>
               </Card>
@@ -560,9 +539,9 @@ export default function ClusteringView() {
                                                 </span>
                                             </td>
                                             <td>
-                                                {humanReadableProfiles[i] ? (
+                                                {clusterProfiles[i] ? (
                                                     <div className="d-flex gap-1 flex-wrap">
-                                                        {Object.entries(humanReadableProfiles[i]).slice(0, 4).map(([k, v]) => (
+                                                        {Object.entries(clusterProfiles[i]).slice(0, 4).map(([k, v]) => (
                                                             <span key={k} className="badge bg-light text-dark border fw-normal" style={{fontSize:'0.75rem'}}>
                                                                 {k}: <strong>{v}</strong>
                                                             </span>
@@ -570,19 +549,15 @@ export default function ClusteringView() {
                                                     </div>
                                                 ) : <span className="text-muted fst-italic">Calculando perfil...</span>}
                                             </td>
-                                            <td style={{width: '200px'}}>
-                                                <input type="text" className="form-control form-control-sm" placeholder={`Nombre grupo ${i}...`} 
-                                                    value={clusterNames[i] || ''} onChange={(e) => setClusterNames({...clusterNames, [i]: e.target.value})} />
+                                            <td style={{width: '280px'}}>
+                                                <ClusterNameInput 
+                                                    index={i} 
+                                                    initialName={clusterNames[i]} 
+                                                    onConfirm={handleConfirmClusterName} 
+                                                />
                                             </td>
                                         </tr>
                                     ))}
-                                    {modelType === 'dbscan' && clusterData.some(d => d.cluster === -1) && (
-                                         <tr key="-1">
-                                            <td><span className="badge bg-dark rounded-pill" style={{width: '80px'}}>Ruido</span></td>
-                                            <td><small className="text-muted">Datos atípicos</small></td>
-                                            <td><input disabled value="Ruido / Outliers" className="form-control form-control-sm bg-light" /></td>
-                                         </tr>
-                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -590,7 +565,7 @@ export default function ClusteringView() {
                 )}
 
                 {/* PREVIEW DE DATOS */}
-                {status === 'completed' && labeledDataPreview.length > 0 && (
+                {status === 'completed' && labeledDataPreview && labeledDataPreview.length > 0 && (
                     <Card>
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <div className="d-flex align-items-center gap-2">
@@ -605,7 +580,7 @@ export default function ClusteringView() {
                                     <tr>
                                         <th>Cluster</th>
                                         {Object.keys(labeledDataPreview[0])
-                                            .filter(k => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id')
+                                            .filter(k => k !== 'cluster_id' && k !== 'cluster')
                                             .map(key => <th key={key} className="text-uppercase" style={{fontSize: '0.7rem'}}>{key}</th>)
                                         }
                                     </tr>
@@ -616,12 +591,12 @@ export default function ClusteringView() {
                                             <td>
                                                 <div className="d-flex align-items-center gap-2">
                                                     <div style={{width: '12px', height: '12px', borderRadius: '50%', backgroundColor: CLUSTER_COLORS[row.cluster_id % CLUSTER_COLORS.length]}}></div>
-                                                    <span className="fw-bold">{debouncedClusterNames[row.cluster_id] || `G${row.cluster_id}`}</span>
+                                                    <span className="fw-bold">{clusterNames[row.cluster_id] || `Grupo ${row.cluster_id}`}</span>
                                                 </div>
                                             </td>
                                             {Object.entries(row)
-                                                .filter(([k]) => k !== 'cluster_id' && k !== '_id' && k !== 'dataset_id')
-                                                .map(([k, v], i) => <td key={i} className="text-muted">{v}</td>)
+                                                .filter(([k]) => k !== 'cluster_id' && k !== 'cluster')
+                                                .map(([k, v], i) => <td key={i} className="text-muted">{typeof v === 'number' ? v.toFixed(2) : v}</td>)
                                             }
                                         </tr>
                                     ))}
@@ -630,6 +605,7 @@ export default function ClusteringView() {
                         </div>
                     </Card>
                 )}
+
              </div>
           </div>
         </div>

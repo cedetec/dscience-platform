@@ -1,20 +1,10 @@
-/**
- * @file Dashboard.jsx
- * @brief Panel de control para Usuario Estándar (Solo Inferencia).
- * @description Permite acceder a los modelos ya entrenados para usarlos (predecir/clasificar).
- * NO permite entrenar nuevos modelos.
- */
-
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Style.css";
-import { useState, useEffect } from "react";
 
-//  SECCIONES 
 import MyModels from "./Sections/MyModels"; 
 
-//  ICONOS 
+// ICONOS
 import { 
-    Home as HomeIcon, 
     LogOut, 
     User,
     LayoutGrid,   
@@ -23,7 +13,7 @@ import {
     Boxes        
 } from "lucide-react";
 
-function Dashboard() {
+ function Dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [selectedMenu, setSelectedMenu] = useState("lab-all");
@@ -41,91 +31,107 @@ function Dashboard() {
         navigate("/"); 
     };
 
-    // ENRUTADOR DE INFERENCIA 
+    // ENRUTADOR DE INFERENCIA
     const renderContent = () => {
         switch (selectedMenu) {
-            // Accesos directos al Hub 
-            case "lab-all": 
-                return <MyModels initialFilter="all" />;
-            
-            case "lab-prediction": 
-                return <MyModels initialFilter="prediction" />;
-            
-            case "lab-classification": 
-                return <MyModels initialFilter="classification" />;
-            
-            case "lab-clustering": 
-                return <MyModels initialFilter="clustering" />;
-            
-            case "lab-optimization": 
-                return <MyModels initialFilter="optimization" />;
-            
-            case "lab-vision": 
-                return <MyModels initialFilter="computer_vision" />;
-            
-            default: return <Home />;
+            case "lab-all": return <MyModels initialFilter="all" />;
+            case "lab-prediction": return <MyModels initialFilter="prediction" />;
+            case "lab-classification": return <MyModels initialFilter="classification" />;
+            case "lab-clustering": return <MyModels initialFilter="clustering" />;
+            // Puedes agregar vistas para optimización o visión computacional en el futuro
+            default: return <MyModels initialFilter="all" />;
         }
     };
 
-    const menuItemClass = (menuName) => 
-        `flex items-center gap-3 cursor-pointer p-2 rounded-md transition-colors hover:bg-gray-800 hover:text-blue-300 ${selectedMenu === menuName ? "bg-gray-800 text-blue-400 font-bold border-r-4 border-blue-500" : "text-gray-300"}`;
+    // Helper para las clases de los ítems del menú usando Bootstrap
+    const getNavItemClass = (menuName) => {
+        const baseClass = "nav-link d-flex align-items-center gap-3 py-2 px-3 mb-2 rounded transition-all cursor-pointer";
+        return selectedMenu === menuName 
+            ? `${baseClass} active fw-bold shadow-sm` // Activo: Usa el color primario de Bootstrap
+            : `${baseClass} text-white text-opacity-75 bg-hover-dark`; // Inactivo
+    };
 
     return (
-        <div className="dashboard-container flex h-screen bg-gray-100 overflow-hidden">
+        // Contenedor principal: Flexbox, altura 100% del viewport, sin scroll global
+        <div className="d-flex vh-100 overflow-hidden bg-light">
             
             {/* SIDEBAR */}
-            <aside className="sidebar w-64 bg-gray-900 text-white flex flex-col shadow-xl z-10">
-                
-                {/* Perfil */}
-                <div className="profile flex flex-col items-center py-8 border-b border-gray-700">
-                    <div className="avatar bg-gradient-to-tr from-cyan-500 to-blue-600 p-1 rounded-full mb-3 shadow-lg">
-                        <div className="bg-gray-900 p-3 rounded-full">
-                            <User size={32} className="text-white" />
-                        </div>
+            <aside 
+                className="bg-dark text-white d-flex flex-column flex-shrink-0 shadow-lg" 
+                style={{ width: "280px", zIndex: 10 }}
+            >
+                {/* Perfil del Usuario */}
+                <div className="p-4 border-bottom border-secondary border-opacity-50 text-center">
+                    <div 
+                        className="bg-secondary bg-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                        style={{ width: "64px", height: "64px" }}
+                    >
+                        <User size={32} className="text-white" />
                     </div>
-                    <h4 className="font-semibold text-lg tracking-wide">{user ? user.nombre : "Usuario"}</h4>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">{user ? user.rol || "Investigador" : "Cargando..."}</p>
+                    <h5 className="fw-bold mb-1 text-truncate">
+                        {user ? user.nombre : "Usuario Lab"}
+                    </h5>
+                    <span className="badge bg-primary bg-opacity-25 text-primary border border-primary text-uppercase">
+                        {user ? user.rol : "Investigador"}
+                    </span>
                 </div>
 
-                {/* Menú */}
-                <div className="flex-1 overflow-y-auto py-4 px-3 custom-scrollbar">
-                    <ul className="space-y-1">
-                        
-                        <li onClick={() => setSelectedMenu("lab-all")} className={menuItemClass("lab-all")}>
+                {/* Menú de Navegación */}
+                <div className="flex-grow-1 overflow-y-auto p-3">
+                    <p className="text-muted small fw-bold text-uppercase tracking-wider mb-3 px-2">
+                        Model Hub
+                    </p>
+                    <nav className="nav nav-pills flex-column">
+                        <button 
+                            onClick={() => setSelectedMenu("lab-all")} 
+                            className={`btn text-start ${getNavItemClass("lab-all")}`}
+                        >
                             <LayoutGrid size={18} /> Todos los Modelos 
-                        </li>
+                        </button>
                         
-                        <li onClick={() => setSelectedMenu("lab-prediction")} className={menuItemClass("lab-prediction")}>
+                        <button 
+                            onClick={() => setSelectedMenu("lab-prediction")} 
+                            className={`btn text-start ${getNavItemClass("lab-prediction")}`}
+                        >
                             <BrainCircuit size={18} /> Predicción Numérica
-                        </li>
+                        </button>
                         
-                        <li onClick={() => setSelectedMenu("lab-classification")} className={menuItemClass("lab-classification")}>
+                        <button 
+                            onClick={() => setSelectedMenu("lab-classification")} 
+                            className={`btn text-start ${getNavItemClass("lab-classification")}`}
+                        >
                             <Tags size={18} /> Clasificación
-                        </li>
+                        </button>
                         
-                        <li onClick={() => setSelectedMenu("lab-clustering")} className={menuItemClass("lab-clustering")}>
+                        <button 
+                            onClick={() => setSelectedMenu("lab-clustering")} 
+                            className={`btn text-start ${getNavItemClass("lab-clustering")}`}
+                        >
                             <Boxes size={18} /> Clustering
-                        </li>
-
-                    </ul>
+                        </button>
+                    </nav>
                 </div>
 
-                {/* Footer */}
-                <div className="p-4 border-t border-gray-700">
-                    <li onClick={handleLogout} className="flex items-center gap-3 cursor-pointer p-2 rounded-md text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors">
+                {/* Footer del Sidebar (Logout) */}
+                <div className="p-3 border-top border-secondary border-opacity-50">
+                    <button 
+                        onClick={handleLogout} 
+                        className="btn btn-outline-danger border-0 w-100 d-flex align-items-center justify-content-center gap-2"
+                    >
                         <LogOut size={18} /> Cerrar sesión
-                    </li>
+                    </button>
                 </div>
             </aside>
 
             {/* MAIN CONTENT */}
-            <main className="main-dashboard flex-1 overflow-y-auto bg-gray-50 relative">
-                <div className="p-6 md:p-8 w-full mx-auto" style={{maxWidth: '1600px'}}>
+            {/* flex-grow-1 hace que tome el resto del espacio, overflow-y-auto permite scroll interno */}
+            <main className="flex-grow-1 overflow-y-auto bg-light position-relative">
+                <div className="p-4 p-md-5 w-100 mx-auto" style={{ maxWidth: "1600px" }}>
                     {renderContent()}
                 </div>
             </main>
+
         </div>
     );
-}
-
-export default Dashboard;
+ 
+}   export default Dashboard;

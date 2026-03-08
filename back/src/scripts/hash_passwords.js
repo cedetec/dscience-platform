@@ -4,7 +4,6 @@ import pool from "../db/postgres.js";
 const run = async () => {
   const r = await pool.query("SELECT id, password FROM usuario");
   for (const u of r.rows) {
-    // Heurística simple: si ya parece bcrypt ($2b$) lo saltas
     if (typeof u.password === "string" && u.password.startsWith("$2")) continue;
 
     const hash = await bcrypt.hash(String(u.password), 12);
