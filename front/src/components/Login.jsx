@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 import "./Style.css"; // Importamos tu archivo de estilos completo
 
 // Configuración de la API
-const API_URL = process.env.REACT_APP_API_UR || "http://localhost:3000/api";
+const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
 function Login() {
   const [usuario, setUsuario] = useState("");

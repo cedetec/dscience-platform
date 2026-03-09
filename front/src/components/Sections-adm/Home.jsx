@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Users, Box, FileText, Activity, Server, Clock, 
-  PlayCircle, StopCircle, RefreshCw, Terminal, Shield, CheckCircle
+  PlayCircle, StopCircle, RefreshCw, Terminal, Shield
 } from 'lucide-react';
 
 // ==========================================
@@ -46,16 +46,42 @@ function Admin() {
     pendientes: 0
   });
 
+
+  const authFetch = async (url, options = {}) => {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        ...(options.headers || {})
+      }
+    });
+
+    if (res.status === 401) {
+      console.error("No autenticado o token expirado");
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+    }
+
+    return res;
+  };
+
   // 1. CARGA DE USUARIOS
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const resUsers = await fetch(`${API_BASE_URL}/usuarios`);
+
+        const resUsers = await authFetch(`${API_BASE_URL}/usuarios`);
+
         if (resUsers.ok) {
-            const dataUsers = await resUsers.json();
-            setUsuarios(dataUsers);
-            setEstadisticas(prev => ({...prev, totalUsuarios: dataUsers.length}));
+          const dataUsers = await resUsers.json();
+          setUsuarios(dataUsers);
+          setEstadisticas(prev => ({ ...prev, totalUsuarios: dataUsers.length }));
+        } else {
+          console.error("Error al obtener usuarios:", resUsers.status);
         }
       } catch (err) {
         console.error("Error al cargar usuarios", err);
@@ -63,6 +89,7 @@ function Admin() {
         setLoading(false);
       }
     };
+
     fetchData();
   }, []);
 
@@ -70,7 +97,13 @@ function Admin() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/ingesta/stats`); 
+        const res = await authFetch(`${API_BASE_URL}/ingesta/stats`);
+
+        if (!res.ok) {
+          console.error("Error al obtener stats de archivos:", res.status);
+          return;
+        }
+
         const data = await res.json();
         if (data.ok) {
           setFileStats(data.stats);
@@ -79,19 +112,26 @@ function Admin() {
         console.error("Error cargando stats de archivos", error);
       }
     };
+
     fetchStats();
   }, []);
 
-  // 3. CARGA DE STATS DE MODELOS 
+  // 3. CARGA DE STATS DE MODELOS
   useEffect(() => {
     const fetchModelStats = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/modelos/stats`); 
+        const res = await authFetch(`${API_BASE_URL}/modelos/stats`);
+
+        if (!res.ok) {
+          console.error("Error al obtener stats de modelos:", res.status);
+          return;
+        }
+
         const data = await res.json();
-        
+
         if (data.ok) {
           setEstadisticas(prev => ({
-            ...prev, 
+            ...prev,
             modelosEntrenados: data.stats.total
           }));
         }
@@ -99,23 +139,30 @@ function Admin() {
         console.error("Error cargando stats de modelos", error);
       }
     };
+
     fetchModelStats();
   }, []);
 
   // 4. CARGA DE DOCKER STATS
   const fetchDockerStats = async () => {
-    setDockerLoading(true); 
+    setDockerLoading(true);
     try {
-        const res = await fetch(`${API_BASE_URL}/infra/docker-stats`);
-        const data = await res.json();
-        if (data.ok) {
-            const filteredData = data.data.filter(c => c.name.includes('dscience-'));
-            setDockerContainers(filteredData);
-        }
+      const res = await authFetch(`${API_BASE_URL}/infra/docker-stats`);
+
+      if (!res.ok) {
+        console.error("Error al obtener docker stats:", res.status);
+        return;
+      }
+
+      const data = await res.json();
+      if (data.ok) {
+        const filteredData = data.data.filter(c => c.name.includes('dscience-'));
+        setDockerContainers(filteredData);
+      }
     } catch (error) {
-        console.error("Error cargando Docker stats", error);
+      console.error("Error cargando Docker stats", error);
     } finally {
-        setDockerLoading(false);
+      setDockerLoading(false);
     }
   };
 

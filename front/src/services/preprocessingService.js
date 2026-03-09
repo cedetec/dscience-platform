@@ -1,11 +1,13 @@
 // Detecta la URL desde el .env (CRA usa REACT_APP_, Vite usa import.meta.env)
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-
+const token = localStorage.getItem("token") || "";
 /**
  * Obtiene la lista de documentos disponibles (Ingesta)
  */
 export const getDocumentos = async () => {
-  const res = await fetch(`${BASE_URL}/ingesta/documentos`);
+  const res = await fetch(`${BASE_URL}/ingesta/documentos`, {
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+  });
   if (!res.ok) throw new Error("Error al obtener la lista de documentos");
   return await res.json();
 };
@@ -14,7 +16,9 @@ export const getDocumentos = async () => {
  * Obtiene las columnas detectadas de un documento específico
  */
 export const getColumnasDocumento = async (id) => {
-  const res = await fetch(`${BASE_URL}/ingesta/documentos/${id}/columnas`);
+  const res = await fetch(`${BASE_URL}/ingesta/documentos/${id}/columnas`, {
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+  });
   if (!res.ok) throw new Error("Error al analizar las columnas del documento");
   return await res.json();
 };
@@ -26,7 +30,7 @@ export const procesarDataset = async (config) => {
   // config: { documento_id, config_name, target, drop_cols }
   const res = await fetch(`${BASE_URL}/preprocessing/procesar`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", 'Authorization': `Bearer ${token}` },
     body: JSON.stringify(config),
   });
   

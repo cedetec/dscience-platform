@@ -11,6 +11,7 @@ import {
 import { runPredictionStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 // --- HELPER LOCAL ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
@@ -111,7 +112,9 @@ export default function PredictionView() {
           setAvailableColumns([ds.target]); 
       } else {
           try {
-              const res = await fetch(`http://localhost:3000/api/ingesta/documentos/${ds.sqlId}/preview?limit=1`);
+              const res = await fetch(`${BASE_URL}/ingesta/documentos/${ds.sqlId}/preview?limit=1`, {
+                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+              });
               if(res.ok) {
                   const data = await res.json();
                   if(data.length > 0) {

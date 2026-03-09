@@ -10,10 +10,11 @@ export const uploadFileService = async (file, usuarioId = 1) => {
   const formData = new FormData();
   formData.append("file", file); 
   formData.append("usuario_id", usuarioId);
-
+  const token = localStorage.getItem("token") || "";
   try {
     const response = await fetch(`${BASE_URL}/ingesta/upload`, {
       method: "POST",
+      headers: { 'Authorization': `Bearer ${token}` },
       body: formData,
     });
 

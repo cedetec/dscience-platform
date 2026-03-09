@@ -16,9 +16,9 @@ app.use(express.json());
 
 connectMongo();
 
-app.use("/api", routes);
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/modelos", modelosRoutes);
+app.use("/api", routes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log("Back listening on", PORT));

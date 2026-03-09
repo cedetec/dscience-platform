@@ -13,6 +13,9 @@ import * as XLSX from 'xlsx';
 import { runClusteringStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+const token = localStorage.getItem("token") || "";
+
 // --- HELPER LOCAL: Formato de Bytes ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
@@ -217,7 +220,9 @@ export default function ClusteringView() {
     setIsExporting(true);
 
     try {
-        const response = await fetch(`http://localhost:3000/api/ingesta/documentos/${selectedDocSQLId}/preview?limit=100000`);
+        const response = await fetch(`${BASE_URL}/ingesta/documentos/${selectedDocSQLId}/preview?limit=100000`, {
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+        });
         if (!response.ok) throw new Error("Error descargando dataset completo");
         const allOriginalRows = await response.json(); 
 

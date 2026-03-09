@@ -143,7 +143,7 @@ export default function AdminTrainingHistory() {
         <div>
           <h2 className="fw-bold mb-1">Historial de Entrenamientos / Modelos</h2>
           <p className="text-muted mb-0">
-            Listado real desde <code>training_runs</code>. Filtra por tipo y fecha, y revisa hiperparámetros y métricas.
+            Filtra por tipo y fecha, y revisa hiperparámetros y métricas.
           </p>
         </div>
 

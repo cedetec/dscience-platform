@@ -6,16 +6,20 @@ import {
 } from 'lucide-react';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-
+const token = localStorage.getItem("token") || "";
 // SERVICIOS
 const getDocumentos = async () => {  
-  const res = await fetch(`${BASE_URL}/ingesta/documentos`);
+  const res = await fetch(`${BASE_URL}/ingesta/documentos`, {
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+  });
   if (!res.ok) throw new Error("Error fetching raw docs");
   return await res.json();
 };
 
 const getDocumentosProce = async () => {  
-  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`);
+  const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`, {
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+  });
   if (!res.ok) throw new Error("Error fetching processed docs");
   return await res.json();
 };

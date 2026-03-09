@@ -83,7 +83,6 @@ export default function Preprocesamiento() {
 
   const handleTaskChange = (task) => {
     setSelectedTask(task);
-    // Si la nueva tarea no requiere target, limpiamos la selección
     if (!task.requiresTarget) {
         setTargetColumn("");
     }
@@ -93,7 +92,6 @@ export default function Preprocesamiento() {
     const newSet = new Set(selectedFeatures);
     if (newSet.has(col)) {
         newSet.delete(col);
-        // Si borro la columna target, limpiar selección target
         if (targetColumn === col) setTargetColumn("");
     } else {
         newSet.add(col);
@@ -108,7 +106,6 @@ export default function Preprocesamiento() {
         setTargetColumn("");
     } else {
         setTargetColumn(col);
-        // Aseguramos que target sea feature también
         const newSet = new Set(selectedFeatures);
         newSet.add(col);
         setSelectedFeatures(newSet);
@@ -129,11 +126,9 @@ export default function Preprocesamiento() {
     setProcessing(true);
     setResultMsg(null);
 
-    // Filtramos las columnas que NO están seleccionadas (para enviarlas como drop_cols)
     const dropCols = columns.filter(col => !selectedFeatures.has(col));
 
     try {
-        // Llamada Síncrona (Esperamos a que el backend responda)
         const result = await procesarDataset({
             documento_id: selectedDocId,
             config_name: configName,

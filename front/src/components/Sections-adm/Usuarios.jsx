@@ -13,6 +13,8 @@ import {
   Save
 } from 'lucide-react';
 
+const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
+
 // --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px' }}>
@@ -30,7 +32,7 @@ const Badge = ({ children, role }) => {
     'default': { bg: '#f3f4f6', text: '#4b5563', icon: User }
   };
   
-  // Normalizar rol para elegir estilo (simple lógica de ejemplo)
+  // Normalizar rol
   let type = 'default';
   const r = (role || '').toString().toLowerCase();
   if (r.includes('admin')) type = 'admin';
@@ -48,7 +50,7 @@ const Badge = ({ children, role }) => {
   );
 };
 
-// --- Datos Mock para Previsualización (Si falla el backend) ---
+// --- Datos Mock para Previsualización ---
 const MOCK_ROLES = [
   { id: 1, nombre: 'Administrador' },
   { id: 2, nombre: 'Editor' },
@@ -69,6 +71,7 @@ function Admin_usuarios() {
   const [successMsg, setSuccessMsg] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const token = localStorage.getItem("token");
 
   // Fetch inicial de usuarios y roles
   useEffect(() => {
@@ -76,13 +79,17 @@ function Admin_usuarios() {
       setLoading(true);
       try {
         // Intentamos cargar roles
-        const resRoles = await fetch("http://localhost:3000/api/usuarios/roles");
-        if (!resRoles.ok) throw new Error("Fallo API Roles"); // Provocar catch si falla
+        const resRoles = await fetch(`${API_BASE_URL}/usuarios/roles`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!resRoles.ok) throw new Error("Fallo API Roles"); 
         const dataRoles = await resRoles.json();
         setRoles(dataRoles);
 
         // Intentamos cargar usuarios
-        const resUsers = await fetch("http://localhost:3000/api/usuarios");
+        const resUsers = await fetch(`${API_BASE_URL}/usuarios`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         if (!resUsers.ok) throw new Error("Fallo API Usuarios");
         const dataUsers = await resUsers.json();
         setUsuarios(dataUsers);
@@ -91,8 +98,7 @@ function Admin_usuarios() {
         console.warn("No se pudo conectar al backend (esperado en preview). Usando datos Mock.", err);
         // Fallback a datos mock para que la preview funcione
         setRoles(MOCK_ROLES);
-        setUsuarios(MOCK_USUARIOS);
-        // Opcional: setError("Modo Demo: No se detectó backend local."); 
+        setUsuarios(MOCK_USUARIOS); 
       } finally {
         setLoading(false);
       }
@@ -114,18 +120,16 @@ function Admin_usuarios() {
     }
 
     try {
-      const res = await fetch("http://localhost:3000/api/usuarios", {
+      const res = await fetch(`${API_BASE_URL}/usuarios`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(nuevoUsuario),
       });
       
       let nuevo;
       if (!res.ok) {
-        // Simulación si falla backend
         console.warn("Backend no disponible, simulando creación");
         nuevo = { ...nuevoUsuario, _id: Date.now(), created_at: new Date() };
-        // throw new Error("Error al agregar usuario real."); 
       } else {
         nuevo = await res.json();
       }
@@ -145,8 +149,9 @@ function Admin_usuarios() {
     if (!window.confirm("¿Estás seguro de eliminar este usuario?")) return;
 
     try {
-      const res = await fetch(`http://localhost:3000/api/usuarios/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/usuarios/${id}`, {
         method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
       });
       
       if (!res.ok) {
