@@ -9,7 +9,6 @@ import {
 // ==========================================
 const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
-// --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "", noPadding = false }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px', overflow: 'hidden' }}>
     <div className={`card-body ${noPadding ? 'p-0' : 'p-4'}`}>
@@ -68,7 +67,6 @@ function Admin() {
     return res;
   };
 
-  // 1. CARGA DE USUARIOS
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -93,7 +91,6 @@ function Admin() {
     fetchData();
   }, []);
 
-  // 2. CARGA DE STATS DE ARCHIVOS
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -116,7 +113,6 @@ function Admin() {
     fetchStats();
   }, []);
 
-  // 3. CARGA DE STATS DE MODELOS
   useEffect(() => {
     const fetchModelStats = async () => {
       try {
@@ -143,7 +139,6 @@ function Admin() {
     fetchModelStats();
   }, []);
 
-  // 4. CARGA DE DOCKER STATS
   const fetchDockerStats = async () => {
     setDockerLoading(true);
     try {
