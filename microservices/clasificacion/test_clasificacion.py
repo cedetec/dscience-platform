@@ -7,7 +7,7 @@ client = TestClient(svc.app)
 def _resolve_ref(openapi: dict, schema: dict) -> dict:
     if "$ref" not in schema:
         return schema
-    ref = schema["$ref"]  # "#/components/schemas/X"
+    ref = schema["$ref"]  
     name = ref.split("/")[-1]
     return openapi["components"]["schemas"][name]
 
@@ -65,7 +65,6 @@ def test_classify_rechaza_payload_vacio_422():
 
 def test_classify_stream_responde_sse_con_payload_valido():
     payload = build_payload("/api/classify-stream", overrides={
-        # ponemos nombres típicos; si el schema usa otros, igual quedan los required ya llenos por build_payload
         "datasetId": "no-existe",
         "algorithm": "rf",
         "targetColumn": "y",
@@ -74,4 +73,4 @@ def test_classify_stream_responde_sse_con_payload_valido():
     r = client.post("/api/classify-stream", json=payload)
     assert r.status_code == 200
     assert "text/event-stream" in r.headers.get("content-type", "")
-    assert "data:" in r.text  # al menos entrega eventos SSE (aunque sea error de dataset)
+    assert "data:" in r.text 

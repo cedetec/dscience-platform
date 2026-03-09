@@ -263,7 +263,7 @@ async def predict_clustering(
 
 
 # ==========================================
-# 3. ENDPOINT DE PREDICCIÓN / REGRESIÓN
+# 3. ENDPOINT DE PREDICCIÓN
 # ==========================================
 @app.post("/predict/prediction")
 async def predict_prediction(

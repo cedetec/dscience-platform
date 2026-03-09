@@ -14,8 +14,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from pymongo import MongoClient
-
-# Sklearn Imports
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.ensemble import RandomForestClassifier
@@ -26,8 +24,6 @@ from sklearn.metrics import accuracy_score, f1_score, precision_score, confusion
 from sklearn.impute import SimpleImputer
 
 app = FastAPI()
-
-# --- CONFIGURACIÓN ---
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
 client = MongoClient(MONGO_URI)
 db = client["dscience_db"]
@@ -43,7 +39,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- UTILS: SERIALIZACIÓN NUMPY ---
 def convert_numpy(obj):
     if isinstance(obj, np.integer):
         return int(obj)
@@ -74,7 +69,6 @@ class SaveModelRequest(BaseModel):
 # ==========================================
 async def classification_stream(config: ClassificationConfig):
     try:
-        # 1. BÚSQUEDA ROBUSTA
         doc = None
         if ObjectId.is_valid(config.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(config.datasetId)})
@@ -88,7 +82,6 @@ async def classification_stream(config: ClassificationConfig):
             yield f"data: {json.dumps({'status': 'error', 'message': 'Dataset no encontrado'})}\n\n"
             return
 
-        # 2. PREPARACIÓN DE DATOS 
         if "features_data" not in doc or "target_data" not in doc:
             raise ValueError("Faltan datos en el dataset.")
 
@@ -113,7 +106,6 @@ async def classification_stream(config: ClassificationConfig):
         yield f"data: {json.dumps({'status': 'training', 'epoch': 0, 'accuracy': 0, 'message': 'Iniciando entrenamiento...'})}\n\n"
         await asyncio.sleep(0.5)
 
-        # 4. CONFIGURAR MODELO
         clf = None
         if config.algorithm == 'rf':
             clf = RandomForestClassifier(n_estimators=100, random_state=42)
@@ -124,7 +116,6 @@ async def classification_stream(config: ClassificationConfig):
         else:
             clf = LogisticRegression(max_iter=1000)
 
-        # 5. ENTRENAMIENTO
         clf.fit(X_train, y_train)
         final_acc = clf.score(X_test, y_test)
 
@@ -134,7 +125,6 @@ async def classification_stream(config: ClassificationConfig):
             progress_val = min((i / steps) * final_acc, final_acc)
             yield f"data: {json.dumps({'status': 'training', 'epoch': i, 'accuracy': round(progress_val, 2), 'message': f'Epoch {i}/{steps}'})}\n\n"
 
-        # 6. RESULTADOS
         y_pred = clf.predict(X_test)
         precision, recall, f1, _ = precision_recall_fscore_support(y_test, y_pred, average='weighted', zero_division=0)
         cm = confusion_matrix(y_test, y_pred)
@@ -163,13 +153,12 @@ async def classification_stream(config: ClassificationConfig):
                     "recall": round(recall, 3),
                     "f1": round(f1, 3)
                 },
-                "confusion_matrix": cm.tolist(), # Convertir matriz numpy a lista
+                "confusion_matrix": cm.tolist(), 
                 "classes": class_names,
                 "feature_importance": feat_imp
             }
         }
 
-        # SANITIZAR JSON ANTES DE ENVIAR
         final_payload = convert_numpy(final_payload)
 
         try:
@@ -199,7 +188,6 @@ async def classification_stream(config: ClassificationConfig):
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
     try:
-        # A. Dataset
         doc = None
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
@@ -214,7 +202,6 @@ def save_model_endpoint(req: SaveModelRequest):
 
         mappings = doc.get("mappings", {})
 
-        # B. X / y
         X = pd.DataFrame(doc["features_data"], columns=doc.get("feature_names", []))
         y = pd.Series(doc["target_data"])
 
@@ -231,13 +218,11 @@ def save_model_endpoint(req: SaveModelRequest):
         if n_rows == 0 or n_features == 0:
             return {"ok": False, "error": "Dataset vacío o sin features numéricas"}
 
-        # Label encode
         le = LabelEncoder()
         y_encoded = le.fit_transform(y.astype(str))
         classes = [str(c) for c in le.classes_]
         n_classes = int(len(classes))
 
-        # ----------- C. Entrenamiento + métricas (train/test) -----------
         start_time = time.time()
 
         test_size = float(req.config.get("testSize", 0.2))
@@ -276,7 +261,6 @@ def save_model_endpoint(req: SaveModelRequest):
             "test_size": test_size,
         }
 
-        # Confusion matrix compacta 
         try:
             cm = confusion_matrix(y_test, y_pred, labels=list(range(n_classes)))
             metrics["confusion_matrix"] = {

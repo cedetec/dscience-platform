@@ -14,8 +14,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from pymongo import MongoClient
-
-# Scikit-Learn Imports
 from sklearn.cluster import KMeans, DBSCAN
 from sklearn.mixture import GaussianMixture
 from sklearn.decomposition import PCA
@@ -44,7 +42,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- UTILS: SERIALIZACIÓN NUMPY ---
 def convert_numpy(obj):
     if isinstance(obj, np.integer): return int(obj)
     elif isinstance(obj, np.floating): return float(obj)
@@ -73,7 +70,6 @@ class SaveModelRequest(BaseModel):
 # ==========================================
 async def clustering_generator(config: ClusteringConfig):
     try:
-        # A. Recuperar Datos
         doc = None
         if ObjectId.is_valid(config.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(config.datasetId)})
@@ -103,7 +99,6 @@ async def clustering_generator(config: ClusteringConfig):
         yield f"data: {json.dumps({'status': 'training', 'iter': 0, 'inertia': 0, 'message': 'Inicializando modelo...'})}\n\n"
         await asyncio.sleep(0.5)
 
-        # B. Entrenar Modelo
         labels = []
         final_inertia = 0.0
         model = None
@@ -129,7 +124,6 @@ async def clustering_generator(config: ClusteringConfig):
             labels = model.fit_predict(X_scaled)
             final_inertia = model.inertia_
 
-        # C. Simulación de Progreso
         total_steps = 8
         for i in range(1, total_steps + 1):
             await asyncio.sleep(0.05) 
@@ -141,7 +135,6 @@ async def clustering_generator(config: ClusteringConfig):
             }
             yield f"data: {json.dumps(progress_data)}\n\n"
 
-        # D. Métricas
         unique_labels = set(labels)
         n_clusters_found = len(unique_labels) - (1 if -1 in unique_labels else 0)
 
@@ -152,7 +145,6 @@ async def clustering_generator(config: ClusteringConfig):
             sil_score = silhouette_score(X_scaled, labels, sample_size=sample_size)
             db_score = davies_bouldin_score(X_scaled, labels)
 
-     # E. Respuesta Final
         scatter_data = []
         limit_pca = min(len(X_pca), 1000)
         for i in range(limit_pca):
@@ -212,7 +204,6 @@ async def clustering_generator(config: ClusteringConfig):
             "cluster_profiles": interpretable_stats,
             "labeled_data_preview": labeled_data_preview 
         }
-        # Guardar Log
         try:
             mongo_record = {
                 "dataset_id": doc["_id"],
@@ -240,7 +231,6 @@ async def clustering_generator(config: ClusteringConfig):
 @app.post("/save_model")
 def save_model_endpoint(req: SaveModelRequest):
     try:
-        # A. Recuperar Dataset
         doc = None
         if ObjectId.is_valid(req.datasetId):
             doc = db.processed_data.find_one({"_id": ObjectId(req.datasetId)})
@@ -254,7 +244,6 @@ def save_model_endpoint(req: SaveModelRequest):
 
         mappings = doc.get("mappings", {})
 
-        # B. DataFrame
         raw_data = doc.get("features_data", [])
         feature_names = doc.get("feature_names", [])
 
@@ -268,7 +257,6 @@ def save_model_endpoint(req: SaveModelRequest):
         if n_rows == 0 or n_features == 0:
             return {"ok": False, "error": "Dataset vacío o sin features numéricas"}
 
-        # C. Entrenamiento + métricas
         start_time = time.time()
 
         scaler = StandardScaler()
@@ -304,10 +292,7 @@ def save_model_endpoint(req: SaveModelRequest):
             return {"ok": False, "error": f"Algoritmo no soportado: {algo}"}
 
         duration_sec = float(time.time() - start_time)
-
-        # D. Métricas 
         metrics = {"algorithm": algo}
-
         unique_labels = np.unique(labels)
     
         if algo == "dbscan":
@@ -340,7 +325,7 @@ def save_model_endpoint(req: SaveModelRequest):
         except:
             pass
 
-        # E. Guardar artefacto
+        # Guardar artefacto
         artifact = {
             "model": model,
             "scaler": scaler,

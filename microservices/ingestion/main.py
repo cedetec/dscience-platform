@@ -35,7 +35,6 @@ async def ingest_document(file: UploadFile = File(...)):
         # 3. Limpieza básica
         df = df.dropna(how='all')
 
-        # A. Insertar METADATA (Padre)
         metadata = {
             "filename": filename,
             "uploaded_at": datetime.now(timezone.utc),
@@ -46,20 +45,16 @@ async def ingest_document(file: UploadFile = File(...)):
         meta_result = db.datasets.insert_one(metadata)
         dataset_id = meta_result.inserted_id
 
-        # B. Filas (Hijos)
         records = df.to_dict(orient='records')
         
         chunk_size = 5000
         for i in range(0, len(records), chunk_size):
             chunk = records[i:i + chunk_size]
-            # referencia al padre en cada documento
             for row in chunk:
                 row["dataset_id"] = dataset_id 
             
         
             db.raw_data.insert_many(chunk)
-
-        # --------------------------------------------------
 
         return {
             "ok": True,
