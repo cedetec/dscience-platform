@@ -15,14 +15,10 @@ export default function InferenceClustering({ model, onBack }) {
   const [file, setFile] = useState(null);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
-
   const [exportOpen, setExportOpen] = useState(false);
-
-  // Mensajería UI
   const [error, setError] = useState(null);
   const [info, setInfo] = useState(null);
 
-  // Mapeo de colores para clusters (visual)
   const CLUSTER_COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
 
   const safeModelName = useMemo(() => {
@@ -70,7 +66,6 @@ export default function InferenceClustering({ model, onBack }) {
         return;
       }
 
-      // Validación mínima de estructura esperada
       if (!Object.prototype.hasOwnProperty.call(preview[0], "Predicción")) {
         setResults(preview);
         setInfo(null);
@@ -351,8 +346,6 @@ export default function InferenceClustering({ model, onBack }) {
                     {results.map((row, i) => {
                       const predValue = row?.["Predicción"];
                       const groupId = row?.["ID_Grupo"]; 
-                      
-                      // Calculamos el color usando ID_Grupo si existe, sino usamos el índice como fallback
                       const colorIndex = groupId !== undefined && !isNaN(groupId) 
                             ? Number(groupId) 
                             : (isNaN(predValue) ? i : Number(predValue));

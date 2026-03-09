@@ -295,7 +295,6 @@ export default function FileManager({ onNavigate }) {
                     </div>
                 </div>
 
-                {/* TABLE HEADER */}
                 <div className="d-flex px-3 py-2 bg-light text-muted fw-bold text-uppercase border-bottom" style={{fontSize: '0.75rem'}}>
                     <div style={{width: '40%'}}>Archivo</div>
                     <div style={{width: '15%'}}>Modelo</div>
@@ -305,7 +304,6 @@ export default function FileManager({ onNavigate }) {
                     <div style={{width: '5%'}} className="text-end"></div>
                 </div>
 
-                {/* FILE LIST */}
                 <div className="overflow-auto" style={{ maxHeight: '600px', minHeight: '300px' }}>
                     {loading ? (
                         <>
@@ -326,7 +324,6 @@ export default function FileManager({ onNavigate }) {
                                     onClick={() => setSelectedFile(file)}
                                     className={`d-flex align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${selectedFile?.id === file.id ? 'bg-primary bg-opacity-10' : 'bg-white hover-bg-light'}`}
                                 >
-                                    {/* COL: NAME */}
                                     <div className="d-flex align-items-center gap-3 overflow-hidden" style={{width: '40%'}}>
                                         <div className="p-2 rounded bg-white border shadow-sm flex-shrink-0">
                                             {getIcon(file.type)}
@@ -341,13 +338,10 @@ export default function FileManager({ onNavigate }) {
                                         </div>
                                     </div>
                                     
-                                    {/* META COLUMNS */}
                                     <div style={{width: '15%'}}>{getModeloBadge(file.task)}</div>
                                     <div style={{width: '15%'}}>{getTargetBadge(file.target)}</div>
                                     <div style={{width: '10%'}} className="text-muted small fw-medium">{formatBytes(file.size)}</div>
                                     <div style={{width: '15%'}} className="text-muted small">{file.date}</div>
-                                    
-                                    {/* ACTIONS */}
                                     <div style={{width: '5%'}} className="d-flex justify-content-end gap-2 action-buttons">
                                         {activeZone === 'processed' ? (
                                             <button 
@@ -403,12 +397,9 @@ export default function FileManager({ onNavigate }) {
                             </div>
                             
                             <div className="d-flex gap-2">
-                                {/* Opción: Cancelar */}
                                 <button className="btn btn-light border" onClick={() => setSelectedFile(null)}>
                                     Cerrar
                                 </button>
-
-                                {/* Opción: Descargar */}
                                 {activeZone === 'processed' && (
                                     <button 
                                         className="btn btn-outline-success d-flex align-items-center gap-2"
@@ -417,8 +408,6 @@ export default function FileManager({ onNavigate }) {
                                         <Download size={18} /> Descargar
                                     </button>
                                 )}
-
-                                {/* Opción  Ir a entrenamiento o preprocesamiento */}
                                 <button 
                                     className={`btn ${activeZone === 'raw' ? 'btn-primary' : 'btn-success'} d-flex align-items-center gap-2 fw-bold px-4`}
                                     onClick={() => {

@@ -20,7 +20,6 @@ export default function InferenceClassification({ model, onBack }) {
 
   const safeModelName = useMemo(() => {
     const base = (model?.nombre_modelo ?? "modelo").toString().trim();
-    // nombre de archivo seguro
     return base.replace(/[^\w\-]+/g, "_").slice(0, 80);
   }, [model]);
 

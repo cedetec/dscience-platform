@@ -48,10 +48,8 @@ export default function ClassificationView() {
   // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
-
-  // Estados de Configuración
   const [selectedDataset, setSelectedDataset] = useState("");
-  const [targetColumn, setTargetColumn] = useState(""); // COLUMNA OBJETIVO
+  const [targetColumn, setTargetColumn] = useState(""); 
   const [availableColumns, setAvailableColumns] = useState([]); 
   const [modelType, setModelType] = useState('rf');
   const [splitRatio, setSplitRatio] = useState(80);
@@ -61,8 +59,6 @@ export default function ClassificationView() {
   const [currentStep, setCurrentStep] = useState('');
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [featureImportance, setFeatureImportance] = useState([]);
-
-  // ESTADOS MODAL GUARDADO 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [existingModels, setExistingModels] = useState([]);
   const [saveMode, setSaveMode] = useState('new');

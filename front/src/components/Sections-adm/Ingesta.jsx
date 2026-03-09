@@ -17,7 +17,7 @@ import {
   HardDrive
 } from 'lucide-react';
 
-// --- Componentes UI Reutilizables ---
+// --- Componentes UI  ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px' }}>
     <div className="card-body p-4">
@@ -49,18 +49,15 @@ function Ingesta() {
   const [files, setFiles] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [csvData, setCsvData] = useState(null);
-  const [txtContent, setTxtContent] = useState(null); // Estado para contenido de texto
+  const [txtContent, setTxtContent] = useState(null); 
   const [dragOver, setDragOver] = useState(false);
   const [totalRows, setTotalRows] = useState(null);
-
-  // Estados para la carga
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState(null);
 
   const inputRef = useRef(null);
   const acceptAttr = useMemo(() => ALLOWED.join(","), []);
 
-  // --- Lógica de Archivos ---
   const isAllowed = (file) => {
     const name = file.name.toLowerCase();
     const extOk = ALLOWED.some((ext) => name.endsWith(ext));
@@ -109,7 +106,7 @@ function Ingesta() {
     }
   };
 
-  // --- Lógica de Envío al Backend ---
+  // --- Lógica de al Backend ---
   const handleUploadFiles = async () => {
     if (files.length === 0) return;
 
@@ -139,7 +136,6 @@ function Ingesta() {
   const handleSelectFile = (file) => {
     setSelectedFile(file);
     
-    // Resetear estados de contenido
     setCsvData(null);
     setTotalRows(null);
     setTxtContent(null);
@@ -170,7 +166,6 @@ function Ingesta() {
         complete: () => setTotalRows(count),
       });
     } else if (isTxt) {
-      // Leer archivo de texto sin descargar
       const reader = new FileReader();
       reader.onload = (e) => {
         setTxtContent(e.target.result);

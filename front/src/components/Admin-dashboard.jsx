@@ -5,8 +5,6 @@
 
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
-// SECCIONES (Asegúrate de tener todas estas importaciones correctas)
 import HomeSection from "./Sections-adm/Home";
 import Usuarios from "./Sections-adm/Usuarios";
 import Ingesta from "./Sections-adm/Ingesta";
@@ -77,11 +75,9 @@ export default function Adm_dashboard() {
         }
     };
 
-    // Helper: Sin mb-1. Usamos py-2.5 para darles un buen tamaño de clic sin separarlos.
     const getNavItemClass = (menuName) => {
         const baseClass = "nav-link d-flex align-items-center gap-3 py-2 px-3 rounded transition-all cursor-pointer border-0 w-100 text-start";
         return selectedMenu === menuName 
-            // Color azul encendido como en tu diseño para el estado activo
             ? `${baseClass} active fw-bold shadow-sm bg-primary text-white` 
             : `${baseClass} text-white text-opacity-75 bg-transparent bg-hover-dark`;
     };

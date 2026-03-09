@@ -36,11 +36,8 @@ const MODEL_TYPES = [
 ];
 
 export default function PredictionView() {
-  // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
-
-  // Estados de Configuración
   const [selectedDataset, setSelectedDataset] = useState("");
   const [targetColumn, setTargetColumn] = useState("");
   const [availableColumns, setAvailableColumns] = useState([]); 
@@ -48,8 +45,6 @@ export default function PredictionView() {
   const [splitRatio, setSplitRatio] = useState(80);
   const [epochs, setEpochs] = useState(50);
   const [learningRate, setLearningRate] = useState(0.01); 
-  
-  // Estado de Entrenamiento
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]);
@@ -59,7 +54,7 @@ export default function PredictionView() {
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [scatterData, setScatterData] = useState([]);
 
-  // --- ESTADOS MODAL GUARDADO ---
+  // --- ESTADOS MODAL  ---
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [existingModels, setExistingModels] = useState([]);
   const [saveMode, setSaveMode] = useState('new');
@@ -74,8 +69,6 @@ export default function PredictionView() {
         setLoadingData(true);
         try {
           const docs = await getDocumentosProcesados();
-          
-          // Filtramos solo datasets de Predicción/Regresión
           const validDocs = docs.filter(doc => 
              doc.task_type === 'prediction' || doc.type === 'supervised' || !doc.task_type
           );
@@ -103,7 +96,6 @@ export default function PredictionView() {
     fetchData();
   }, []);
 
-  // Al seleccionar dataset
   const handleSelectDataset = async (ds) => {
       setSelectedDataset(ds.id);
       
@@ -127,7 +119,6 @@ export default function PredictionView() {
       }
   };
 
-  // 2. ENTRENAMIENTO (Node Proxy)
   const startTraining = () => {
     if (!selectedDataset) return;
     if (!targetColumn) return alert("Falta columna objetivo");
@@ -185,7 +176,6 @@ export default function PredictionView() {
     });
   };
 
-  // 3. GUARDADO (MODAL)
   const openSaveModal = () => {
       setShowSaveModal(true); 
       setSaveMessage(null); 
@@ -307,7 +297,6 @@ export default function PredictionView() {
                 </div>
               </Card>
 
-              {/* TARJETA DE HIPERPARÁMETROS LIMPIA */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings className="text-primary" size={20} />
@@ -348,7 +337,6 @@ export default function PredictionView() {
                     </div>
                   </div>
 
-                  {/* Advanced Params (Conditional) */}
                   {['lstm', 'xg'].includes(modelType) && (
                     <div className="pt-3 border-top mt-2">
                       <div className="d-flex justify-content-between align-items-center mb-2">

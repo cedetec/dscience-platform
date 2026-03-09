@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./Style.css"; // Importamos tu archivo de estilos completo
+import "./Style.css"; 
 
 // Configuración de la API
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
@@ -13,7 +13,7 @@ const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 function Login() {
   const [usuario, setUsuario] = useState("");
   const [password, setPassword] = useState("");
-  const [mensaje, setMensaje] = useState(null); // Estado: null, { tipo: 'exito', texto: '' } o { tipo: 'error', texto: '' }
+  const [mensaje, setMensaje] = useState(null); 
   const [isLoading, setIsLoading] = useState(false);
   
   const navigate = useNavigate();

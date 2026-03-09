@@ -81,11 +81,8 @@ const ClusterNameInput = memo(({ index, initialName, onConfirm }) => {
 
 
 export default function ClusteringView() {
-  // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
-   
-  // Estados de Configuración
   const [selectedDataset, setSelectedDataset] = useState(""); 
   const [selectedDocSQLId, setSelectedDocSQLId] = useState(null); 
   const [modelType, setModelType] = useState('kmeans');

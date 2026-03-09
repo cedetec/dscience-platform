@@ -46,14 +46,12 @@ const useModels = () => {
 // ==========================================
 const ModelCard = ({ model, onSelect }) => {
     
-    // Diccionario de traducción para los algoritmos
     const translatedAlgorithms = {
         'prediction': 'Predicción',
         'classification': 'Clasificación',
-        'clustering': 'Clustering' // En ciencia de datos en español se suele mantener "Clustering" o puedes usar "Agrupamiento"
+        'clustering': 'Clustering'
     };
 
-    // Configuración visual según algoritmo
     const getBadgeStyle = (algo) => {
         switch(algo) {
             case 'prediction': return 'bg-info text-dark';
@@ -63,14 +61,12 @@ const ModelCard = ({ model, onSelect }) => {
         }
     };
 
-    // Obtenemos el nombre en español, si no existe en el diccionario, mostramos el original
     const algoritmoEnEspanol = translatedAlgorithms[model.algoritmo] || model.algoritmo;
 
     return (
         <div className="card h-100 border-0 shadow-sm custom-hover-card">
             <div className="card-body d-flex flex-column">
                 <div className="d-flex justify-content-between align-items-start mb-2">
-                    {/* AQUI APLICAMOS LA TRADUCCIÓN */}
                     <span className={`badge ${getBadgeStyle(model.algoritmo)}`}>
                         {algoritmoEnEspanol}
                     </span>
@@ -102,13 +98,11 @@ export default function ModelHub({ initialFilter = 'all' }) {
     const [filter, setFilter] = useState(initialFilter);
     const [searchTerm, setSearchTerm] = useState("");
 
-    // Sincronizar prop externa con estado local
     useEffect(() => {
         setFilter(initialFilter);
         setSelectedModel(null);
     }, [initialFilter]);
 
-    // Lógica de filtrado memorizada para rendimiento
     const filteredModels = useMemo(() => {
         return models.filter(m => {
             const matchesFilter = filter === 'all' || m.algoritmo === filter;
@@ -130,7 +124,6 @@ export default function ModelHub({ initialFilter = 'all' }) {
 
     return (
         <div className="container-fluid py-4" style={{maxWidth: '1400px'}}>
-            {/* Header del Hub */}
             <div className="row mb-4 align-items-center">
                 <div className="col-md-6 mb-3 mb-md-0">
                     <h2 className="h3 fw-bold mb-1 text-dark">Panel Inferencia</h2>
@@ -166,7 +159,6 @@ export default function ModelHub({ initialFilter = 'all' }) {
                 </div>
             </div>
 
-            {/* Manejo de Estados */}
             {loading && (
                 <div className="d-flex justify-content-center align-items-center py-5">
                     <div className="spinner-border text-primary" role="status">
@@ -185,7 +177,6 @@ export default function ModelHub({ initialFilter = 'all' }) {
                 </div>
             )}
 
-            {/* Grid de Modelos */}
             {!loading && !error && (
                 filteredModels.length === 0 ? (
                     <div className="text-center py-5 bg-white rounded-3 shadow-sm border">

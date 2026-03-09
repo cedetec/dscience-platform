@@ -7,12 +7,8 @@ export default function InferencePrediction({ model, onBack }) {
   const [file, setFile] = useState(null);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
-
   const [exportOpen, setExportOpen] = useState(false);
-
-  // UI feedback
   const [status, setStatus] = useState(null);
-  // status: { type: 'success'|'warning'|'danger'|'info', title: string, message: string }
 
   const safeModelName = useMemo(() => {
     const base = model?.nombre_modelo ?? "modelo";
@@ -23,7 +19,6 @@ export default function InferencePrediction({ model, onBack }) {
     return model?.feature_columns ?? model?.expected_columns ?? null;
   }, [model]);
 
-  // ------------------ helpers UI ------------------
   const setOk = (title, message) => setStatus({ type: "success", title, message });
   const setWarn = (title, message) => setStatus({ type: "warning", title, message });
   const setErr = (title, message) => setStatus({ type: "danger", title, message });
@@ -66,15 +61,12 @@ export default function InferencePrediction({ model, onBack }) {
     });
 
   const parseCsvHeaders = (text) => {
-    // toma primera línea no vacía
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (!lines.length) return [];
     const first = lines[0];
-
-    // separador simple: coma/; (si tiene ; y no tiene coma, usa ;)
     const delim = first.includes(";") && !first.includes(",") ? ";" : ",";
     const raw = first.split(delim).map((s) => s.trim().replace(/^"|"$/g, ""));
-    // limpia vacíos
+
     return raw.filter(Boolean);
   };
 

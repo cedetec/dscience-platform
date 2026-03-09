@@ -55,12 +55,10 @@ export default function Preprocesamiento() {
   const [loadingCols, setLoadingCols] = useState(false);
   const [resultMsg, setResultMsg] = useState(null);
 
-  // 1. Cargar inicial
   useEffect(() => {
     getDocumentos().then(setDocs).catch(console.error);
   }, []);
 
-  // 2. Cargar columnas
   useEffect(() => {
     if (!selectedDocId) {
         setColumns([]);
