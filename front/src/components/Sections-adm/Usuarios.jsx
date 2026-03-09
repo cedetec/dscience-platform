@@ -96,7 +96,6 @@ function Admin_usuarios() {
 
       } catch (err) {
         console.warn("No se pudo conectar al backend (esperado en preview). Usando datos Mock.", err);
-        // Fallback a datos mock para que la preview funcione
         setRoles(MOCK_ROLES);
         setUsuarios(MOCK_USUARIOS); 
       } finally {

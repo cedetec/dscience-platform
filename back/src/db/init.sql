@@ -1,12 +1,11 @@
 -- ============================================
--- 🚀 Estructura base del proyecto DScience
--- PostgreSQL + referencias a MongoDB
+--    Estructura base del proyecto DScience
 -- ============================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ============================================
--- 🧩 Tabla: Rol
+--  Tabla: Rol
 -- ============================================
 CREATE TABLE rol (
     id SERIAL PRIMARY KEY,
@@ -14,7 +13,7 @@ CREATE TABLE rol (
 );
 
 -- ============================================
--- 👤 Tabla: Usuario
+-- Tabla: Usuario
 -- ============================================
 CREATE TABLE usuario (
     id SERIAL PRIMARY KEY,
@@ -26,33 +25,33 @@ CREATE TABLE usuario (
 );
 
 -- ============================================
--- 📄 Tabla: Documentos
+-- Tabla: Documentos
 -- ============================================
 CREATE TABLE documentos (
     id SERIAL PRIMARY KEY,
     titulo VARCHAR(255),
     owner_id INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
-    mongo_ref VARCHAR(255),  -- referencia al _id de Mongo
-    size BIGINT,          -- tamaño en bytes
+    mongo_ref VARCHAR(255),  
+    size BIGINT,          
     creado_en TIMESTAMP DEFAULT NOW()
 );
 
 -- ============================================
--- 🧪 Tabla: Datasets Procesados (Vectores)
+--  Tabla: Datasets Procesados 
 -- ============================================
 CREATE TABLE datasets_procesados (
     id SERIAL PRIMARY KEY,
     documento_original_id INTEGER REFERENCES documentos(id) ON DELETE CASCADE,
-    nombre_configuracion VARCHAR(150), -- Ej: "Normalizado sin columna ID"
-    target_column VARCHAR(100),        -- Ej: "Test Results" (NULL para clustering)
-    mongo_ref VARCHAR(255),            -- referencia al _id de Mongo (Colección: processed_data)
+    nombre_configuracion VARCHAR(150), 
+    target_column VARCHAR(100),        
+    mongo_ref VARCHAR(255),           
     task_type VARCHAR(255),
-    size BIGINT,                      -- tamaño en bytes        
+    size BIGINT,                              
     created_at TIMESTAMP DEFAULT NOW()
 );
 
 -- ============================================
--- 🤖 Tabla: Modelos
+--  Tabla: Modelos
 -- ============================================
 CREATE TABLE modelos (
     id SERIAL PRIMARY KEY,
@@ -64,19 +63,19 @@ CREATE TABLE modelos (
 );
 
 -- ============================================
--- 🧱 Tabla: VersionesModelos
+--  Tabla: VersionesModelos
 -- ============================================
 CREATE TABLE versiones_modelos (
     id SERIAL PRIMARY KEY,
     modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
     version VARCHAR(50),
-    modelo_uri TEXT,        -- ruta del modelo (archivo, endpoint, etc.)
-    mongo_ref VARCHAR(255), -- referencia al documento en Mongo
+    modelo_uri TEXT,        
+    mongo_ref VARCHAR(255), 
     created_at TIMESTAMP DEFAULT NOW()
 );
 
 -- ============================================
--- 🧮 Tabla: Entrenamientos
+--  Tabla: Entrenamientos
 -- ============================================
 CREATE TABLE entrenamientos (
     id SERIAL PRIMARY KEY,
@@ -89,7 +88,7 @@ CREATE TABLE entrenamientos (
 );
 
 -- ============================================
--- 🔍 Tabla: Inferencias
+--  Tabla: Inferencias
 -- ============================================
 CREATE TABLE inferencias (
     id SERIAL PRIMARY KEY,
@@ -100,10 +99,9 @@ CREATE TABLE inferencias (
 );
 
 -- ============================================
--- 🔗 Relaciones adicionales (N:M)
+-- Relaciones adicionales
 -- ============================================
 
--- Usuario usa modelos (N:M)
 CREATE TABLE usuario_modelo (
     usuario_id INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
     modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
@@ -132,7 +130,7 @@ CREATE TABLE training_runs (
 );
 
 -- ============================================
--- 🔹 Datos iniciales (Roles y Usuario demo)
+--  Datos iniciales 
 -- ============================================
 INSERT INTO rol (nombre) VALUES ('Admin'), ('Investigador'), ('Usuario');
 

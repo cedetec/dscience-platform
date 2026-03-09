@@ -39,7 +39,6 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
       responseType: 'stream'
     });
 
-    // RESPONDER AL FRONTEND
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
@@ -68,7 +67,7 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
 };
 
 // ==========================================
-// 2. ENDPOINT DE GUARDADO (PERSISTENCIA)
+// 2. ENDPOINT DE GUARDADO 
 // ==========================================
 router.post("/guardar", async (req, res) => {
   const { task_type, nombreModelo, datasetId, config, clusterNames } = req.body;
@@ -258,7 +257,6 @@ router.get("/disponibles", async (req, res) => {
 // ==========================================
 router.get("/stats", async (req, res) => {
     try {
-        // Contamos las versiones de modelos guardadas (listas para usar)
         const result = await pool.query("SELECT COUNT(*) FROM versiones_modelos");
         const count = parseInt(result.rows[0].count, 10);
         
@@ -282,7 +280,6 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
     }
 
     try {
-        // Obtener datos del modelo desde Postgres
         const sqlRes = await pool.query(
             `SELECT v.modelo_uri, v.mongo_ref, m.tipo_problema 
              FROM versiones_modelos v 
@@ -300,12 +297,8 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         }
         const inferenceEndpoint = INFERENCE_ENDPOINTS[tipo_problema];
         const pyUrl = `${SERVICES.inferencia}${inferenceEndpoint}`;
-
-        // Preparar FormData para enviar a Python
         const formData = new FormData();
         formData.append("file", req.file.buffer, req.file.originalname);
-        
-        // Enviar a Python 
         const pyRes = await axios.post(pyUrl, formData, {
             headers: { 
                 ...formData.getHeaders(),

@@ -30,21 +30,15 @@ const downloadDataset = async (req, res) => {
         }
 
         const { mongo_ref, nombre_configuracion } = pgRes.rows[0];
-
-        // Conectar a Mongo
         client = new MongoClient(MONGO_URI);
         await client.connect();
         const db = client.db(DB_NAME);
-
-        // Buscar el documento con los datos procesados
         const collection = db.collection('documentos_procesados'); 
         const doc = await collection.findOne({ _id: new ObjectId(mongo_ref) });
 
         if (!doc) {
             return res.status(404).json({ message: 'Datos no encontrados en Mongo' });
         }
-
-        // Lógica de Conversión
         if (format === 'csv') {
             const dataToConvert = doc.data || doc.filas || doc.results || [doc]; 
 
@@ -80,7 +74,6 @@ router.post("/upload", upload.single("file"), async (req, res) => {
   }
 
   try {
-    // Enviar al microservicio de ingesta 
     const formData = new FormData();
     formData.append("file", req.file.buffer, req.file.originalname);
 
@@ -94,7 +87,6 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 
     const { mongo_id, rows } = response.data;
 
-    // GUARDAr EN POSTGRES
     const pgResult = await pool.query(
       `INSERT INTO documentos (titulo, owner_id, mongo_ref, size, creado_en) 
        VALUES ($1, $2, $3, $4, NOW()) RETURNING *`,
@@ -168,20 +160,17 @@ router.get("/stats", async (req, res) => {
 });
 
 // ==========================================
-// Obtener columnas detectadas (Mongo)
+// Obtener columnas detectadas 
 // ==========================================
 router.get("/documentos/:id/columnas", async (req, res) => {
   const { id } = req.params;
   let client;
   
   try {
-    // Buscar referencia en Postgres
     const pgRes = await pool.query("SELECT mongo_ref FROM documentos WHERE id = $1", [id]);
     if (pgRes.rows.length === 0) return res.status(404).json({ error: "Documento no encontrado en SQL" });
     
     const mongoId = pgRes.rows[0].mongo_ref;
-
-    //Buscar en Mongo
     client = new MongoClient(MONGO_URI);
     await client.connect();
     const db = client.db(DB_NAME);
@@ -204,7 +193,7 @@ router.get("/documentos/:id/columnas", async (req, res) => {
 
 
 // ==========================================
-// Obtener datos crudos originales desde Mongo
+// Obtener datos desde Mongo
 // ==========================================
 router.get("/documentos/:id/preview", async (req, res) => {
   const { id } = req.params;
@@ -212,7 +201,6 @@ router.get("/documentos/:id/preview", async (req, res) => {
   let client;
 
   try {
-    //Buscar referencia en Postgres
     const pgRes = await pool.query("SELECT mongo_ref FROM documentos WHERE id = $1", [id]);
     
     let mongoId;
@@ -224,12 +212,10 @@ router.get("/documentos/:id/preview", async (req, res) => {
       mongoId = pgProcRes.rows[0].mongo_ref;
     }
 
-    // Conectar a Mongo y buscar los datos
     client = new MongoClient(MONGO_URI);
     await client.connect();
     const db = client.db(DB_NAME);
     
-    // Buscamos en raw_data usando el dataset_id 
     const rawData = await db.collection("raw_data")
       .find({ dataset_id: new ObjectId(mongoId) })
       .limit(LIMIT)

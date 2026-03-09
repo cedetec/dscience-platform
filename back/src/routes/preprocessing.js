@@ -4,19 +4,16 @@ import pool from "../db/postgres.js";
 
 const router = express.Router();
 
-// URL del microservicio Python 
 const PREPROCESSING_URL = "http://dscience-preprocessing:8005"; 
 
 router.post("/procesar", async (req, res) => {
   const { documento_id, config_name, target, drop_cols, task_type } = req.body;
 
   try {
-    // 1. Validaciones básicas
     if (!documento_id || !config_name) {
       return res.status(400).json({ ok: false, msg: "Faltan parámetros obligatorios" });
     }
 
-    // 2. Obtener el ID de Mongo
     const docQuery = await pool.query(
       "SELECT mongo_ref FROM documentos WHERE id = $1", 
       [documento_id]
@@ -28,7 +25,6 @@ router.post("/procesar", async (req, res) => {
     
     const dataset_id = docQuery.rows[0].mongo_ref;
 
-    // 3. Llamar al Microservicio de Python
     const response = await axios.post(`${PREPROCESSING_URL}/process`, {
         dataset_id: dataset_id,
         config_name: config_name,
@@ -43,7 +39,6 @@ router.post("/procesar", async (req, res) => {
 
     const { processed_id, features_count, rows_count, file_size } = response.data;
 
-    // 4. Guardar en PostgreSQL 
     await pool.query(
         `INSERT INTO datasets_procesados 
         (documento_original_id, nombre_configuracion, target_column, mongo_ref, size, task_type, created_at)
@@ -54,11 +49,10 @@ router.post("/procesar", async (req, res) => {
             target, 
             processed_id, 
             file_size || 0,
-            task_type || 'clustering' // Guardado correcto en SQL
+            task_type || 'clustering' 
         ]
     );
 
-    // 5. Responder al Frontend
     res.json({
         ok: true,
         msg: "Preprocesamiento completado exitosamente",

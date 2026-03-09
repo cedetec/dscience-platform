@@ -8,7 +8,7 @@ import modelosRoutes from "./src/routes/modelos.js";
 const app = express();
 app.use(
   cors({
-    origin: ["http://localhost:8081", "http://localhost:3000"], // puerto del front
+    origin: ["http://localhost:8081", "http://localhost:3000"], 
     credentials: true,
   })
 );

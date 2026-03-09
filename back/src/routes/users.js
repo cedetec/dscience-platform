@@ -29,7 +29,6 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Eliminar usuario
 router.delete("/:id", async (req, res) => {
   try {
     await pool.query("DELETE FROM usuario WHERE id = $1", [req.params.id]);
@@ -40,7 +39,6 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// traer roles
 router.get("/roles", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM rol ORDER BY id ASC");
