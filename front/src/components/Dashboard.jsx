@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import MyModels from "./Sections/MyModels"; 
+import HistorialInferencias from "./Sections/Inference/HistorialInferencias"; // 1. NUEVO IMPORT
 
 // ICONOS
 import { 
@@ -10,10 +11,11 @@ import {
     LayoutGrid,   
     BrainCircuit, 
     Tags,         
-    Boxes        
+    Boxes,
+    History // 2. NUEVO ICONO        
 } from "lucide-react";
 
- function Dashboard() {
+function Dashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [selectedMenu, setSelectedMenu] = useState("lab-all");
@@ -28,6 +30,7 @@ import {
     const handleLogout = () => {
         console.log("Sesión cerrada");
         localStorage.removeItem("user"); 
+        localStorage.removeItem("token"); // Buena práctica limpiar también el token
         navigate("/"); 
     };
 
@@ -38,7 +41,10 @@ import {
             case "lab-prediction": return <MyModels initialFilter="prediction" />;
             case "lab-classification": return <MyModels initialFilter="classification" />;
             case "lab-clustering": return <MyModels initialFilter="clustering" />;
-            // Puedes agregar vistas para optimización o visión computacional en el futuro
+            
+            // 3. NUEVA VISTA EN EL ENRUTADOR
+            case "historial": return <HistorialInferencias />; 
+            
             default: return <MyModels initialFilter="all" />;
         }
     };
@@ -47,12 +53,11 @@ import {
     const getNavItemClass = (menuName) => {
         const baseClass = "nav-link d-flex align-items-center gap-3 py-2 px-3 mb-2 rounded transition-all cursor-pointer";
         return selectedMenu === menuName 
-            ? `${baseClass} active fw-bold shadow-sm` // Activo: Usa el color primario de Bootstrap
-            : `${baseClass} text-white text-opacity-75 bg-hover-dark`; // Inactivo
+            ? `${baseClass} active fw-bold shadow-sm` 
+            : `${baseClass} text-white text-opacity-75 bg-hover-dark`; 
     };
 
     return (
-        // Contenedor principal: Flexbox, altura 100% del viewport, sin scroll global
         <div className="d-flex vh-100 overflow-hidden bg-light">
             
             {/* SIDEBAR */}
@@ -110,6 +115,21 @@ import {
                             <Boxes size={18} /> Clustering
                         </button>
                     </nav>
+
+                    {/* 4. NUEVA SECCIÓN DE ACTIVIDAD */}
+                    <hr className="border-secondary border-opacity-50 my-3" />
+                    
+                    <p className="text-muted small fw-bold text-uppercase tracking-wider mb-3 px-2">
+                        Actividad
+                    </p>
+                    <nav className="nav nav-pills flex-column">
+                        <button 
+                            onClick={() => setSelectedMenu("historial")} 
+                            className={`btn text-start ${getNavItemClass("historial")}`}
+                        >
+                            <History size={18} /> Historial de uso
+                        </button>
+                    </nav>
                 </div>
 
                 {/* Footer del Sidebar (Logout) */}
@@ -124,7 +144,6 @@ import {
             </aside>
 
             {/* MAIN CONTENT */}
-            {/* flex-grow-1 hace que tome el resto del espacio, overflow-y-auto permite scroll interno */}
             <main className="flex-grow-1 overflow-y-auto bg-light position-relative">
                 <div className="p-4 p-md-5 w-100 mx-auto" style={{ maxWidth: "1600px" }}>
                     {renderContent()}
@@ -133,5 +152,6 @@ import {
 
         </div>
     );
- 
-}   export default Dashboard;
+}
+
+export default Dashboard;

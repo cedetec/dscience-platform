@@ -3,13 +3,20 @@ import io
 import joblib
 import pandas as pd
 import numpy as np
-
+from pymongo import MongoClient
+from datetime import datetime
 from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sklearn.neighbors import KNeighborsClassifier
+from bson import ObjectId
+from fastapi import HTTPException
 
 app = FastAPI(title="Inference Service")
+
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
+client = MongoClient(MONGO_URI)
+db = client["dscience_db"]
 
 MODELS_DIR = Path(os.getenv("MODELS_DIR", "/app/models_storage")).resolve()
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -21,6 +28,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+def save_inference_to_mongo(file_name: str, model_path: str, algorithm: str, results: list):
+    try:
+        safe_results = convert_numpy(results)
+        
+        doc = {
+            "file_name": file_name,
+            "model_path": model_path,
+            "algorithm": algorithm,
+            "total_rows": len(safe_results),
+            "created_at": datetime.utcnow(),
+            "details": safe_results 
+        }
+        res = db.inference_results.insert_one(doc)
+        return str(res.inserted_id)
+    except Exception as e:
+        print(f"Error guardando inferencia en Mongo: {e}")
+        return None
 
 
 def convert_numpy(obj):
@@ -175,9 +200,12 @@ async def predict_classification(
 
             results.append(row)
 
+        mongo_id = save_inference_to_mongo(file.filename, x_model_path, "classification", results)
+
         return convert_numpy({
             "preview": results[:100],
-            "total_rows": len(results)
+            "total_rows": len(results),
+            "mongo_id": mongo_id
         })
 
     except HTTPException:
@@ -249,9 +277,12 @@ async def predict_clustering(
             
             results.append(row)
 
+        mongo_id = save_inference_to_mongo(file.filename, x_model_path, "clustering", results)
+
         return convert_numpy({
             "preview": results[:100],
-            "total_rows": len(results)
+            "total_rows": len(results),
+            "mongo_id": mongo_id
         })
 
     except HTTPException:
@@ -296,9 +327,14 @@ async def predict_prediction(
             row["Valor_Predicho"] = round(float(val), 2)
             results.append(row)
 
+
+        mongo_id = save_inference_to_mongo(file.filename, x_model_path, "prediction", results)
+
+
         return convert_numpy({
             "preview": results[:100],
-            "total_rows": len(results)
+            "total_rows": len(results),
+            "mongo_id": mongo_id
         })
 
     except HTTPException:
@@ -307,3 +343,29 @@ async def predict_prediction(
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error en inferencia de predicción: {str(e)}")
+
+
+
+# ==========================================
+# 4. ENDPOINT PARA OBTENER DETALLE HISTÓRICO
+# ==========================================
+@app.get("/api/inference-detail/{mongo_id}")
+async def get_inference_detail(mongo_id: str):
+    try:
+        if not ObjectId.is_valid(mongo_id):
+            raise HTTPException(status_code=400, detail="ID de Mongo inválido")
+            
+        doc = db.inference_results.find_one({"_id": ObjectId(mongo_id)})
+        
+        if not doc:
+            raise HTTPException(status_code=404, detail="Detalle no encontrado en MongoDB")
+            
+        # Convertir el ObjectId a string para poder enviarlo como JSON
+        doc["_id"] = str(doc["_id"])
+        
+        return {"ok": True, "data": doc}
+        
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error al obtener detalle: {str(e)}")

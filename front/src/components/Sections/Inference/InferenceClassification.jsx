@@ -34,7 +34,14 @@ export default function InferenceClassification({ model, onBack }) {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("version_id", model.id);
-
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        const currentUser = JSON.parse(userStr);
+        formData.append("usuario_id", currentUser.id);
+      } else {
+        alert("Tu sesión ha expirado, por favor inicia sesión nuevamente.");
+        return;
+      }
       const res = await inferirModelo(formData);
       const preview = res?.preview ?? [];
 

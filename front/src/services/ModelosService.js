@@ -91,14 +91,6 @@ export const runPredictionStream = (config, onProgress, onError) => {
   return streamRequest("/prediction", config, onProgress, onError);
 };
 
-/**
- * Ejecuta Optimización
- * URL Node: POST /api/modelos/optimization
- */
-export const runOptimizationStream = (config, onProgress, onError) => {
-  return streamRequest("/optimization", config, onProgress, onError);
-};
-
 
 /**
  * Guarda el modelo entrenado en el microservicio de IA y registra la versión en Postgres
@@ -145,12 +137,11 @@ export const getModelos = async (tipo) => {
 /**
  * Realiza la inferencia usando un modelo guardado.
  * POST /api/modelos/inferir
- * @param {FormData} formData - Debe contener 'file' y 'version_id'
+ * @param {FormData} formData 
  */
 export const inferirModelo = async (formData) => {
   try {
-    // ⚠️ CAMBIO CRÍTICO: No poner headers 'Content-Type' aquí.
-    // El navegador lo hace automático al detectar FormData.
+  
     const response = await fetch(`${BASE_URL}/inferir`, {
       method: "POST",
       body: formData, 
@@ -177,17 +168,7 @@ export const inferirModelo = async (formData) => {
 // HISTORIAL DE ENTRENAMIENTOS (training_runs)
 // ==========================================
 
-/**
- * Lista training_runs con filtros
- * GET /api/modelos/training-runs
- *
- * filtros:
- *  - algoritmo: "all" | "prediction" | "classification" | "clustering" | ...
- *  - from: "YYYY-MM-DD" o ISO (timestamptz)
- *  - to:   "YYYY-MM-DD" o ISO (timestamptz)
- *  - q: texto (nombre modelo, version o run_id)
- *  - limit / offset
- */
+
 export const getTrainingRuns = async (filters = {}) => {
   const params = new URLSearchParams();
 
@@ -214,4 +195,60 @@ export const getTrainingRun = async (runId) => {
 
   if (!res.ok) throw new Error(data.msg || data.error || "Error cargando training run");
   return data;
+};
+
+
+/**
+ * Obtiene el historial de inferencias
+ * GET /api/modelos/inferencias
+ */
+export const getHistorialInferencias = async (usuario_id, rol_id, limit = 50, offset = 0) => {
+  try {
+    const params = new URLSearchParams({
+      usuario_id: usuario_id,
+      rol_id: rol_id,
+      limit: limit,
+      offset: offset
+    });
+
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${BASE_URL}/inferencias?${params.toString()}`, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+    
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) throw new Error(data.msg || data.error || "Error cargando historial de inferencias");
+    return data;
+  } catch (error) {
+    console.error("Error en getHistorialInferencias:", error);
+    throw error;
+  }
+};
+
+
+/**
+ * Obtiene el dataset completo de una inferencia específica
+ * GET /api/modelos/inferencias/:id/detalle
+ */
+export const getDetalleInferencia = async (inferencia_id, usuario_id, rol_id) => {
+  try {
+    const params = new URLSearchParams({
+      usuario_id: usuario_id,
+      rol_id: rol_id
+    });
+
+    const res = await fetch(`${BASE_URL}/inferencias/${inferencia_id}/detalle?${params.toString()}`);
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.msg || data.error || "Error al cargar el detalle");
+    return data;
+  } catch (error) {
+    console.error("Error en getDetalleInferencia:", error);
+    throw error;
+  }
 };

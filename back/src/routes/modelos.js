@@ -274,6 +274,7 @@ router.get("/stats", async (req, res) => {
 // ==========================================
 router.post("/inferir", upload.single("file"), async (req, res) => {
     const { version_id } = req.body;
+    const usuario_id = req.body.usuario_id || req.headers['x-usuario-id'];
 
     if (!req.file || !version_id) {
         return res.status(400).json({ msg: "Falta archivo o ID de modelo" });
@@ -295,10 +296,13 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         if (!SERVICES[tipo_problema]) {
             return res.status(400).json({ msg: `Servicio no configurado para ${tipo_problema}` });
         }
+        
         const inferenceEndpoint = INFERENCE_ENDPOINTS[tipo_problema];
         const pyUrl = `${SERVICES.inferencia}${inferenceEndpoint}`;
+        
         const formData = new FormData();
         formData.append("file", req.file.buffer, req.file.originalname);
+        
         const pyRes = await axios.post(pyUrl, formData, {
             headers: { 
                 ...formData.getHeaders(),
@@ -306,14 +310,37 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
                 "x-mongo-ref": mongo_ref
             }
         });
+  
+        const idUsuario = usuario_id ? parseInt(usuario_id) : 1;
+        const mongoDetailRef = pyRes.data.mongo_id || null; 
+        await pool.query(
+            `INSERT INTO inferencias (version_modelo_id, usuario_id, mongo_detail_ref, created_at)
+             VALUES ($1, $2, $3, NOW())`,
+            [version_id, idUsuario, mongoDetailRef]
+        );
 
         res.json(pyRes.data);
 
-    } catch (error) {
-        res.status(500).json({ msg: "Error procesando inferencia en el servidor" });
+} catch (error) {
+    console.error("--- ERROR EN /INFERIR ---");
+    console.error(error.message);
+    
+    // Si el error viene de Axios (microservicio Python)
+    if (error.response) {
+        console.error("Respuesta de Python:", error.response.data);
+        return res.status(500).json({ 
+            msg: "Error en el microservicio de IA", 
+            detalle: error.response.data 
+        });
     }
-});
 
+    // Si es otro error (ej. Postgres)
+    res.status(500).json({ 
+        msg: "Error interno del servidor Node", 
+        error: error.message 
+    });
+}
+});
 // ==========================================
 // 6. Historial
 // ==========================================
@@ -395,6 +422,106 @@ router.get("/training-runs", async (req, res) => {
     console.error(e);
     res.status(500).json({ msg: "Error listando training_runs" });
   }
+});
+// ==========================================
+// 7. HISTORIAL DE INFERENCIAS
+// ==========================================
+router.get("/inferencias", async (req, res) => {
+
+
+    const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
+    const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
+    
+    const limit = parseInt(req.query.limit) || 50;
+    const offset = parseInt(req.query.offset) || 0;
+
+    if (!usuario_id || !rol_id) {
+        return res.status(401).json({ msg: "Falta identificación de usuario (usuario_id, rol_id)" });
+    }
+
+    // Consulta base haciendo JOIN con tablas relevantes
+    let sql = `
+        SELECT 
+            i.id AS inferencia_id,
+            i.created_at,
+            i.mongo_detail_ref,
+            u.nombre AS nombre_usuario,
+            u.email AS email_usuario,
+            m.nombre AS nombre_modelo,
+            m.tipo_problema,
+            vm.version
+        FROM inferencias i
+        JOIN usuario u ON i.usuario_id = u.id
+        JOIN versiones_modelos vm ON i.version_modelo_id = vm.id
+        JOIN modelos m ON vm.modelo_id = m.id
+    `;
+
+    const params = [];
+    let paramCount = 1;
+
+
+    if (rol_id !== 1) {
+        sql += ` WHERE i.usuario_id = $${paramCount}`;
+        params.push(usuario_id);
+        paramCount++;
+    }
+
+    // Ordenamiento y Paginación
+    sql += ` ORDER BY i.created_at DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    params.push(limit, offset);
+
+    try {
+        const { rows } = await pool.query(sql, params);
+        res.json(rows);
+    } catch (error) {
+        console.error("Error obteniendo historial de inferencias:", error);
+        res.status(500).json({ msg: "Error al obtener el historial de inferencias" });
+    }
+});
+// ==========================================
+// 8. OBTENER DETALLE DE UNA INFERENCIA
+// ==========================================
+router.get("/inferencias/:id/detalle", async (req, res) => {
+    const inferenciaId = req.params.id;
+    const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
+    const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
+
+    if (!usuario_id || !rol_id) {
+        return res.status(401).json({ msg: "Falta identificación de usuario" });
+    }
+
+    try {
+        // 1. Buscar la inferencia en PostgreSQL para ver de quién es y cuál es su ID de Mongo
+        const sql = `SELECT mongo_detail_ref, usuario_id FROM inferencias WHERE id = $1`;
+        const { rows } = await pool.query(sql, [inferenciaId]);
+
+        if (rows.length === 0) {
+            return res.status(404).json({ msg: "Inferencia no encontrada en el historial" });
+        }
+        
+        const inferencia = rows[0];
+
+        // 2. Lógica de seguridad: Si no es admin (rol 1) y no es el dueño, denegar acceso
+        if (rol_id !== 1 && inferencia.usuario_id !== usuario_id) {
+            return res.status(403).json({ msg: "No tienes permiso para ver el detalle de esta inferencia" });
+        }
+
+        if (!inferencia.mongo_detail_ref) {
+            return res.status(404).json({ msg: "Esta inferencia no tiene un dataset detallado guardado" });
+        }
+
+        // 3. Solicitar los datos a Python
+        const pyUrl = `${SERVICES.inferencia}/api/inference-detail/${inferencia.mongo_detail_ref}`;
+        const pyRes = await axios.get(pyUrl);
+
+        res.json(pyRes.data);
+
+    } catch (error) {
+        console.error("Error obteniendo detalle de inferencia:", error.message);
+        // Rescatar el error específico de Python si existe
+        const errorMsg = error.response?.data?.detail || "Error interno al obtener el detalle del microservicio";
+        res.status(500).json({ msg: errorMsg });
+    }
 });
 
 router.get("/training-runs/:run_id", async (req, res) => {
