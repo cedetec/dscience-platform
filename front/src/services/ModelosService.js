@@ -242,7 +242,15 @@ export const getDetalleInferencia = async (inferencia_id, usuario_id, rol_id) =>
       rol_id: rol_id
     });
 
-    const res = await fetch(`${BASE_URL}/inferencias/${inferencia_id}/detalle?${params.toString()}`);
+    const token = localStorage.getItem("token"); // <- 1. Rescatamos el token
+
+    const res = await fetch(`${BASE_URL}/inferencias/${inferencia_id}/detalle?${params.toString()}`, {
+      headers: {
+        "Authorization": `Bearer ${token}`, // <- 2. Lo enviamos en la petición
+        "Content-Type": "application/json"
+      }
+    });
+    
     const data = await res.json();
 
     if (!res.ok) throw new Error(data.msg || data.error || "Error al cargar el detalle");

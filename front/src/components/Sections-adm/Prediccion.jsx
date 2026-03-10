@@ -104,6 +104,7 @@ export default function PredictionView() {
           setAvailableColumns([ds.target]); 
       } else {
           try {
+            const token = localStorage.getItem("token");
               const res = await fetch(`${BASE_URL}/ingesta/documentos/${ds.sqlId}/preview?limit=1`, {
                   headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
               });

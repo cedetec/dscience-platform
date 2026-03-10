@@ -8,11 +8,8 @@ import {
     Database, 
     Download, 
     FileText, 
-    ChevronDown, 
     Search, 
-    Filter,
-    User as UserIcon,
-    ArrowLeft
+    User as UserIcon
 } from 'lucide-react';
 import * as XLSX from "xlsx";
 
@@ -21,8 +18,10 @@ export default function HistorialInferencias() {
     const [loading, setLoading] = useState(true);
     const [downloadingId, setDownloadingId] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
+    
+    const [openDropdownId, setOpenDropdownId] = useState(null);
 
-    // 1. Obtener datos  de sesión
+    // 1. Obtener datos de sesión
     const userStr = localStorage.getItem("user");
     const currentUser = userStr ? JSON.parse(userStr) : { id: null, rol_id: null };
 
@@ -36,7 +35,6 @@ export default function HistorialInferencias() {
                 setHistorial(data);
             } catch (error) {
                 console.error("Error al cargar historial", error);
-                alert("No se pudo cargar el historial.");
             } finally {
                 setLoading(false);
             }
@@ -50,24 +48,35 @@ export default function HistorialInferencias() {
         item.nombre_usuario?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    // 3. Lógica de Descarga 
+    // 3. Lógica para abrir/cerrar el menú
+    const toggleDropdown = (id) => {
+        if (openDropdownId === id) {
+            setOpenDropdownId(null); 
+        } else {
+            setOpenDropdownId(id); 
+        }
+    };
+
+    // 4. Lógica de Descarga 
     const handleDownloadDetail = async (item, format = 'xlsx') => {
         setDownloadingId(item.inferencia_id);
+        setOpenDropdownId(null); // Cierra el menú al hacer clic
+        
         try {
-            // Obtener datos desde MongoDB a través de Node.js
             const response = await getDetalleInferencia(
                 item.inferencia_id, 
                 currentUser.id, 
                 currentUser.rol_id
             );
 
-            const fullData = response.data?.details; // El array completo de MongoDB
+            const fullData = response.data?.details; 
 
             if (!fullData || fullData.length === 0) {
                 throw new Error("No hay registros detallados para esta inferencia.");
             }
 
-            const fileName = `Reporte_${item.nombre_modelo.replace(/\s+/g, '_')}_${item.inferencia_id}`;
+            const nombreSeguro = (item.nombre_modelo || "Modelo").replace(/[^\w-]+/g, '_');
+            const fileName = `Reporte_${nombreSeguro}_${item.inferencia_id}`;
 
             if (format === 'xlsx') {
                 const ws = XLSX.utils.json_to_sheet(fullData);
@@ -89,6 +98,7 @@ export default function HistorialInferencias() {
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
+                URL.revokeObjectURL(url);
             }
 
         } catch (error) {
@@ -121,15 +131,15 @@ export default function HistorialInferencias() {
                     <input 
                         type="text" 
                         className="form-control border-start-0" 
-                        placeholder="Buscar por modelo o usuario..." 
+                        placeholder="Buscar modelo o usuario..." 
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </header>
 
-            <div className="card border-0 shadow-sm overflow-hidden">
-                <div className="table-responsive">
+            <div className="card border-0 shadow-sm overflow-visible">
+                <div className="table-responsive" style={{ overflow: "visible" }}>
                     <table className="table table-hover align-middle mb-0">
                         <thead className="table-light border-bottom">
                             <tr>
@@ -190,11 +200,11 @@ export default function HistorialInferencias() {
 
                                     <td className="text-end px-4">
                                         {item.mongo_detail_ref ? (
-                                            <div className="dropdown d-inline-block">
+                                            <div className="position-relative d-inline-block">
+                                                {/* BOTÓN REACTIVO */}
                                                 <button 
-                                                    className="btn btn-dark btn-sm d-flex align-items-center gap-2 shadow-sm dropdown-toggle"
-                                                    type="button"
-                                                    data-bs-toggle="dropdown"
+                                                    className="btn btn-dark btn-sm d-flex align-items-center gap-2 shadow-sm"
+                                                    onClick={() => toggleDropdown(item.inferencia_id)}
                                                     disabled={downloadingId === item.inferencia_id}
                                                 >
                                                     {downloadingId === item.inferencia_id 
@@ -202,24 +212,27 @@ export default function HistorialInferencias() {
                                                         : <Download size={14} />}
                                                     Descargar Resultados
                                                 </button>
-                                                <ul className="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                                                    <li>
+                                                
+                                                {/* MENÚ DESPLEGABLE CONTROLADO POR ESTADO */}
+                                                {openDropdownId === item.inferencia_id && (
+                                                    <div 
+                                                        className="dropdown-menu dropdown-menu-end shadow-sm border show" 
+                                                        style={{ position: 'absolute', top: '100%', right: 0, zIndex: 1050, marginTop: '0.25rem' }}
+                                                    >
                                                         <button 
                                                             className="dropdown-item d-flex align-items-center gap-2 py-2" 
                                                             onClick={() => handleDownloadDetail(item, 'xlsx')}
                                                         >
                                                             <FileText size={14} className="text-success" /> Formato Excel (.xlsx)
                                                         </button>
-                                                    </li>
-                                                    <li>
                                                         <button 
                                                             className="dropdown-item d-flex align-items-center gap-2 py-2" 
                                                             onClick={() => handleDownloadDetail(item, 'csv')}
                                                         >
                                                             <Database size={14} className="text-secondary" /> Formato CSV (.csv)
                                                         </button>
-                                                    </li>
-                                                </ul>
+                                                    </div>
+                                                )}
                                             </div>
                                         ) : (
                                             <span className="text-muted small italic">Datos no persistidos</span>
@@ -234,7 +247,7 @@ export default function HistorialInferencias() {
             
             <footer className="mt-4 text-center">
                 <small className="text-muted">
-                    Mostrando {filteredHistorial.length} registros de inferencia guardados en MongoDB.
+                    Mostrando {filteredHistorial.length} registros de inferencia.
                 </small>
             </footer>
         </div>
