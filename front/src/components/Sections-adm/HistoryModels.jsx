@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Search, RefreshCw, Filter, CalendarDays, Info } from "lucide-react";
+import { Search, RefreshCw, Filter, CalendarDays, Info, User } from "lucide-react";
 import { getTrainingRuns, getTrainingRun } from "../../services/ModelosService";
 
 const BadgeAlg = ({ alg }) => {
@@ -275,6 +275,7 @@ export default function AdminTrainingHistory() {
                         <th>Modelo</th>
                         <th>Tipo</th>
                         <th>Versión</th>
+                        <th>Usuario</th> {/* NUEVA COLUMNA */}
                         <th>Inicio</th>
                         <th className="text-end">Acción</th>
                       </tr>
@@ -288,7 +289,7 @@ export default function AdminTrainingHistory() {
                           onClick={() => loadDetail(r.run_id)}
                         >
                           <td>
-                            <div className="fw-bold text-truncate" style={{ maxWidth: 320 }}>
+                            <div className="fw-bold text-truncate" style={{ maxWidth: 250 }}>
                               {r.nombre_modelo ?? "—"}
                             </div>
                             <small className="text-muted">Run ID: {r.run_id}</small>
@@ -299,7 +300,18 @@ export default function AdminTrainingHistory() {
                               {r.version ?? "—"}
                             </span>
                           </td>
-                          <td className="text-muted">
+                          
+                          {/* NUEVO DATO EN TABLA */}
+                          <td>
+                            <div className="d-flex align-items-center gap-2">
+                                <User size={14} className="text-muted" />
+                                <span className="small text-truncate" style={{ maxWidth: 100 }} title={r.creador_nombre || "Desconocido"}>
+                                    {r.creador_nombre || "Sistema"}
+                                </span>
+                            </div>
+                          </td>
+
+                          <td className="text-muted small">
                             {r.started_at ? new Date(r.started_at).toLocaleString() : "—"}
                           </td>
                           <td className="text-end">
@@ -362,7 +374,19 @@ export default function AdminTrainingHistory() {
                         {detailView.ended_at ? new Date(detailView.ended_at).toLocaleString() : "—"}
                       </div>
                     </div>
-                    <div className="col-md-6">
+
+                    {/* NUEVO: USUARIO QUE ENTRENÓ */}
+                    <div className="col-12">
+                      <div className="small text-muted">Realizado por</div>
+                      <div className="fw-semibold text-primary d-flex align-items-center gap-2">
+                        <User size={16} /> 
+                        {detailView.creador_nombre 
+                            ? `${detailView.creador_nombre} (${detailView.creador_email})` 
+                            : "Sistema / Desconocido"}
+                      </div>
+                    </div>
+
+                    <div className="col-md-12 mt-2">
                       <div className="small text-muted">Dataset</div>
                       <div className="fw-semibold">{detailView.dataset_name ?? "No disponible"}</div>
                       {detailView.dataset_path && (

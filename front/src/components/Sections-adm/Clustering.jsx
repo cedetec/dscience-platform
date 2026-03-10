@@ -14,7 +14,6 @@ import { runClusteringStream, saveTrainedModel, getModelos } from '../../service
 import { getDocumentosProcesados } from '../../services/datasetService';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-const token = localStorage.getItem("token") || "";
 
 // --- HELPER LOCAL: Formato de Bytes ---
 const formatBytes = (bytes, decimals = 2) => {
@@ -32,6 +31,16 @@ const Card = ({ children, className = "" }) => (
   </div>
 );
 
+const Badge = ({ children, type = "secondary" }) => {
+  const bgClass = {
+    secondary: "bg-secondary",
+    success: "bg-success",
+    orange: "bg-warning text-dark",
+    purple: "bg-primary text-white" 
+  };
+  return <span className={`badge ${bgClass[type]} rounded-pill`}>{children}</span>;
+};
+
 const CLUSTER_COLORS = ['#7c3aed', '#db2777', '#059669', '#d97706', '#2563eb', '#dc2626', '#6366f1'];
 
 const MODEL_TYPES = [
@@ -39,7 +48,6 @@ const MODEL_TYPES = [
   { id: 'dbscan', name: 'DBSCAN', type: 'Densidad' },
   { id: 'gmm', name: 'Gaussian Mixture Models', type: 'Probabilístico' },
 ];
-
 
 const ClusterNameInput = memo(({ index, initialName, onConfirm }) => {
     const [localName, setLocalName] = useState(initialName || '');
@@ -111,7 +119,6 @@ export default function ClusteringView() {
 
   const isPredictive = ['kmeans', 'gmm'].includes(modelType);
 
-
   useEffect(() => {
     const initData = async () => {
       setLoadingData(true);
@@ -128,11 +135,12 @@ export default function ClusteringView() {
           size: formatBytes(doc.size),
           type: 'Vectorizado'
         }));
+        
         setDatasets(formatted);
         if (formatted.length > 0) {
-            setSelectedDataset(formatted[0].id);
-            setSelectedDocSQLId(formatted[0].sqlId);
+            handleSelectDataset(formatted[0].id);
         }
+        
         const modelosPrevios = await getModelos('clustering');
         setExistingModels(modelosPrevios);
       } catch (error) {
@@ -144,9 +152,12 @@ export default function ClusteringView() {
     initData();
   }, []);
 
-  const handleSelectDataset = (ds) => {
-      setSelectedDataset(ds.id);
-      setSelectedDocSQLId(ds.sqlId);
+  const handleSelectDataset = (dsId) => {
+      setSelectedDataset(dsId);
+      const doc = datasets.find(d => d.id === dsId);
+      if (doc) {
+          setSelectedDocSQLId(doc.sqlId);
+      }
   };
 
   const handleConfirmClusterName = (index, newName) => {
@@ -217,6 +228,7 @@ export default function ClusteringView() {
     setIsExporting(true);
 
     try {
+        const token = localStorage.getItem("token") || "";
         const response = await fetch(`${BASE_URL}/ingesta/documentos/${selectedDocSQLId}/preview?limit=100000`, {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
         });
@@ -359,38 +371,36 @@ export default function ClusteringView() {
           {/* PANEL IZQUIERDO */}
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
-              {/* SELECTOR DATOS */}
+              {/* SELECTOR DATOS (Ahora usando Select) */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
                   <h5 className="mb-0 fw-bold">1. Dataset</h5>
                 </div>
-                <div className="d-flex flex-column gap-2" style={{maxHeight: '250px', overflowY: 'auto'}}>
-                    {datasets.map((ds) => (
-                    <div 
-                        key={ds.id}
-                        onClick={() => status !== 'training' && handleSelectDataset(ds)}
-                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
-                        style={{ 
-                        borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
-                        backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff'
-                        }}
-                    >
-                        <div className="d-flex align-items-center gap-3 overflow-hidden">
-                        <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
-                        <div className="text-truncate">
-                            <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>
-                            {ds.name}
-                            </p>
-                            <small className="text-muted">
-                            {ds.size}
-                            </small>
-                        </div>
-                        </div>
-                        {selectedDataset === ds.id && <CheckCircle size={16} color="#7c3aed" />}
+                
+                {loadingData ? (
+                    <div className="text-center py-4 text-muted small"><RefreshCw className="spin-animation mb-1"/> Cargando...</div>
+                ) : (
+                    <div>
+                        <select 
+                            className="form-select border-primary bg-light mb-2" 
+                            style={{ borderColor: '#7c3aed' }}
+                            value={selectedDataset} 
+                            onChange={e => handleSelectDataset(e.target.value)}
+                            disabled={status === 'training' || datasets.length === 0}
+                        >
+                            {datasets.length === 0 && <option value="">No hay datasets disponibles</option>}
+                            {datasets.map(ds => (
+                                <option key={ds.id} value={ds.id}>
+                                    {ds.name} ({ds.size})
+                                </option>
+                            ))}
+                        </select>
+                        <small className="text-muted d-flex align-items-center gap-1 mt-2">
+                           <Info size={14}/> Selecciona un dataset procesado sin variable Target.
+                        </small>
                     </div>
-                    ))}
-                </div>
+                )}
               </Card>
 
               {/* CONFIGURACIÓN */}
@@ -409,13 +419,13 @@ export default function ClusteringView() {
                     
                     {modelType === 'dbscan' ? (
                        <div className="row g-2">
-                          <div className="col-6"><label className="small text-muted">Epsilon</label><input type="number" step="0.1" className="form-control" value={eps} onChange={e => setEps(e.target.value)} /></div>
-                          <div className="col-6"><label className="small text-muted">Min Samples</label><input type="number" className="form-control" value={minSamples} onChange={e => setMinSamples(e.target.value)} /></div>
+                          <div className="col-6"><label className="small text-muted">Epsilon</label><input type="number" step="0.1" className="form-control" value={eps} onChange={e => setEps(e.target.value)} disabled={status === 'training'}/></div>
+                          <div className="col-6"><label className="small text-muted">Min Samples</label><input type="number" className="form-control" value={minSamples} onChange={e => setMinSamples(e.target.value)} disabled={status === 'training'}/></div>
                        </div>
                     ) : (
                        <div className="row g-2">
-                          <div className="col-6"><label className="small text-muted">Clusters (K)</label><input type="number" className="form-control" value={clustersK} onChange={e => setClustersK(e.target.value)} /></div>
-                          <div className="col-6"><label className="small text-muted">Max Iter</label><input type="number" className="form-control" value={maxIter} onChange={e => setMaxIter(e.target.value)} /></div>
+                          <div className="col-6"><label className="small text-muted">Clusters (K)</label><input type="number" className="form-control" value={clustersK} onChange={e => setClustersK(e.target.value)} disabled={status === 'training'}/></div>
+                          <div className="col-6"><label className="small text-muted">Max Iter</label><input type="number" className="form-control" value={maxIter} onChange={e => setMaxIter(e.target.value)} disabled={status === 'training'}/></div>
                        </div>
                     )}
 
@@ -431,13 +441,16 @@ export default function ClusteringView() {
                         <button 
                             onClick={startClustering} 
                             disabled={status === 'training' || !selectedDataset}
-                            className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0"
-                            style={{ backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed' }}
+                            className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
+                            style={{ 
+                                backgroundColor: status === 'training' ? '#cbd5e1' : '#7c3aed',
+                                cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                            }}
                         >
                             {status === 'training' ? (
                                 <><RefreshCw className="spin-animation" size={20}/> Entrenando...</>
                             ) : (
-                                <><Play size={20}/> Ejecutar</>
+                                <><Play size={20}/> Iniciar Análisis</>
                             )}
                         </button>
                     )}
@@ -449,9 +462,9 @@ export default function ClusteringView() {
 
           {/* PANEL DERECHO */}
           <div className="col-lg-8">
-             
+             <div className="d-flex flex-column gap-4">
              {/* MONITOR  */}
-             <Card className="mb-4 position-relative overflow-hidden">
+             <Card className="position-relative overflow-hidden">
                  {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.5s ease', backgroundColor: '#7c3aed' }}></div>}
                  <div className="d-flex justify-content-between align-items-start mb-3">
                     <div className="d-flex align-items-center gap-2">
@@ -464,56 +477,62 @@ export default function ClusteringView() {
                     </div>
                  </div>
                  
-                 <div style={{ width: '100%', height: '150px' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trainingLogs}>
-                        <defs>
-                          <linearGradient id="colorInertia" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.2}/>
-                            <stop offset="95%" stopColor="#7c3aed" stopOpacity={0}/>
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                        <Area type="monotone" dataKey="inertia" stroke="#7c3aed" strokeWidth={3} fillOpacity={1} fill="url(#colorInertia)" isAnimationActive={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                 <div className="bg-light rounded border p-2 position-relative" style={{ height: '150px' }}>
+                    {trainingLogs.length === 0 ? (
+                         <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
+                            <Activity size={32} className="mb-2 opacity-50" />
+                            <p className="fw-medium mb-0 small">Inicia el análisis para ver métricas</p>
+                         </div>
+                    ) : (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={trainingLogs}>
+                            <defs>
+                              <linearGradient id="colorInertia" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.2}/>
+                                <stop offset="95%" stopColor="#7c3aed" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                            <Area type="monotone" dataKey="inertia" stroke="#7c3aed" strokeWidth={3} fillOpacity={1} fill="url(#colorInertia)" isAnimationActive={false} />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                    )}
                  </div>
              </Card>
 
-             <div className="d-flex flex-column gap-4">
-                <Card>
-                    <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h5 className="fw-bold mb-0">Mapa de Clusters (PCA)</h5>
-                        {finalMetrics && (
-                            <div className="d-flex gap-4">
-                                <div className="text-end"><div className="h4 mb-0 fw-bold">{finalMetrics.n_clusters}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Grupos</small></div>
-                                <div className="text-end"><div className="h4 mb-0 fw-bold" style={{color: '#059669'}}>{finalMetrics.silhouette}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Silhouette</small></div>
-                            </div>
-                        )}
-                    </div>
-                    <div style={{ width: '100%', height: '400px', backgroundColor: '#f8fafc', borderRadius: '8px' }}>
-                        {clusterData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                    <XAxis type="number" dataKey="x" name="PC1" unit="" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
-                                    <YAxis type="number" dataKey="y" name="PC2" unit="" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
-                                    <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                                    <Scatter name="Data Points" data={clusterData}>
-                                        {clusterData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.cluster === -1 ? '#000000' : CLUSTER_COLORS[entry.cluster % CLUSTER_COLORS.length]} />
-                                        ))}
-                                    </Scatter>
-                                </ScatterChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="d-flex align-items-center justify-content-center h-100 text-muted flex-column">
-                                <Activity size={32} className="mb-2 opacity-25" />
-                                <p className="small">Esperando resultados...</p>
-                            </div>
-                        )}
-                    </div>
-                </Card>
+             <Card>
+                 <div className="d-flex justify-content-between align-items-center mb-4">
+                     <h5 className="fw-bold mb-0">Mapa de Clusters (PCA)</h5>
+                     {finalMetrics && (
+                         <div className="d-flex gap-4">
+                             <div className="text-end"><div className="h4 mb-0 fw-bold">{finalMetrics.n_clusters}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Grupos</small></div>
+                             <div className="text-end"><div className="h4 mb-0 fw-bold" style={{color: '#059669'}}>{finalMetrics.silhouette}</div><small className="text-muted text-uppercase" style={{fontSize:'0.65rem'}}>Silhouette</small></div>
+                         </div>
+                     )}
+                 </div>
+                 <div style={{ width: '100%', height: '400px', backgroundColor: '#f8fafc', borderRadius: '8px' }}>
+                     {clusterData.length > 0 ? (
+                         <ResponsiveContainer width="100%" height="100%">
+                             <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                                 <XAxis type="number" dataKey="x" name="PC1" unit="" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                                 <YAxis type="number" dataKey="y" name="PC2" unit="" tick={{fontSize: 10}} tickLine={false} axisLine={false} />
+                                 <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                                 <Scatter name="Data Points" data={clusterData}>
+                                     {clusterData.map((entry, index) => (
+                                         <Cell key={`cell-${index}`} fill={entry.cluster === -1 ? '#000000' : CLUSTER_COLORS[entry.cluster % CLUSTER_COLORS.length]} />
+                                     ))}
+                                 </Scatter>
+                             </ScatterChart>
+                         </ResponsiveContainer>
+                     ) : (
+                         <div className="d-flex align-items-center justify-content-center h-100 text-muted flex-column">
+                             <Activity size={32} className="mb-2 opacity-25" />
+                             <p className="small">Esperando resultados...</p>
+                         </div>
+                     )}
+                 </div>
+             </Card>
 
                 {/* TABLA INTERPRETACIÓN */}
                 {status === 'completed' && (
@@ -536,7 +555,7 @@ export default function ClusteringView() {
                                         <tr key={i}>
                                             <td style={{width: '120px'}}>
                                                 <span className="badge rounded-pill d-flex align-items-center justify-content-center" 
-                                                      style={{ backgroundColor: CLUSTER_COLORS[i % CLUSTER_COLORS.length], width: '80px', height: '25px' }}>
+                                                      style={{ backgroundColor: CLUSTER_COLORS[i % CLUSTER_COLORS.length], width: '80px', height: '25px', color: 'white' }}>
                                                     Grupo {i}
                                                 </span>
                                             </td>
@@ -607,7 +626,6 @@ export default function ClusteringView() {
                         </div>
                     </Card>
                 )}
-
              </div>
           </div>
         </div>

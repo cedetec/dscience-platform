@@ -3,7 +3,7 @@
  * @brief Pantalla de autenticación utilizando estilos globales (Style.css).
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Style.css"; 
 
@@ -17,6 +17,14 @@ function Login() {
   const [isLoading, setIsLoading] = useState(false);
   
   const navigate = useNavigate();
+
+  // Redirección automática si el usuario ya está autenticado
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      navigate("/dashboard");
+    }
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,7 +71,7 @@ function Login() {
             className="login-logo"
           />
           <h2>D-Science</h2>
-          <p className="subtitle">Plataforma Médica - Acceso</p>
+          <p className="subtitle">Plataforma de Investigación - Acceso</p>
         </div>
 
         {/* Formulario */}

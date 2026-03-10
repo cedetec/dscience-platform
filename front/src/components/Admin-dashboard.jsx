@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
 import HomeSection from "./Sections-adm/Home";
 import Usuarios from "./Sections-adm/Usuarios";
 import Ingesta from "./Sections-adm/Ingesta";
@@ -32,10 +32,16 @@ import {
 
 export default function Adm_dashboard() {
     const navigate = useNavigate();
-    const [user, setUser] = useState(null);
+    
+    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+    const rolId = String(storedUser.rol_id);
+    const isAdmin = rolId === "1"; 
+
+    const [user, setUser] = useState(storedUser);
 
     const [selectedMenu, setSelectedMenu] = useState(() => {
         const saved = localStorage.getItem("lastSelectedMenu");
+        if (!isAdmin && saved === "usuarios") return "home";
         return saved || "home";
     });
 
@@ -43,17 +49,17 @@ export default function Adm_dashboard() {
         localStorage.setItem("lastSelectedMenu", selectedMenu);
     }, [selectedMenu]);
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-    }, []);
+
+    if (rolId === "3") {
+        return <Navigate to="/unauthorized" replace />;
+    }
 
     const handleLogout = () => {
         localStorage.removeItem("user"); 
+        localStorage.removeItem("token");
         localStorage.removeItem("lastSelectedMenu"); 
-        navigate("/");
+    
+        window.location.href = "/login";
     };
 
     const handleNavigation = (targetMenu) => {
@@ -63,7 +69,7 @@ export default function Adm_dashboard() {
     const renderContent = () => {
         switch (selectedMenu) {
             case "home": return <HomeSection />;
-            case "usuarios": return <Usuarios />;
+            case "usuarios": return isAdmin ? <Usuarios /> : <HomeSection />;
             case "ingesta": return <Ingesta />;
             case "procesamiento": return <PreProcesamiento />;
             case "history": return <HistoryModels />;
@@ -90,20 +96,23 @@ export default function Adm_dashboard() {
                 className="bg-dark text-white d-flex flex-column flex-shrink-0 shadow-lg" 
                 style={{ width: "280px", zIndex: 10 }}
             >
-                {/* Perfil del Administrador */}
+                {/* Perfil del Usuario */}
                 <div className="p-4 border-bottom border-secondary border-opacity-50 text-center">
                     <div 
-                        className="bg-danger bg-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                        className={`bg-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center mb-3 ${isAdmin ? 'bg-danger' : 'bg-primary'}`}
                         style={{ width: "64px", height: "64px" }}
                     >
                         <User size={32} className="text-white" />
                     </div>
                     <h5 className="fw-bold mb-1 text-truncate">
-                        {user ? user.nombre : "Admin DScience"}
+                        {user.nombre ? user.nombre : "Usuario DScience"}
                     </h5>
                     <p className="text-white-50 small mb-0 text-truncate">
-                        {user ? user.email : "admin@dscience.cl"}
+                        {user.email ? user.email : "usuario@dscience.cl"}
                     </p>
+                    <span className={`badge mt-2 border text-uppercase ${isAdmin ? 'bg-danger bg-opacity-25 text-danger border-danger' : 'bg-primary bg-opacity-25 text-primary border-primary'}`}>
+                        {isAdmin ? "Administrador" : "Investigador"}
+                    </span>
                 </div>
 
                 {/* Menú de Navegación con Scroll Interno */}
@@ -113,12 +122,16 @@ export default function Adm_dashboard() {
                         <button onClick={() => setSelectedMenu("home")} className={getNavItemClass("home")}>
                             <Home size={18} /> Home
                         </button>
-                        <button onClick={() => setSelectedMenu("usuarios")} className={getNavItemClass("usuarios")}>
-                            <Users size={18} /> Usuarios
-                        </button>
+                        
+                        {/* CONDICIONAL: Solo mostrar el botón si es Admin */}
+                        {isAdmin && (
+                            <button onClick={() => setSelectedMenu("usuarios")} className={getNavItemClass("usuarios")}>
+                                <Users size={18} /> Usuarios
+                            </button>
+                        )}
                     </nav>
 
-                    <nav className="nav nav-pills flex-column">
+                    <nav className="nav nav-pills flex-column mt-3">
                         <button onClick={() => setSelectedMenu("ingesta")} className={getNavItemClass("ingesta")}>
                             <FileInput size={18} /> Ingresar Docs
                         </button>
@@ -129,7 +142,7 @@ export default function Adm_dashboard() {
                             <FolderOpen size={18} /> Gestión de Archivos
                         </button>
                     </nav>
-                    <nav className="nav nav-pills flex-column">
+                    <nav className="nav nav-pills flex-column mt-3">
                         <button onClick={() => setSelectedMenu("history")} className={getNavItemClass("history")}>
                             <Database size={18} /> Historial Modelos
                         </button>

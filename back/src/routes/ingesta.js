@@ -233,4 +233,83 @@ router.get("/documentos/:id/preview", async (req, res) => {
 
 router.get('/documentos/:id/download', downloadDataset);
 
+// ==========================================
+// NUEVO: Eliminar Documento Crudo (Raw Data)
+// Borra de Postgres y sus documentos en Mongo
+// ==========================================
+router.delete("/documentos/:id", async (req, res) => {
+    const { id } = req.params;
+    let client;
+
+    try {
+        // 1. Obtener la referencia de Mongo antes de borrar en SQL
+        const pgRes = await pool.query("SELECT mongo_ref FROM documentos WHERE id = $1", [id]);
+        
+        if (pgRes.rows.length === 0) {
+            return res.status(404).json({ ok: false, msg: "Documento no encontrado" });
+        }
+        
+        const mongoId = pgRes.rows[0].mongo_ref;
+
+        // 2. Borrar de PostgreSQL (Las llaves foráneas en cascada deberían encargarse del resto si tienes)
+        await pool.query("DELETE FROM documentos WHERE id = $1", [id]);
+
+        // 3. Borrar de MongoDB (Limpiar la basura)
+        client = new MongoClient(MONGO_URI);
+        await client.connect();
+        const db = client.db(DB_NAME);
+        
+        // Borrar metadata padre
+        await db.collection("datasets").deleteOne({ _id: new ObjectId(mongoId) });
+        
+        // Borrar filas hijas asociadas
+        await db.collection("raw_data").deleteMany({ dataset_id: new ObjectId(mongoId) });
+
+        res.json({ ok: true, msg: "Documento original eliminado correctamente de SQL y Mongo" });
+
+    } catch (error) {
+        console.error("Error al eliminar documento crudo:", error);
+        res.status(500).json({ ok: false, msg: "Error al eliminar el documento" });
+    } finally {
+        if (client) await client.close();
+    }
+});
+
+// ==========================================
+// Eliminar Dataset Procesado
+// ==========================================
+router.delete("/documentosprocesados/:id", async (req, res) => {
+    const { id } = req.params;
+    let client;
+
+    try {
+        // 1. Obtener la referencia de Mongo
+        const pgRes = await pool.query("SELECT mongo_ref FROM datasets_procesados WHERE id = $1", [id]);
+        
+        if (pgRes.rows.length === 0) {
+            return res.status(404).json({ ok: false, msg: "Dataset procesado no encontrado" });
+        }
+        
+        const mongoId = pgRes.rows[0].mongo_ref;
+
+        // 2. Borrar de PostgreSQL
+        await pool.query("DELETE FROM datasets_procesados WHERE id = $1", [id]);
+
+        // 3. Borrar de MongoDB
+        client = new MongoClient(MONGO_URI);
+        await client.connect();
+        const db = client.db(DB_NAME);
+        
+        await db.collection("documentos_procesados").deleteOne({ _id: new ObjectId(mongoId) });
+
+        res.json({ ok: true, msg: "Dataset procesado eliminado correctamente de SQL y Mongo" });
+
+    } catch (error) {
+        console.error("Error al eliminar dataset procesado:", error);
+        res.status(500).json({ ok: false, msg: "Error al eliminar el dataset procesado" });
+    } finally {
+        if (client) await client.close();
+    }
+});
+
 export default router;

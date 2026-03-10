@@ -6,11 +6,12 @@ import {
 } from 'lucide-react';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-const token = localStorage.getItem("token") || "";
-// SERVICIOS
+
+const getToken = () => localStorage.getItem("token") || "";
+
 const getDocumentos = async () => {  
   const res = await fetch(`${BASE_URL}/ingesta/documentos`, {
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` }
   });
   if (!res.ok) throw new Error("Error fetching raw docs");
   return await res.json();
@@ -18,7 +19,7 @@ const getDocumentos = async () => {
 
 const getDocumentosProce = async () => {  
   const res = await fetch(`${BASE_URL}/ingesta/documentosprocesados`, {
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` }
   });
   if (!res.ok) throw new Error("Error fetching processed docs");
   return await res.json();
@@ -188,10 +189,26 @@ export default function FileManager({ onNavigate }) {
       return <Badge type="info"><Target size={12}/> {targetName}</Badge>;
   };
 
-  const handleDelete = (e, id) => {
+  const handleDelete = async (e, id) => {
       e.stopPropagation();
-      if(window.confirm("¿Estás seguro de eliminar este archivo?")) {
-          alert(`Eliminar ID: ${id}`); 
+      if(window.confirm("¿Estás seguro de eliminar este archivo permanentemente?")) {
+          try {
+              const endpoint = activeZone === 'raw' 
+                  ? `${BASE_URL}/ingesta/documentos/${id}` 
+                  : `${BASE_URL}/ingesta/documentosprocesados/${id}`;
+              
+              const res = await fetch(endpoint, {
+                  method: 'DELETE',
+                  headers: { 'Authorization': `Bearer ${getToken()}` }
+              });
+
+              if(!res.ok) throw new Error("No se pudo eliminar el archivo. Intente de nuevo.");
+              
+              // Recargar la tabla para mostrar que desapareció
+              loadData();
+          } catch (error) {
+              alert(error.message);
+          }
       }
   };
 

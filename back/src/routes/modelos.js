@@ -27,8 +27,7 @@ const INFERENCE_ENDPOINTS = {
 // ==========================================
 const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo) => {
   const bodyData = { ...req.body };
-  const { documento_id_sql } = bodyData;
-
+  
   try {
     const url = `${SERVICES[serviceName]}${endpoint}`;
     
@@ -70,7 +69,9 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
 // 2. ENDPOINT DE GUARDADO 
 // ==========================================
 router.post("/guardar", async (req, res) => {
-  const { task_type, nombreModelo, datasetId, config, clusterNames } = req.body;
+  const { task_type, nombreModelo, datasetId, config, clusterNames, usuario_id } = req.body;
+  
+  const idCreador = usuario_id || (req.user && req.user.id) || req.headers['x-usuario-id'] || null;
 
   if (!SERVICES[task_type]) {
     return res.status(400).json({ ok: false, msg: "Tipo de tarea no válido" });
@@ -102,7 +103,7 @@ router.post("/guardar", async (req, res) => {
         String(datasetId ?? ""),        
         JSON.stringify(config ?? {}),
         JSON.stringify(requestPayload),
-        null,                           
+        idCreador // Se guardará el ID del usuario aquí                          
       ]
     );
     runId = runIns.rows[0].run_id;
@@ -124,9 +125,10 @@ router.post("/guardar", async (req, res) => {
     if (modeloRes.rows.length > 0) {
       modeloId = modeloRes.rows[0].id;
     } else {
+      // También podríamos guardar el owner_id en la tabla modelos si quisieras
       const nuevoModelo = await client.query(
-        "INSERT INTO modelos (nombre, tipo_problema) VALUES ($1, $2) RETURNING id",
-        [nombreModelo, task_type]
+        "INSERT INTO modelos (nombre, tipo_problema, owner_id) VALUES ($1, $2, $3) RETURNING id",
+        [nombreModelo, task_type, idCreador] 
       );
       modeloId = nuevoModelo.rows[0].id;
     }
@@ -163,16 +165,16 @@ router.post("/guardar", async (req, res) => {
         `
         UPDATE training_runs
         SET status='SUCCESS',
-            ended_at=NOW(),
-            duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))::int),
-            version_id=$3,
-            metrics=$4::jsonb,
-            dataset_name = COALESCE($5, dataset_name),
-            dataset_path = COALESCE($6, dataset_path),
-            n_rows=$7,
-            n_features=$8,
-            target_column=$9,
-            error_message=NULL
+        ended_at=NOW(),
+        duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))::int),
+        version_id=$3,
+        metrics=$4::jsonb,
+        dataset_name = COALESCE($5, dataset_name),
+        dataset_path = COALESCE($6, dataset_path),
+        n_rows=$7,
+        n_features=$8,
+        target_column=$9,
+        error_message=NULL
         WHERE run_id=$1
         `,
         [
@@ -216,7 +218,6 @@ router.post("/guardar", async (req, res) => {
     client.release();
   }
 });
-
 // ==========================================
 // 3. LISTAR MODELOS DISPONIBLES
 // ==========================================
@@ -229,7 +230,7 @@ router.get("/disponibles", async (req, res) => {
                 v.id, 
                 m.nombre as nombre_modelo, 
                 v.version, 
-                m.tipo_problema as algoritmo, -- Mapeamos para el front
+                m.tipo_problema as algoritmo,
                 v.created_at
             FROM versiones_modelos v
             JOIN modelos m ON v.modelo_id = m.id
@@ -269,6 +270,7 @@ router.get("/stats", async (req, res) => {
         res.status(500).json({ ok: false, error: "Error interno del servidor" });
     }
 });
+
 // ==========================================
 // 5. INFERENCIA 
 // ==========================================
@@ -325,7 +327,6 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
     console.error("--- ERROR EN /INFERIR ---");
     console.error(error.message);
     
-    // Si el error viene de Axios (microservicio Python)
     if (error.response) {
         console.error("Respuesta de Python:", error.response.data);
         return res.status(500).json({ 
@@ -334,15 +335,15 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
         });
     }
 
-    // Si es otro error (ej. Postgres)
     res.status(500).json({ 
         msg: "Error interno del servidor Node", 
         error: error.message 
     });
 }
 });
+
 // ==========================================
-// 6. Historial
+// 6. Historial de Entrenamientos
 // ==========================================
 router.get("/training-runs", async (req, res) => {
   const { algoritmo = "all", status = "all", from, to, q, limit = 50, offset = 0 } = req.query;
@@ -404,12 +405,14 @@ router.get("/training-runs", async (req, res) => {
       tr.request_payload,
       tr.error_message,
       tr.created_by,
-
+      u.nombre AS creador_nombre,
+      u.email AS creador_email,
       vm.version,
       m.nombre AS nombre_modelo
     FROM training_runs tr
     LEFT JOIN versiones_modelos vm ON vm.id = tr.version_id
     LEFT JOIN modelos m ON m.id = vm.modelo_id
+    LEFT JOIN usuario u ON u.id::TEXT = tr.created_by
     ${where}
     ORDER BY tr.started_at DESC NULLS LAST, tr.created_at DESC
     LIMIT $${params.length - 1} OFFSET $${params.length};
@@ -423,12 +426,11 @@ router.get("/training-runs", async (req, res) => {
     res.status(500).json({ msg: "Error listando training_runs" });
   }
 });
+
 // ==========================================
 // 7. HISTORIAL DE INFERENCIAS
 // ==========================================
 router.get("/inferencias", async (req, res) => {
-
-
     const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
     const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
     
@@ -439,7 +441,6 @@ router.get("/inferencias", async (req, res) => {
         return res.status(401).json({ msg: "Falta identificación de usuario (usuario_id, rol_id)" });
     }
 
-    // Consulta base haciendo JOIN con tablas relevantes
     let sql = `
         SELECT 
             i.id AS inferencia_id,
@@ -459,14 +460,12 @@ router.get("/inferencias", async (req, res) => {
     const params = [];
     let paramCount = 1;
 
-
     if (rol_id !== 1) {
         sql += ` WHERE i.usuario_id = $${paramCount}`;
         params.push(usuario_id);
         paramCount++;
     }
 
-    // Ordenamiento y Paginación
     sql += ` ORDER BY i.created_at DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
     params.push(limit, offset);
 
@@ -478,6 +477,7 @@ router.get("/inferencias", async (req, res) => {
         res.status(500).json({ msg: "Error al obtener el historial de inferencias" });
     }
 });
+
 // ==========================================
 // 8. OBTENER DETALLE DE UNA INFERENCIA
 // ==========================================
@@ -491,7 +491,6 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
     }
 
     try {
-        // 1. Buscar la inferencia en PostgreSQL para ver de quién es y cuál es su ID de Mongo
         const sql = `SELECT mongo_detail_ref, usuario_id FROM inferencias WHERE id = $1`;
         const { rows } = await pool.query(sql, [inferenciaId]);
 
@@ -501,7 +500,6 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
         
         const inferencia = rows[0];
 
-        // 2. Lógica de seguridad: Si no es admin (rol 1) y no es el dueño, denegar acceso
         if (rol_id !== 1 && inferencia.usuario_id !== usuario_id) {
             return res.status(403).json({ msg: "No tienes permiso para ver el detalle de esta inferencia" });
         }
@@ -510,7 +508,6 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
             return res.status(404).json({ msg: "Esta inferencia no tiene un dataset detallado guardado" });
         }
 
-        // 3. Solicitar los datos a Python
         const pyUrl = `${SERVICES.inferencia}/api/inference-detail/${inferencia.mongo_detail_ref}`;
         const pyRes = await axios.get(pyUrl);
 
@@ -518,7 +515,6 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
 
     } catch (error) {
         console.error("Error obteniendo detalle de inferencia:", error.message);
-        // Rescatar el error específico de Python si existe
         const errorMsg = error.response?.data?.detail || "Error interno al obtener el detalle del microservicio";
         res.status(500).json({ msg: errorMsg });
     }
@@ -530,11 +526,14 @@ router.get("/training-runs/:run_id", async (req, res) => {
   const sql = `
     SELECT
       tr.*,
+      u.nombre AS creador_nombre,
+      u.email AS creador_email,
       vm.version,
       m.nombre AS nombre_modelo
     FROM training_runs tr
     LEFT JOIN versiones_modelos vm ON vm.id = tr.version_id
     LEFT JOIN modelos m ON m.id = vm.modelo_id
+    LEFT JOIN usuario u ON u.id::TEXT = tr.created_by
     WHERE tr.run_id = $1
   `;
 
@@ -563,6 +562,5 @@ router.post("/classification", async (req, res) => {
 router.post("/prediction", async (req, res) => {
     await proxyStreamingRequest(req, res, "prediction", "/api/train-stream", "prediction");
 });
-
 
 export default router;

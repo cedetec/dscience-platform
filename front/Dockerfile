@@ -4,6 +4,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+
+# Nos aseguramos de que React vea el archivo .env.production como el principal
+RUN cp .env.production .env || true
+
 RUN npm run build
 
 # Etapa 2: serve estático con NGINX

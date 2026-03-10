@@ -1,42 +1,45 @@
 /**
  * @file Main.jsx
  * @brief Landing Page pública de la plataforma D-Science.
- * @description Esta es la primera vista que tienen los usuarios (no autenticados).
- * Presenta la propuesta de valor, la arquitectura del sistema y las capacidades de IA.
- * @author Tu Nombre / Equipo D-Science
  */
 
-import { PlayCircle, FileText, Monitor, Server, Database, TrendingUp, Filter, Users, Activity } from "lucide-react";
+import { TrendingUp, Filter, Users, Activity } from "lucide-react";
+import { Link, Navigate } from "react-router-dom"; // <-- Usamos Navigate componente
 import "./Style.css";
 import Footer from "./Footer";
 
-/**
- * @function Inicio
- * @brief Componente principal de la página de inicio.
- * @details Estructura visual dividida en 3 secciones:
- * 1. Hero Section: Título y botones de acción (Simulación/Docs).
- * 2. Arquitectura: Diagrama interactivo de microservicios (Frontend, Backend, BD).
- * 3. Capacidades: Tarjetas explicativas de los modelos de IA (Predicción, Clustering, etc).
- * * @returns {JSX.Element} Renderiza la vista completa del Landing Page.
- */
-
 function Inicio() {
+  const isAuthenticated = !!localStorage.getItem("token");
+
+  // 1. REDIRECCIÓN ABSOLUTA: Si está logueado, lo botamos de aquí de inmediato
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // 2. Si NO está logueado, renderizamos la página normal
   return (
     <div className="inicio-container">
-      
       {/* HERO SECTION */}
       <section className="hero-wrapper">
         <div className="hero-content">
-          
           <h1 className="hero-title">
             Ciencia de Datos Modular <br />
             para la <span className="highlight">Investigación Colaborativa</span>
           </h1>
-          
           <p className="hero-desc">
             Una plataforma diseñada bajo principios <strong>FAIR</strong> y arquitectura de microservicios 
             para cerrar la brecha entre la investigación académica y la aplicación clínica en salud.
           </p>
+
+          <div style={{ marginTop: '2rem' }}>
+              <Link 
+                to="/login" 
+                className="btn-login" 
+                style={{ textDecoration: 'none', display: 'inline-block', padding: '12px 24px', fontSize: '1.1rem' }}
+              >
+                Iniciar Sesión
+              </Link>
+          </div>
         </div>
 
         <div className="hero-visual">
@@ -57,28 +60,21 @@ function Inicio() {
         </div>
 
         <div className="caps-grid">
-          {/* Predicción */}
           <div className="cap-card">
             <div className="icon-sq bg-blue-light"><TrendingUp size={24} /></div>
             <h4>Predicción</h4>
             <p>Modelos de regresión para estimar demanda hospitalaria y probabilidad de progresión.</p>
           </div>
-
-          {/* Clasificación */}
           <div className="cap-card">
             <div className="icon-sq bg-orange-light"><Filter size={24} /></div>
             <h4>Clasificación</h4>
             <p>Algoritmos para categorización automática de pacientes por nivel de urgencia.</p>
           </div>
-
-          {/* Agrupamiento */}
           <div className="cap-card">
             <div className="icon-sq bg-purple-light"><Users size={24} /></div>
             <h4>Agrupamiento</h4>
             <p>Segmentación de pacientes (Clustering) para identificar patrones ocultos clínicos.</p>
           </div>
-
-          {/* Optimización */}
           <div className="cap-card">
             <div className="icon-sq bg-teal-light"><Activity size={24} /></div>
             <h4>Optimización</h4>

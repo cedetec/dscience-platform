@@ -10,12 +10,14 @@ import {
   CheckCircle,
   Loader2,
   User,
-  Save
+  Save,
+  Edit2,
+  Key,
+  X
 } from 'lucide-react';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
-// --- Componentes UI Reutilizables ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`} style={{ borderRadius: '12px' }}>
     <div className="card-body p-4">
@@ -26,18 +28,17 @@ const Card = ({ children, className = "" }) => (
 
 const Badge = ({ children, role }) => {
   const styles = {
-    'admin': { bg: '#e0e7ff', text: '#4338ca', icon: Shield }, // Indigo
-    'editor': { bg: '#dcfce7', text: '#15803d', icon: User },   // Green
-    'viewer': { bg: '#f3f4f6', text: '#4b5563', icon: Users },  // Gray
+    'admin': { bg: '#e0e7ff', text: '#4338ca', icon: Shield },
+    'editor': { bg: '#dcfce7', text: '#15803d', icon: User },
+    'viewer': { bg: '#f3f4f6', text: '#4b5563', icon: Users },
     'default': { bg: '#f3f4f6', text: '#4b5563', icon: User }
   };
   
-  // Normalizar rol
   let type = 'default';
   const r = (role || '').toString().toLowerCase();
   if (r.includes('admin')) type = 'admin';
   else if (r.includes('edit')) type = 'editor';
-  else if (r.includes('view') || r.includes('lec')) type = 'viewer';
+  else if (r.includes('view') || r.includes('lec') || r.includes('visit')) type = 'viewer';
 
   const style = styles[type];
   const Icon = style.icon;
@@ -50,7 +51,6 @@ const Badge = ({ children, role }) => {
   );
 };
 
-// --- Datos Mock para Previsualización ---
 const MOCK_ROLES = [
   { id: 1, nombre: 'Administrador' },
   { id: 2, nombre: 'Editor' },
@@ -58,84 +58,89 @@ const MOCK_ROLES = [
 ];
 
 const MOCK_USUARIOS = [
-  { _id: 'u1', nombre: 'Roberto Manager', email: 'roberto@empresa.com', rol: 1, created_at: '2023-10-01' },
-  { _id: 'u2', nombre: 'Ana Analista', email: 'ana@empresa.com', rol: 2, created_at: '2023-10-05' },
-  { _id: 'u3', nombre: 'Carlos Visitas', email: 'carlos@externo.com', rol: 3, created_at: '2023-11-12' },
+  { id: 1, nombre: 'Roberto Manager', email: 'roberto@empresa.com', rol_id: 1, rol: 'Administrador', created_at: '2023-10-01' },
+  { id: 2, nombre: 'Ana Analista', email: 'ana@empresa.com', rol_id: 2, rol: 'Editor', created_at: '2023-10-05' },
 ];
 
 function Admin_usuarios() {
   const [usuarios, setUsuarios] = useState([]);
   const [roles, setRoles] = useState([]);
-  const [nuevoUsuario, setNuevoUsuario] = useState({ nombre: "", email: "", rol: "" });
+  
+  // Estado del formulario
+  const [formData, setFormData] = useState({ id: null, nombre: "", email: "", rol: "", password: "" });
+  const [isEditing, setIsEditing] = useState(false);
+  
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const token = localStorage.getItem("token");
+  
+  const getToken = () => localStorage.getItem("token") || "";
 
-  // Fetch inicial de usuarios y roles
+  // 1. Cargar Datos
+  const cargarDatos = async () => {
+    setLoading(true);
+    try {
+      const resRoles = await fetch(`${API_BASE_URL}/usuarios/roles`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!resRoles.ok) throw new Error("Fallo API Roles"); 
+      const dataRoles = await resRoles.json();
+      setRoles(dataRoles);
+
+      const resUsers = await fetch(`${API_BASE_URL}/usuarios`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!resUsers.ok) throw new Error("Fallo API Usuarios");
+      const dataUsers = await resUsers.json();
+      setUsuarios(dataUsers);
+
+    } catch (err) {
+      console.warn("Usando datos Mock.", err);
+      setRoles(MOCK_ROLES);
+      setUsuarios(MOCK_USUARIOS); 
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const cargarDatos = async () => {
-      setLoading(true);
-      try {
-        // Intentamos cargar roles
-        const resRoles = await fetch(`${API_BASE_URL}/usuarios/roles`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!resRoles.ok) throw new Error("Fallo API Roles"); 
-        const dataRoles = await resRoles.json();
-        setRoles(dataRoles);
-
-        // Intentamos cargar usuarios
-        const resUsers = await fetch(`${API_BASE_URL}/usuarios`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!resUsers.ok) throw new Error("Fallo API Usuarios");
-        const dataUsers = await resUsers.json();
-        setUsuarios(dataUsers);
-
-      } catch (err) {
-        console.warn("No se pudo conectar al backend (esperado en preview). Usando datos Mock.", err);
-        setRoles(MOCK_ROLES);
-        setUsuarios(MOCK_USUARIOS); 
-      } finally {
-        setLoading(false);
-      }
-    };
-
     cargarDatos();
   }, []);
 
-  // Agregar nuevo usuario
-  const handleAgregar = async (e) => {
+  // 2. Guardar (Crear o Editar)
+  const handleGuardar = async (e) => {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
     
-    const { nombre, email,rol } = nuevoUsuario;
+    const { id, nombre, email, rol, password } = formData;
     if (!nombre || !email || !rol) {
-      setError("Todos los campos son obligatorios.");
+      setError("Nombre, email y rol son obligatorios.");
       return;
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/usuarios`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(nuevoUsuario),
-      });
+      const url = isEditing ? `${API_BASE_URL}/usuarios/${id}` : `${API_BASE_URL}/usuarios`;
+      const method = isEditing ? "PUT" : "POST";
       
-      let nuevo;
-      if (!res.ok) {
-        console.warn("Backend no disponible, simulando creación");
-        nuevo = { ...nuevoUsuario, _id: Date.now(), created_at: new Date() };
-      } else {
-        nuevo = await res.json();
+      const payload = { nombre, email, rol };
+      // Solo enviamos el password si lo escribieron
+      if (password && password.trim() !== "") {
+          payload.password = password;
       }
 
-      setUsuarios((prev) => [...prev, nuevo]);
-      setNuevoUsuario({ nombre: "", email: "", rol: "" });
-      setSuccessMsg("Usuario creado correctamente.");
+      const res = await fetch(url, {
+        method: method,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!res.ok) throw new Error(isEditing ? "Error al actualizar usuario" : "Error al crear usuario");
+
+      setSuccessMsg(isEditing ? "Usuario actualizado correctamente." : "Usuario creado correctamente.");
+      resetForm();
+      cargarDatos(); // Recargar la tabla
       setTimeout(() => setSuccessMsg(null), 3000);
 
     } catch (err) {
@@ -143,21 +148,39 @@ function Admin_usuarios() {
     }
   };
 
-  // Eliminar usuario
+  // 3. Preparar Edición
+  const handleEditar = (usuario) => {
+    setIsEditing(true);
+    setFormData({
+        id: usuario.id,
+        nombre: usuario.nombre,
+        email: usuario.email,
+        rol: usuario.rol_id || "", 
+        password: "" // Dejamos la contraseña en blanco por seguridad
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' }); // Subir al formulario
+  };
+
+  // 4. Cancelar Edición
+  const resetForm = () => {
+    setIsEditing(false);
+    setFormData({ id: null, nombre: "", email: "", rol: "", password: "" });
+    setError(null);
+  };
+
+  // 5. Eliminar usuario
   const handleEliminar = async (id) => {
-    if (!window.confirm("¿Estás seguro de eliminar este usuario?")) return;
+    if (!window.confirm("¿Estás seguro de eliminar este usuario de forma permanente?")) return;
 
     try {
       const res = await fetch(`${API_BASE_URL}/usuarios/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${getToken()}` }
       });
       
-      if (!res.ok) {
-         console.warn("Backend no disponible, simulando eliminación");
-      }
+      if (!res.ok) throw new Error("No se pudo eliminar el usuario");
       
-      setUsuarios((prev) => prev.filter((u) => u._id !== id));
+      setUsuarios((prev) => prev.filter((u) => u.id !== id));
       setSuccessMsg("Usuario eliminado.");
       setTimeout(() => setSuccessMsg(null), 3000);
 
@@ -166,10 +189,9 @@ function Admin_usuarios() {
     }
   };
 
-  // Filtrado
   const filteredUsers = usuarios.filter(u => 
-    u.nombre.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
+    u.nombre?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    u.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -185,14 +207,7 @@ function Admin_usuarios() {
               </div>
               Administración de Usuarios
             </h1>
-            <p className="text-muted ms-1 mb-0">Gestiona accesos, roles y permisos de la plataforma.</p>
-          </div>
-          
-          <div className="d-flex gap-3">
-             <div className="bg-white px-3 py-2 rounded-pill border d-flex align-items-center gap-2 shadow-sm">
-                <Shield size={16} className="text-success" />
-                <span className="small fw-bold text-muted">Sistema Seguro</span>
-             </div>
+            <p className="text-muted ms-1 mb-0">Gestiona accesos, roles y contraseñas de la plataforma.</p>
           </div>
         </div>
 
@@ -220,7 +235,7 @@ function Admin_usuarios() {
                         <input 
                             type="text" 
                             className="form-control bg-light border-start-0" 
-                            placeholder="Buscar por nombre o email..." 
+                            placeholder="Buscar usuario..." 
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
                         />
@@ -232,7 +247,7 @@ function Admin_usuarios() {
                         <thead className="bg-light">
                             <tr>
                                 <th className="py-3 px-3 text-muted small text-uppercase fw-bold border-bottom-0">Usuario</th>
-                                <th className="py-3 px-3 text-muted small text-uppercase fw-bold border-bottom-0">Rol Asignado</th>
+                                <th className="py-3 px-3 text-muted small text-uppercase fw-bold border-bottom-0">Rol</th>
                                 <th className="py-3 px-3 text-muted small text-uppercase fw-bold border-bottom-0">Fecha Alta</th>
                                 <th className="py-3 px-3 text-muted small text-uppercase fw-bold border-bottom-0 text-end">Acciones</th>
                             </tr>
@@ -254,9 +269,9 @@ function Admin_usuarios() {
                                 </tr>
                             ) : (
                                 filteredUsers.map((u) => {
-                                    const roleName = roles.find((r) => r.id == u.rol)?.nombre || u.rol;
+                                    const roleName = u.rol || roles.find((r) => r.id == u.rol_id)?.nombre || "Desconocido";
                                     return (
-                                        <tr key={u._id}>
+                                        <tr key={u.id}>
                                             <td className="px-3">
                                                 <div className="d-flex align-items-center gap-3">
                                                     <div className="bg-light rounded-circle p-2 text-secondary">
@@ -275,13 +290,22 @@ function Admin_usuarios() {
                                                 {u.created_at ? new Date(u.created_at).toLocaleDateString() : "-"}
                                             </td>
                                             <td className="px-3 text-end">
-                                                <button
-                                                    className="btn btn-sm btn-outline-danger border-0 bg-danger bg-opacity-10 text-danger hover-danger"
-                                                    onClick={() => handleEliminar(u._id)}
-                                                    title="Eliminar usuario"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                <div className="d-flex gap-2 justify-content-end">
+                                                    <button
+                                                        className="btn btn-sm btn-outline-primary border-0 bg-primary bg-opacity-10"
+                                                        onClick={() => handleEditar(u)}
+                                                        title="Editar usuario"
+                                                    >
+                                                        <Edit2 size={16} />
+                                                    </button>
+                                                    <button
+                                                        className="btn btn-sm btn-outline-danger border-0 bg-danger bg-opacity-10 text-danger hover-danger"
+                                                        onClick={() => handleEliminar(u.id)}
+                                                        title="Eliminar usuario"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     );
@@ -295,13 +319,22 @@ function Admin_usuarios() {
 
           {/* COLUMNA DERECHA: FORMULARIO */}
           <div className="col-lg-4">
-            <Card className="bg-primary bg-opacity-5 border-primary border-opacity-10">
-                <div className="d-flex align-items-center gap-2 mb-4">
-                    <UserPlus size={20} className="text-primary" />
-                    <h5 className="fw-bold mb-0 text-dark">Nuevo Usuario</h5>
+            <Card className={isEditing ? "bg-warning bg-opacity-10 border-warning border-opacity-25" : "bg-primary bg-opacity-5 border-primary border-opacity-10"}>
+                <div className="d-flex align-items-center justify-content-between mb-4">
+                    <div className="d-flex align-items-center gap-2">
+                        {isEditing ? <Edit2 size={20} className="text-warning text-darken-2" /> : <UserPlus size={20} className="text-primary" />}
+                        <h5 className="fw-bold mb-0 text-dark">
+                            {isEditing ? "Editar Usuario" : "Nuevo Usuario"}
+                        </h5>
+                    </div>
+                    {isEditing && (
+                        <button className="btn btn-sm btn-light border" onClick={resetForm} title="Cancelar edición">
+                            <X size={16} />
+                        </button>
+                    )}
                 </div>
                 
-                <form onSubmit={handleAgregar}>
+                <form onSubmit={handleGuardar}>
                     <div className="mb-3">
                         <label className="form-label small fw-bold text-muted">Nombre Completo</label>
                         <div className="input-group">
@@ -310,8 +343,8 @@ function Admin_usuarios() {
                                 type="text"
                                 className="form-control border-start-0 ps-0"
                                 placeholder="Ej: Juan Pérez"
-                                value={nuevoUsuario.nombre}
-                                onChange={(e) => setNuevoUsuario({ ...nuevoUsuario, nombre: e.target.value })}
+                                value={formData.nombre}
+                                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
                             />
                         </div>
                     </div>
@@ -324,8 +357,22 @@ function Admin_usuarios() {
                                 type="email"
                                 className="form-control border-start-0 ps-0"
                                 placeholder="juan@ejemplo.com"
-                                value={nuevoUsuario.email}
-                                onChange={(e) => setNuevoUsuario({ ...nuevoUsuario, email: e.target.value })}
+                                value={formData.email}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="mb-3">
+                        <label className="form-label small fw-bold text-muted">Contraseña {isEditing && <span className="fw-normal text-secondary">(Dejar en blanco para no cambiar)</span>}</label>
+                        <div className="input-group">
+                            <span className="input-group-text bg-white border-end-0"><Key size={16} className="text-muted"/></span>
+                            <input
+                                type="password"
+                                className="form-control border-start-0 ps-0"
+                                placeholder={isEditing ? "Nueva contraseña..." : "Asignar contraseña..."}
+                                value={formData.password}
+                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             />
                         </div>
                     </div>
@@ -336,8 +383,8 @@ function Admin_usuarios() {
                             <span className="input-group-text bg-white border-end-0"><Shield size={16} className="text-muted"/></span>
                             <select
                                 className="form-select border-start-0 ps-0"
-                                value={nuevoUsuario.rol}
-                                onChange={(e) => setNuevoUsuario({ ...nuevoUsuario, rol: e.target.value })}
+                                value={formData.rol}
+                                onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
                             >
                                 <option value="">Seleccionar rol...</option>
                                 {roles.map((r) => (
@@ -351,25 +398,12 @@ function Admin_usuarios() {
 
                     <button
                         type="submit"
-                        className="btn btn-primary w-100 fw-bold d-flex align-items-center justify-content-center gap-2 py-2"
+                        className={`btn w-100 fw-bold d-flex align-items-center justify-content-center gap-2 py-2 ${isEditing ? 'btn-warning text-dark' : 'btn-primary'}`}
                     >
-                        <Save size={18} /> Guardar Usuario
+                        <Save size={18} /> {isEditing ? "Actualizar Usuario" : "Guardar Usuario"}
                     </button>
                 </form>
             </Card>
-            
-            {/* Info Card */}
-            <div className="mt-4 p-3 bg-white rounded-3 border shadow-sm">
-                <div className="d-flex gap-3">
-                   <AlertCircle className="text-secondary flex-shrink-0" size={20} />
-                   <div>
-                       <h6 className="fw-bold text-secondary mb-1" style={{fontSize: '0.9rem'}}>Control de Acceso</h6>
-                       <p className="small text-muted mb-0" style={{lineHeight: '1.4'}}>
-                           Los administradores tienen acceso total. Los editores pueden modificar datos pero no usuarios.
-                       </p>
-                   </div>
-                </div>
-            </div>
           </div>
 
         </div>

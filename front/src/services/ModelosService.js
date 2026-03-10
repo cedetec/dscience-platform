@@ -63,9 +63,6 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
   }
 };
 
-// ==========================================
-// MÉTODOS EXPORTABLES (Llaman a Node.js)
-// ==========================================
 
 /**
  * Ejecuta Clustering
@@ -98,12 +95,25 @@ export const runPredictionStream = (config, onProgress, onError) => {
  */
 export const saveTrainedModel = async (payload) => {
   try {
+    const userStr = localStorage.getItem("user");
+    let userId = null;
+    if (userStr) {
+      const userObj = JSON.parse(userStr);
+      userId = userObj.id; 
+    }
+
+
+    const fullPayload = {
+      ...payload,
+      usuario_id: userId
+    };
+
     const response = await fetch(`${BASE_URL}/guardar`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(fullPayload), 
     });
 
     const data = await response.json();

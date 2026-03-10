@@ -27,11 +27,13 @@ function Dashboard() {
         }
     }, []);
 
-    const handleLogout = () => {
+  const handleLogout = () => {
         console.log("Sesión cerrada");
+        
         localStorage.removeItem("user"); 
-        localStorage.removeItem("token"); // Buena práctica limpiar también el token
-        navigate("/"); 
+        localStorage.removeItem("token"); 
+       
+        window.location.href = "/login"; 
     };
 
     // ENRUTADOR DE INFERENCIA
