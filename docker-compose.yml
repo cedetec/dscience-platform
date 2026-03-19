@@ -6,17 +6,18 @@ services:
     restart: unless-stopped
     env_file:
       - .env.prod 
-    expose:
-      - "3000"
+    ports:
+      - "3000:3000"
     volumes:
       - models_storage:/app/models_storage
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-      - postgres
-      - mongo
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
     networks:
       - dscience-net
-      - proxy-network
 
   front:
     build:
@@ -28,9 +29,10 @@ services:
       - back
     env_file:
       - .env.prod
+    ports:
+      - "80:80"
     networks:
       - dscience-net
-      - proxy-network
 
   ingestion_service:
     build:
@@ -151,9 +153,6 @@ services:
 networks:
   dscience-net:
     driver: bridge
-  proxy-network:
-    external: true
-    name: reverse-proxy_web-network
 
 volumes:
   postgres_data:
