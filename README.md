@@ -1,147 +1,55 @@
+# D-Science: Plataforma de Ciencia de Datos para Investigación Colaborativa
 
-# ⚕️ DScience Platform  
-**Proyecto Integrado de Ingeniería de Software — 2025**  
+**D-Science** es una plataforma experimental diseñada para estandarizar y facilitar el ciclo de vida de la ciencia de datos en entornos de investigación. El sistema permite la ingesta, preprocesamiento, entrenamiento y despliegue de modelos de Machine Learning a través de una interfaz intuitiva, eliminando las barreras técnicas de infraestructura para los investigadores.
 
-Este repositorio contiene el desarrollo completo del sistema **DScience Platform**, una **plataforma de ciencia de datos médica** diseñada para la investigación colaborativa y la gestión inteligente de datos hospitalarios.  
-Integra una arquitectura de **microservicios**, componentes **MLOps**, y un **frontend moderno en React** para el análisis, visualización e ingesta de datos clínicos.
+Desarrollada como proyecto de título para la carrera de **Analista en Computación Científica** en la **Universidad de Santiago de Chile (USACH)**.
 
----
+## 🚀 Características Principales
 
-## 🧭 Estructura del repositorio
+* **Gestión de Datos:** Ingesta de archivos (CSV/Excel) con almacenamiento estructurado en bases de datos NoSQL.
+* **Preprocesamiento Modular:** Herramientas para limpieza de datos, normalización y transformación de variables.
+* **Entrenamiento de Modelos:** Soporte para algoritmos de clasificación, regresión y clustering (Scikit-Learn).
+* **Inferencia en Tiempo Real:** Módulo dedicado para cargar modelos entrenados y realizar predicciones sobre nuevos datos.
+* **Arquitectura Modular:** Basada en microservicios para separar la lógica de negocio, el procesamiento analítico y la interfaz de usuario.
+* **Principios FAIR:** Enfocada en la trazabilidad y reproducibilidad de los experimentos científicos.
 
-```bash
-.
-├── README.md
-├── docker-compose.yml                # Despliegue en producción
-├── docker-compose.dev.yml            # Despliegue en entorno de desarrollo
-│
-├── back/                             # Backend Node.js (Express)
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── package-lock.json
-│   └── server.js
-│
-├── front/                            # Frontend React + Bootstrap
-│   ├── Dockerfile
-│   ├── Dockerfile.dev
-│   ├── nginx.conf
-│   ├── package.json
-│   ├── package-lock.json
-│   └── src/
-│       ├── components/               # Componentes React
-│       ├── hooks/                    # Hooks personalizados
-│       ├── index.js
-│       └── Style.css
-│
-└── plan/
-    └── Carta_gannt-1.pdf             # Planificación y cronograma (Gantt)
-```
+## 🛠️ Stack Tecnológico
 
----
+La plataforma utiliza una arquitectura de microservicios contenida en un entorno controlado:
 
-## 🚀 Descripción General
+* **Frontend:** React (SPA) con Bootstrap para una interfaz responsiva.
+* **Backend (Orquestador):** Node.js operando como API Gateway y gestor de lógica de negocio.
+* **Servicios Analíticos:** Python (FastAPI) para el procesamiento de datos y ejecución de modelos de ML.
+* **Bases de Datos:** * **PostgreSQL:** Gestión de usuarios, metadatos y persistencia relacional.
+    * **MongoDB:** Almacenamiento de datasets y resultados de inferencia.
+* **Infraestructura:** Docker y Docker Compose para la orquestación de contenedores.
 
-El proyecto aborda el desarrollo de una **plataforma de investigación médica distribuida**, que permita la recolección, análisis y visualización de datos hospitalarios mediante técnicas de ciencia de datos e inteligencia artificial.
+## 🏗️ Arquitectura de Despliegue
 
-Incluye:
-- Backend modular con servicios de ingesta, optimización, predicción , clasificación y clustering.
-- Interfaz de usuario profesional tipo dashboard hospitalario.
-- Pipelines ETL documentados.
-- Integración con sistemas de almacenamiento híbridos (PostgreSQL + MongoDB).
-- Despliegue automatizado con Docker Compose.
+A diferencia de los sistemas distribuidos tradicionales, este proyecto implementa una **arquitectura de microservicios en un nodo único (VPS)**. Esto permite:
+1.  **Aislamiento de procesos:** Cada módulo (ML, API, DB) corre de forma independiente.
+2.  **Eficiencia de recursos:** Optimizado para despliegues en servidores de capacidad moderada sin la complejidad de un clúster.
+3.  **Mantenimiento simplificado:** Actualización selectiva de servicios mediante Docker sin afectar la disponibilidad total del sistema.
 
----
+## 💻 Instalación y Uso
 
-## 🗓️ Planificación y Sprints (2025–2026)
+### Requisitos previos
+* Docker 
+* Docker Compose
 
-| Fase | Sprint | Periodo | Objetivos Principales |
-|------|---------|----------|----------------------|
-| 🧩 **Inicial** | **Sprint 1** | 15–30 mayo 2025 | Infraestructura base (GitHub, CI/CD, Docker, requisitos y documentación inicial). |
-| ⚙️ **Backend & Protocolo** | **Sprint 2** | 01–12 sep 2025 | Definir protocolo REST y comunicación entre microservicios. |
-| 🗃️ **Datos y Modelado BD** | **Sprint 3** | 15–30 sep 2025 | Diseño de bases de datos PostgreSQL y MongoDB, limpieza de dataset inicial. |
-| 🧾 **Ingesta y Contenedores** | **Sprint 4** | 01–10 oct 2025 | Microservicio de ingesta y primeros contenedores Docker funcionales. |
-| 💻 **Front-end MVP** | **Sprint 5** | 14–24 oct 2025 | Implementación de interfaz básica (login, dashboard, visualización inicial). |
-| 📘 **Documentación API** | **Sprint 6** | 27 oct – 07 nov 2025 | Documentación técnica con Swagger/OpenAPI y manual de integración v1. |
-| 🔠 **Preprocesamiento y Vectorización** | **Sprint 7** | 10–21 nov 2025 | Microservicios de limpieza y vectorización de datos para ML. |
-| 🔗 **Integración de Servicios** | **Sprint 8** | 24 nov – 05 dic 2025 | Integración entre microservicios y pruebas ETL end-to-end. |
-| 🧠 **Clustering y Predicción** | **Sprint 9** | 08–19 dic 2025 | Implementación de modelos de clustering y predicción. |
-| ✅ **Validación** | **Sprint 10** | 22 dic 2025 – 02 ene 2026 | Validación funcional y evaluación de rendimiento. |
-| 📦 **Entrega Final** | **Sprint 11** | 05–09 ene 2026 | Documentación, despliegue final y entrega técnica. |
+### Despliegue rápido
+1. Clonar el repositorio:
+   ```bash
+   git clone [https://github.com/tu-usuario/nombre-del-repo.git](https://github.com/tu-usuario/nombre-del-repo.git)
+   cd nombre-del-repo
+2. Configurar variables de entorno: Crear archivos .env según las especificaciones del proyecto.
+3. Levantar la infraestructura completa
+   ```bash
+   docker compose up -d --build
+La plataforma estará disponible en dscience.cedetec.cl
 
----
+## 📄 Autores
 
-## 🧰 Tecnologías Principales
-
-**Frontend**
-- React.js + Bootstrap  
-- Recharts (visualización de datos)  
-- Fetch API y Hooks personalizados  
-
-**Backend**
-- Node.js + Express  
-- PostgreSQL y MongoDB (almacenamiento híbrido)  
-- API REST modular  
-- Mongoose y Sequelize ORM  
-
-**Infraestructura**
-- Docker y Docker Compose  
-- Nginx (reverse proxy para frontend)  
-- Scripts de despliegue automatizado  
-
-**MLOps / Ciencia de Datos**
-- Python (FastAPI, Scikit-learn, Pandas) *(en integración futura)*  
-- ETL documentado  
-- Microservicios de vectorización y predicción  
-
----
-
-## 🧩 Despliegue
-
-### 🧪 Entorno de desarrollo
-```bash
-docker compose -f docker-compose.dev.yml up --build
-# Para detener:
-docker compose down
-```
-
-### 🌐 Entorno de producción
-```bash
-docker compose up --build -d
-# Para detener:
-docker compose down
-```
-
----
-
-## 📦 Integración Continua y Versionado
-
-- Control de versiones mediante **GitFlow**.  
-- Despliegue automatizado con **GitHub Actions**.  
-- Versionado semántico (`vX.Y.Z`) según hitos de sprint.  
-
----
-
-## 📄 Licencia
-
-Este proyecto está bajo la **Licencia MIT**.  
-Consulta el archivo [`LICENSE`](LICENSE) para más información.
-
----
-
-## 👥 Autores
-
-**Cristóbal Gallardo - Vicente Santos**  
-*Analistas en Computación Científica — Universidad de Santiago de Chile (USACH)*  
-🔗 [cgallardoc.cl](https://cgallardoc.cl) · [LinkedIn](https://linkedin.com/in/cristobal-gallardo-cromxdev)
-🔗 [LinkedIn](https://linkedin.com/in/vicentesantos1)
-
----
-
-## 🏷️ Badges
-
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node-dot-js&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
-![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)
+* **Vicente Santos Varas**
+* **Cristobal Gallardo Cubillos**
+* **Profesor Guía:** Oscar Rojas Díaz
