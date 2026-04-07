@@ -237,7 +237,7 @@ export default function InferenceClassification({ model, onBack }) {
           >
             {loading ? "Clasificando..." : (
               <>
-                <CheckCircle size={18} /> Ejecutar
+                <CheckCircle size={18} /> Clasificar
               </>
             )}
           </button>

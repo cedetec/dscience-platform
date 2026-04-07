@@ -42,7 +42,7 @@ const Badge = ({ children, type = "light" }) => {
 };
 
 const ALLOWED = [".csv", ".txt", ".pdf", ".png", ".jpg", ".jpeg", ".xlsx"];
-const MAX_MB = 10;
+const MAX_MB = 1000;
 const MAX_PREVIEW_ROWS = 100;
 
 function Ingesta() {

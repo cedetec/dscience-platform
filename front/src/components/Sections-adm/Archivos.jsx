@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
   Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2, Eye,
   AlertCircle, HardDrive, Database, ArrowRight, Layers, 
@@ -25,7 +25,7 @@ const getDocumentosProce = async () => {
   return await res.json();
 };
 
-//  UTILIDADES 
+// UTILIDADES
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -48,7 +48,7 @@ const getExtension = (filename) => {
     return filename.slice((filename.lastIndexOf(".") - 1 >>> 0) + 2);
 };
 
-//  COMPONENTES UI 
+// COMPONENTES UI
 const Badge = ({ children, type = "light", className="" }) => {
   const styles = {
     light: { bg: '#f8f9fa', text: '#6c757d', border: '#dee2e6' },
@@ -95,15 +95,17 @@ const SkeletonRow = () => (
     </div>
 );
 
-export default function FileManager({ onNavigate }) {
+export default function FileManager({ onNavigate, navContext }) {
   const [rawFiles, setRawFiles] = useState([]);
   const [processedFiles, setProcessedFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const [activeZone, setActiveZone] = useState('raw'); // 'raw' | 'processed'
+  const [activeZone, setActiveZone] = useState('raw');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
+
+  const contextApplied = useRef(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -136,18 +138,64 @@ export default function FileManager({ onNavigate }) {
             origin: `Origen ID: ${item.documento_original_id || item.source_dataset_id}`
         });
 
-        setRawFiles(Array.isArray(rawRes) ? rawRes.map(mapRaw) : []);
-        setProcessedFiles(Array.isArray(proceRes) ? proceRes.map(mapProcessed) : []);
+        const raw = Array.isArray(rawRes) ? rawRes.map(mapRaw) : [];
+        const processed = Array.isArray(proceRes) ? proceRes.map(mapProcessed) : [];
+
+        setRawFiles(raw);
+        setProcessedFiles(processed);
+
+        return { raw, processed };
 
     } catch (err) {
         console.error(err);
         setError("No se pudieron cargar los archivos. Verifique la conexión con la API.");
+        return { raw: [], processed: [] };
     } finally {
         setLoading(false);
     }
   }, []);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    loadData().then(({ raw, processed }) => {
+      if (!navContext || contextApplied.current) return;
+
+      const { highlightDataset, datasetId } = navContext;
+
+      let match = null;
+      let zone = 'raw';
+
+      if (highlightDataset || datasetId) {
+        match = processed.find(f =>
+          (highlightDataset && f.name === highlightDataset) ||
+          (datasetId && (String(f.id) === String(datasetId) || f.origin?.includes(String(datasetId))))
+        );
+        if (match) {
+          zone = 'processed';
+        } else {
+          match = raw.find(f =>
+            (highlightDataset && f.name === highlightDataset) ||
+            (datasetId && String(f.id) === String(datasetId))
+          );
+          zone = 'raw';
+        }
+      }
+
+      if (match) {
+        contextApplied.current = true;
+        setActiveZone(zone);
+        setSelectedFile(match);
+
+        setTimeout(() => {
+          const el = document.getElementById(`file-row-${match.id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 150);
+      }
+    });
+  }, [navContext]);
+
+  useEffect(() => {
+    contextApplied.current = false;
+  }, [navContext]);
 
   const currentList = activeZone === 'raw' ? rawFiles : processedFiles;
   
@@ -204,7 +252,6 @@ export default function FileManager({ onNavigate }) {
 
               if(!res.ok) throw new Error("No se pudo eliminar el archivo. Intente de nuevo.");
               
-              // Recargar la tabla para mostrar que desapareció
               loadData();
           } catch (error) {
               alert(error.message);
@@ -212,11 +259,49 @@ export default function FileManager({ onNavigate }) {
       }
   };
 
-  const handleDownloadReal = (e, item) => {
+  const handleDownloadReal = async (e, item) => {
     e.stopPropagation();
-    const downloadUrl = `${BASE_URL}/ingesta/documentos/${item.id}/download?format=csv`;
-    window.open(downloadUrl, '_blank');
-};
+    
+    try {
+        const endpointBase = activeZone === 'raw' ? 'documentos' : 'documentosprocesados';
+        const downloadUrl = `${BASE_URL}/ingesta/${endpointBase}/${item.id}/download?format=csv`;
+        
+        const response = await fetch(downloadUrl, {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${getToken()}` }
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.message || response.statusText);
+        }
+
+        const blob = await response.blob();
+        
+        let filename = `${item.name.replace(/ /g, "_")}.csv`;
+        const disposition = response.headers.get('Content-Disposition');
+        if (disposition && disposition.indexOf('filename=') !== -1) {
+            const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/; 
+            const matches = filenameRegex.exec(disposition);
+            if (matches != null && matches[1]) { 
+                filename = matches[1].replace(/['"]/g, '');
+            }
+        }
+
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        link.parentNode.removeChild(link);
+        window.URL.revokeObjectURL(blobUrl);
+
+    } catch (error) {
+        console.error("Error descargando el archivo:", error);
+        alert(`Error al descargar: ${error.message}`);
+    }
+  };
 
   return (
     <div className="bg-light min-vh-100 py-4 font-sans text-dark">
@@ -258,6 +343,7 @@ export default function FileManager({ onNavigate }) {
           </div>
         </div>
 
+
         {error && (
             <div className="alert alert-danger shadow-sm border-0 d-flex align-items-center gap-2 mb-4">
                 <AlertCircle size={18} /> {error}
@@ -298,7 +384,7 @@ export default function FileManager({ onNavigate }) {
                 {/* TOOLBAR */}
                 <div className="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
                     <h6 className="fw-bold mb-0 text-uppercase text-muted letter-spacing-1">
-                        {activeZone === 'raw' ? 'Archivos Sin Procesar (Landing)' : 'Datasets Listos (Silver/Gold)'}
+                        {activeZone === 'raw' ? 'Archivos Sin Procesar' : 'Datasets Listos'}
                     </h6>
                     <div className="input-group" style={{ maxWidth: '300px' }}>
                         <span className="input-group-text bg-light border-end-0"><Search size={16} /></span>
@@ -323,9 +409,7 @@ export default function FileManager({ onNavigate }) {
 
                 <div className="overflow-auto" style={{ maxHeight: '600px', minHeight: '300px' }}>
                     {loading ? (
-                        <>
-                           {[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}
-                        </>
+                        <>{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</>
                     ) : filteredFiles.length === 0 ? (
                         <div className="text-center py-5 text-muted">
                             <div className="mb-3 opacity-25">
@@ -337,12 +421,17 @@ export default function FileManager({ onNavigate }) {
                         <div className="d-flex flex-column">
                             {filteredFiles.map((file) => (
                                 <div 
-                                    key={file.id} 
+                                    key={file.id}
+                                    id={`file-row-${file.id}`}
                                     onClick={() => setSelectedFile(file)}
-                                    className={`d-flex align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${selectedFile?.id === file.id ? 'bg-primary bg-opacity-10' : 'bg-white hover-bg-light'}`}
+                                    className={`d-flex align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${
+                                        selectedFile?.id === file.id
+                                            ? 'bg-primary bg-opacity-10'
+                                            : 'bg-white hover-bg-light'
+                                    }`}
                                 >
                                     <div className="d-flex align-items-center gap-3 overflow-hidden" style={{width: '40%'}}>
-                                        <div className="p-2 rounded bg-white border shadow-sm flex-shrink-0">
+                                        <div className={`p-2 rounded border shadow-sm flex-shrink-0 ${selectedFile?.id === file.id ? 'bg-primary bg-opacity-10' : 'bg-white'}`}>
                                             {getIcon(file.type)}
                                         </div>
                                         <div className="min-w-0">
@@ -437,9 +526,7 @@ export default function FileManager({ onNavigate }) {
                                                 'classification': 'clasification', 
                                                 'optimization': 'optimization'
                                             };
-
                                             const targetMenu = taskRouteMap[selectedFile.task];
-
                                             if (targetMenu) {
                                                 onNavigate(targetMenu);
                                             } else {

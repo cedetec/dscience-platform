@@ -53,6 +53,7 @@ export default function Adm_dashboard() {
     if (rolId === "3") {
         return <Navigate to="/unauthorized" replace />;
     }
+    const [navContext, setNavContext] = useState(null);
 
     const handleLogout = () => {
         localStorage.removeItem("user"); 
@@ -62,7 +63,8 @@ export default function Adm_dashboard() {
         window.location.href = "/login";
     };
 
-    const handleNavigation = (targetMenu) => {
+    const handleNavigation = (targetMenu, context = null) => {
+        setNavContext(context);
         setSelectedMenu(targetMenu);
     };
 
@@ -72,11 +74,12 @@ export default function Adm_dashboard() {
             case "usuarios": return isAdmin ? <Usuarios /> : <HomeSection />;
             case "ingesta": return <Ingesta />;
             case "procesamiento": return <PreProcesamiento />;
-            case "history": return <HistoryModels />;
-            case "archivos": return <Archivos onNavigate={handleNavigation} />;
+            case "history": return <HistoryModels onNavigate={handleNavigation} />;
             case "prediction": return <Prediction />;
             case "clustering": return <Clustering />;
-            case "clasification": return <Clasication />;
+            case "clasification": return <Clasication />
+            case "archivos": return <Archivos onNavigate={handleNavigation} navContext={navContext} />;
+;
             default: return <HomeSection />;
         }
     };

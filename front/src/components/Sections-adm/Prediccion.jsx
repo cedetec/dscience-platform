@@ -6,13 +6,11 @@ import {
 import { 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, ScatterChart, Scatter
 } from 'recharts';
-
-// --- SERVICIOS ---
 import { runPredictionStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
-// --- HELPER LOCAL ---
+
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -22,7 +20,6 @@ const formatBytes = (bytes, decimals = 2) => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-// --- COMPONENTES UI ---
 const Card = ({ children, className = "" }) => (
   <div className={`card border-0 shadow-sm ${className}`}>
     <div className="card-body">{children}</div>
@@ -43,18 +40,17 @@ export default function PredictionView() {
   const [availableColumns, setAvailableColumns] = useState([]); 
   const [modelType, setModelType] = useState('rf');
   const [splitRatio, setSplitRatio] = useState(80);
-  const [epochs, setEpochs] = useState(50);
-  const [learningRate, setLearningRate] = useState(0.01); 
+  
+  const [rfEstimators, setRfEstimators] = useState(100);
+  const [ridgeAlpha, setRidgeAlpha] = useState(1.0);
+  
   const [status, setStatus] = useState('idle'); 
   const [progress, setProgress] = useState(0);
   const [trainingLogs, setTrainingLogs] = useState([]);
   const [currentStep, setCurrentStep] = useState('');
-  
-  // Estado de Resultados
   const [finalMetrics, setFinalMetrics] = useState(null);
   const [scatterData, setScatterData] = useState([]);
 
-  // --- ESTADOS MODAL  ---
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [existingModels, setExistingModels] = useState([]);
   const [saveMode, setSaveMode] = useState('new');
@@ -63,7 +59,6 @@ export default function PredictionView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
-  // 1. CARGA INICIAL
   useEffect(() => {
       const fetchData = async () => {
         setLoadingData(true);
@@ -72,7 +67,6 @@ export default function PredictionView() {
           const validDocs = docs.filter(doc => 
              doc.task_type === 'prediction' || doc.type === 'supervised' || !doc.task_type
           );
-    
           const formatted = validDocs.map(doc => ({
             id: doc.mongo_ref || doc._id || doc.id,
             sqlId: doc.id,
@@ -80,13 +74,11 @@ export default function PredictionView() {
             size: formatBytes(doc.size),
             target: doc.target_column 
           }));
-    
           setDatasets(formatted);
           if (formatted.length > 0) handleSelectDataset(formatted[0]);
 
           const modelos = await getModelos('prediction');
           setExistingModels(modelos);
-
         } catch (error) {
           console.error("Error cargando datasets:", error);
         } finally {
@@ -98,13 +90,12 @@ export default function PredictionView() {
 
   const handleSelectDataset = async (ds) => {
       setSelectedDataset(ds.id);
-      
       if(ds.target) {
           setTargetColumn(ds.target);
           setAvailableColumns([ds.target]); 
       } else {
           try {
-            const token = localStorage.getItem("token");
+              const token = localStorage.getItem("token");
               const res = await fetch(`${BASE_URL}/ingesta/documentos/${ds.sqlId}/preview?limit=1`, {
                   headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
               });
@@ -118,6 +109,12 @@ export default function PredictionView() {
               }
           } catch(e) { console.error(e); }
       }
+  };
+
+  const buildDynamicConfig = () => {
+    if (modelType === 'rf') return { n_estimators: Number(rfEstimators) };
+    if (modelType === 'ridge') return { alpha: Number(ridgeAlpha) };
+    return {};
   };
 
   const startTraining = () => {
@@ -135,23 +132,16 @@ export default function PredictionView() {
         algorithm: modelType,
         targetColumn: targetColumn,
         testSize: (100 - splitRatio) / 100,
-        epochs: epochs,
-        learningRate: ['lstm', 'xg'].includes(modelType) ? learningRate : undefined
+        config: buildDynamicConfig()
     };
 
     runPredictionStream(config, (data) => {
         if (data.status === "training") {
-            setTrainingLogs(prev => [...prev, { 
-                epoch: data.epoch, 
-                loss: data.train_loss, 
-                val_loss: data.val_loss
-            }]);
-            
-            const pct = Math.min((data.epoch / epochs) * 100, 95);
+            setTrainingLogs(prev => [...prev, { epoch: data.epoch, loss: data.train_loss, val_loss: data.val_loss }]);
+            const pct = Math.min((data.epoch / 20) * 100, 95);
             setProgress(pct);
-            
             if(data.message) setCurrentStep(data.message);
-            else setCurrentStep(`Epoca ${data.epoch}/${epochs}`);
+            else setCurrentStep(`Optimizando iteración ${data.epoch}`);
 
         } else if (data.status === "completed") {
             setFinalMetrics({
@@ -160,11 +150,7 @@ export default function PredictionView() {
                 mse: data.metrics.mse,
                 trainingTime: data.metrics.time 
             });
-
-            const scatter = data.scatter_data.map(pt => ({
-                x: pt.real,
-                y: pt.pred
-            }));
+            const scatter = data.scatter_data.map(pt => ({ x: pt.real, y: pt.pred }));
             setScatterData(scatter);
 
             setStatus('completed');
@@ -192,7 +178,6 @@ export default function PredictionView() {
   const confirmSaveModel = async () => {
       let finalName = saveMode === 'new' ? newModelName : selectedExistingModelName;
       if(!finalName) return;
-
       setIsSaving(true);
       try {
           const payload = {
@@ -203,8 +188,7 @@ export default function PredictionView() {
                   algorithm: modelType, 
                   targetColumn: targetColumn,
                   testSize: (100 - splitRatio) / 100,
-                  epochs: epochs,
-                  learningRate: ['lstm', 'xg'].includes(modelType) ? learningRate : undefined
+                  ...buildDynamicConfig()
               }
           };
 
@@ -213,7 +197,6 @@ export default function PredictionView() {
           const updated = await getModelos('prediction');
           setExistingModels(updated);
           setTimeout(() => setShowSaveModal(false), 2000);
-
       } catch(e) {
           setSaveMessage({ type: 'error', text: e.message });
       } finally {
@@ -221,7 +204,6 @@ export default function PredictionView() {
       }
   };
 
-  // --- RENDERIZADO ---
   return (
     <div className="bg-light min-vh-100 py-4">
       <div className="container-fluid" style={{ maxWidth: '1400px' }}>
@@ -231,7 +213,7 @@ export default function PredictionView() {
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Cpu className="text-primary" size={28} />
-              Predicción Numérica
+              Predicción
             </h1>
             <p className="text-muted mt-1 mb-0">Entrenamiento de modelos de regresión (valores continuos).</p>
           </div>
@@ -239,7 +221,8 @@ export default function PredictionView() {
             <button 
               disabled={status !== 'completed'}
               onClick={openSaveModal}
-              className={`btn d-flex align-items-center gap-2 text-white ${status === 'completed' ? 'btn-success' : 'btn-secondary disabled'}`}
+              className={`btn d-flex align-items-center gap-2 text-white border-0 ${status === 'completed' ? '' : 'disabled'}`}
+              style={{ backgroundColor: status === 'completed' ? '#0d6efd' : '#cbd5e1' }}
             >
               <Save size={16} /> Guardar Modelo
             </button>
@@ -252,7 +235,7 @@ export default function PredictionView() {
             <div className="d-flex flex-column gap-4">
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
-                  <Database className="text-primary" size={20} />
+                  <Database style={{ color: '#0d6efd' }} size={20} />
                   <h5 className="mb-0 fw-bold">1. Dataset</h5>
                 </div>
                 
@@ -277,15 +260,14 @@ export default function PredictionView() {
                                 <small className="text-muted">{ds.size}</small>
                               </div>
                             </div>
-                            {selectedDataset === ds.id && <CheckCircle size={16} className="text-primary" />}
+                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#0d6efd' }} />}
                           </div>
                         ))}
                     </div>
                 )}
 
-                {/* SELECTOR TARGET */}
                 <div className="mt-3">
-                    <label className="form-label small fw-bold text-muted">Columna Objetivo</label>
+                    <label className="form-label small fw-bold text-muted">Columna Objetivo (Y)</label>
                     <select 
                         className="form-select border-primary bg-light" 
                         value={targetColumn} 
@@ -300,8 +282,8 @@ export default function PredictionView() {
 
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
-                  <Settings className="text-primary" size={20} />
-                  <h5 className="mb-0 fw-bold">2. Hiperparámetros</h5>
+                  <Settings style={{ color: '#0d6efd' }} size={20} />
+                  <h5 className="mb-0 fw-bold">2. Configuración</h5>
                 </div>
                 <div className="d-flex flex-column gap-3">
                   <div>
@@ -310,80 +292,64 @@ export default function PredictionView() {
                       {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
                   </div>
+
+                  <div className="p-3 bg-light rounded border">
+                    {modelType === 'rf' && (
+                      <div className="col-12">
+                        <label className="form-label text-muted small fw-bold">N° Árboles (Estimators)</label>
+                        <input type="number" className="form-control form-control-sm" value={rfEstimators} onChange={(e) => setRfEstimators(e.target.value)} disabled={status !== 'idle'} />
+                      </div>
+                    )}
+                    {modelType === 'ridge' && (
+                      <div className="col-12">
+                        <label className="form-label text-muted small fw-bold">Fuerza Regularización (Alpha)</label>
+                        <input type="number" step="0.1" className="form-control form-control-sm" value={ridgeAlpha} onChange={(e) => setRidgeAlpha(e.target.value)} disabled={status !== 'idle'} />
+                      </div>
+                    )}
+                    {modelType === 'lr' && (
+                       <small className="text-muted fst-italic">La Regresión Lineal simple no requiere hiperparámetros.</small>
+                    )}
+                  </div>
                   
-                  <div className="row g-3">
-                    <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Train/Test Split</label>
+                  <div>
+                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Split Train/Test</label>
                       <div className="d-flex align-items-center gap-2">
                         <input 
-                          type="range" 
-                          className="form-range" 
-                          min="50" max="90" 
-                          value={splitRatio} 
-                          onChange={(e) => setSplitRatio(e.target.value)} 
-                          disabled={status !== 'idle' && status !== 'completed'} 
+                          type="range" className="form-range" min="50" max="90" 
+                          value={splitRatio} onChange={(e) => setSplitRatio(e.target.value)} 
+                          disabled={status !== 'idle'} style={{ accentColor: '#0d6efd' }}
                         />
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
                       </div>
-                    </div>
-                    <div className="col-6">
-                      <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Epochs</label>
-                      <input 
-                        type="number" 
-                        className="form-control" 
-                        value={epochs} 
-                        onChange={(e) => setEpochs(Number(e.target.value))} 
-                        disabled={status !== 'idle' && status !== 'completed'} 
-                      />
-                    </div>
                   </div>
-
-                  {['lstm', 'xg'].includes(modelType) && (
-                    <div className="pt-3 border-top mt-2">
-                      <div className="d-flex justify-content-between align-items-center mb-2">
-                        <label className="form-label text-uppercase text-muted fw-bold mb-0" style={{ fontSize: '0.75rem' }}>Learning Rate</label>
-                        <small className="text-muted font-monospace">{learningRate}</small>
-                      </div>
-                      <input 
-                        type="range" 
-                        className="form-range"
-                        min="0.001" max="0.1" step="0.001"
-                        value={learningRate} 
-                        onChange={(e) => setLearningRate(e.target.value)}
-                        disabled={status === 'training'}
-                      />
-                    </div>
-                  )}
 
                   {status === 'completed' ? (
                     <button 
                       onClick={startTraining}
                       className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                      style={{ borderColor: '#0d6efd', color: '#0d6efd' }}
                     >
-                      <RefreshCw size={20} /> Realizar nuevo entrenamiento
+                      <RefreshCw size={20} /> Nuevo Entrenamiento
                     </button>
                   ) : (
                     <button 
                       onClick={startTraining}
                       disabled={status === 'training' || !selectedDataset}
-                      className={`btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 ${
-                        status === 'training' ? 'btn-light text-muted border' : 'btn-primary'
-                      }`}
+                      className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
+                      style={{ 
+                        backgroundColor: status === 'training' ? '#cbd5e1' : '#0d6efd',
+                        cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                      }}
                     >
                       {status === 'training' ? (
-                        <>
-                          <RefreshCw className="spin-animation" size={20} /> Entrenando...
-                        </>
+                        <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
                       ) : (
-                        <>
-                          <Play size={20} /> Iniciar Entrenamiento
-                        </>
+                        <><Play size={20} /> Iniciar Entrenamiento</>
                       )}
                     </button>
                   )}
                 </div>
               </Card>
-
             </div>
           </div>
 
@@ -393,7 +359,7 @@ export default function PredictionView() {
                  {status === 'training' && <div className="position-absolute top-0 start-0 bg-primary" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease' }}></div>}
                  
                  <div className="d-flex justify-content-between align-items-start mb-4">
-                   <h4 className="fw-bold mb-1">Pérdida (Loss)</h4>
+                   <h4 className="fw-bold mb-1">Monitor de Entrenamiento</h4>
                    <div className="text-end">
                       <div className="h2 fw-light font-monospace mb-0 text-primary">
                         {trainingLogs.length > 0 ? (trainingLogs[trainingLogs.length - 1].loss || 0).toFixed(4) : '0.0000'}

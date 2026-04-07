@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { 
   Play, Save, Settings, Database, 
   Network, RefreshCw, Users, CheckCircle, Activity, FileCog, Info, Tag, X, PlusCircle, List, Download, MessageSquare, Check
@@ -8,14 +8,11 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 import * as XLSX from 'xlsx';
-
-// --- IMPORTS ---
 import { runClusteringStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 
-// --- HELPER LOCAL: Formato de Bytes ---
 const formatBytes = (bytes, decimals = 2) => {
     if (!+bytes) return '0 B';
     const k = 1024;
@@ -87,7 +84,6 @@ const ClusterNameInput = memo(({ index, initialName, onConfirm }) => {
     );
 });
 
-
 export default function ClusteringView() {
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -138,7 +134,7 @@ export default function ClusteringView() {
         
         setDatasets(formatted);
         if (formatted.length > 0) {
-            handleSelectDataset(formatted[0].id);
+            handleSelectDataset(formatted[0]); // Pasa el objeto completo
         }
         
         const modelosPrevios = await getModelos('clustering');
@@ -152,16 +148,19 @@ export default function ClusteringView() {
     initData();
   }, []);
 
-  const handleSelectDataset = (dsId) => {
-      setSelectedDataset(dsId);
-      const doc = datasets.find(d => d.id === dsId);
-      if (doc) {
-          setSelectedDocSQLId(doc.sqlId);
-      }
+  const handleSelectDataset = (ds) => {
+      setSelectedDataset(ds.id);
+      setSelectedDocSQLId(ds.sqlId);
   };
 
   const handleConfirmClusterName = (index, newName) => {
       setClusterNames(prev => ({ ...prev, [index]: newName }));
+  };
+
+  const buildDynamicConfig = () => {
+    if (modelType === 'kmeans' || modelType === 'gmm') return { clustersK: parseInt(clustersK), maxIter: parseInt(maxIter) };
+    if (modelType === 'dbscan') return { eps: parseFloat(eps), minSamples: parseInt(minSamples) };
+    return {};
   };
 
   const startClustering = () => {
@@ -182,34 +181,21 @@ export default function ClusteringView() {
           documento_id_sql: selectedDocSQLId,
           config_name: `Clustering`,
           algorithm: modelType,
-          clustersK: parseInt(clustersK),
-          maxIter: parseInt(maxIter),
-          eps: parseFloat(eps),
-          minSamples: parseInt(minSamples)
+          config: buildDynamicConfig() 
       };
 
       runClusteringStream(config, (data) => {
           if (data.status === "training") {
               setTrainingLogs(prev => [...prev, { iter: data.iter, inertia: data.inertia }]);
-              
-              if (data.scatter_data) {
-                  setClusterData(data.scatter_data);
-              }
-
+              if (data.scatter_data) setClusterData(data.scatter_data);
               setProgress((old) => Math.min(old + (100/20), 95)); 
               if(data.message) setCurrentStep(data.message);
           
           } else if (data.status === "completed") {
               setFinalMetrics(data.metrics);
               setClusterData(data.scatter_data); 
-              
-              if (data.cluster_profiles) {
-                  setClusterProfiles(data.cluster_profiles);
-              }
-              
-              if (data.labeled_data_preview) {
-                  setLabeledDataPreview(data.labeled_data_preview);
-              }
+              if (data.cluster_profiles) setClusterProfiles(data.cluster_profiles);
+              if (data.labeled_data_preview) setLabeledDataPreview(data.labeled_data_preview);
 
               setStatus('completed'); 
               setProgress(100); 
@@ -221,10 +207,8 @@ export default function ClusteringView() {
       });
   };
 
-
   const handleExportExcel = async () => {
     if (!finalMetrics) return alert("No hay modelo entrenado.");
-    
     setIsExporting(true);
 
     try {
@@ -238,7 +222,6 @@ export default function ClusteringView() {
         const dataToExport = allOriginalRows.map((row, index) => {
             const clusterInfo = clusterData[index];
             const clusterId = clusterInfo ? clusterInfo.cluster : -1;
-
             return {
                 Cluster_ID: clusterId,
                 Cluster_Name: clusterNames[clusterId] || `Grupo ${clusterId}`,
@@ -298,10 +281,7 @@ export default function ClusteringView() {
               datasetId: selectedDataset,
               config: {
                   algorithm: modelType,
-                  clustersK: parseInt(clustersK),
-                  maxIter: parseInt(maxIter),
-                  eps: parseFloat(eps),
-                  minSamples: parseInt(minSamples)
+                  ...buildDynamicConfig() 
               },
               clusterNames: clusterNames 
           };
@@ -334,7 +314,7 @@ export default function ClusteringView() {
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Network className="text-purple" size={28} style={{ color: '#7c3aed' }} />
-              Clustering en Tiempo Real
+              Clustering
             </h1>
             <p className="text-muted mt-1 mb-0">Entrenamiento y etiquetado de datos no supervisado.</p>
           </div>
@@ -368,10 +348,9 @@ export default function ClusteringView() {
         </div>
 
         <div className="row g-4">
-          {/* PANEL IZQUIERDO */}
+          {/* CONFIGURACIÓN */}
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
-              {/* SELECTOR DATOS (Ahora usando Select) */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#7c3aed' }} size={20} />
@@ -381,53 +360,63 @@ export default function ClusteringView() {
                 {loadingData ? (
                     <div className="text-center py-4 text-muted small"><RefreshCw className="spin-animation mb-1"/> Cargando...</div>
                 ) : (
-                    <div>
-                        <select 
-                            className="form-select border-primary bg-light mb-2" 
-                            style={{ borderColor: '#7c3aed' }}
-                            value={selectedDataset} 
-                            onChange={e => handleSelectDataset(e.target.value)}
-                            disabled={status === 'training' || datasets.length === 0}
-                        >
-                            {datasets.length === 0 && <option value="">No hay datasets disponibles</option>}
-                            {datasets.map(ds => (
-                                <option key={ds.id} value={ds.id}>
-                                    {ds.name} ({ds.size})
-                                </option>
-                            ))}
-                        </select>
-                        <small className="text-muted d-flex align-items-center gap-1 mt-2">
-                           <Info size={14}/> Selecciona un dataset procesado sin variable Target.
-                        </small>
+                    <div className="d-flex flex-column gap-2" style={{maxHeight: '200px', overflowY: 'auto'}}>
+                        {datasets.map((ds) => (
+                          <div 
+                            key={ds.id}
+                            onClick={() => status === 'idle' && handleSelectDataset(ds)}
+                            className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
+                            style={{ 
+                              borderColor: selectedDataset === ds.id ? '#7c3aed' : '#dee2e6',
+                              backgroundColor: selectedDataset === ds.id ? '#f3e8ff' : '#fff'
+                            }}
+                          >
+                            <div className="d-flex align-items-center gap-3 overflow-hidden">
+                              <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#7c3aed' : '#94a3b8' }} />
+                              <div className="text-truncate">
+                                <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>{ds.name}</p>
+                                <small className="text-muted">{ds.size}</small>
+                              </div>
+                            </div>
+                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#7c3aed' }} />}
+                          </div>
+                        ))}
                     </div>
                 )}
+                <div className="mt-3">
+                    <small className="text-muted d-flex align-items-center gap-1">
+                       <Info size={14}/> Selecciona un dataset procesado sin variable Target.
+                    </small>
+                </div>
               </Card>
 
-              {/* CONFIGURACIÓN */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings style={{ color: '#7c3aed' }} size={20} />
                   <h5 className="mb-0 fw-bold">2. Configuración</h5>
                 </div>
+
                  <div className="d-flex flex-column gap-3">
                     <div>
-                        <label className="form-label small fw-bold text-muted">Algoritmo</label>
-                        <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status === 'training'} className="form-select">
+                        <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo</label>
+                        <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status !== 'idle'} className="form-select">
                           {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                         </select>
                     </div>
                     
-                    {modelType === 'dbscan' ? (
-                       <div className="row g-2">
-                          <div className="col-6"><label className="small text-muted">Epsilon</label><input type="number" step="0.1" className="form-control" value={eps} onChange={e => setEps(e.target.value)} disabled={status === 'training'}/></div>
-                          <div className="col-6"><label className="small text-muted">Min Samples</label><input type="number" className="form-control" value={minSamples} onChange={e => setMinSamples(e.target.value)} disabled={status === 'training'}/></div>
-                       </div>
-                    ) : (
-                       <div className="row g-2">
-                          <div className="col-6"><label className="small text-muted">Clusters (K)</label><input type="number" className="form-control" value={clustersK} onChange={e => setClustersK(e.target.value)} disabled={status === 'training'}/></div>
-                          <div className="col-6"><label className="small text-muted">Max Iter</label><input type="number" className="form-control" value={maxIter} onChange={e => setMaxIter(e.target.value)} disabled={status === 'training'}/></div>
-                       </div>
-                    )}
+                    <div className="p-3 bg-light rounded border">
+                      {modelType === 'dbscan' ? (
+                         <div className="row g-2">
+                            <div className="col-12"><label className="form-label text-muted small fw-bold">Epsilon (Radio de Vecindad)</label><input type="number" step="0.1" className="form-control form-control-sm" value={eps} onChange={e => setEps(e.target.value)} disabled={status !== 'idle'}/></div>
+                            <div className="col-12"><label className="form-label text-muted small fw-bold">Muestras Mínimas</label><input type="number" className="form-control form-control-sm" value={minSamples} onChange={e => setMinSamples(e.target.value)} disabled={status !== 'idle'}/></div>
+                         </div>
+                      ) : (
+                         <div className="row g-2">
+                            <div className="col-12"><label className="form-label text-muted small fw-bold">Número de Clusters (K)</label><input type="number" className="form-control form-control-sm" value={clustersK} onChange={e => setClustersK(e.target.value)} disabled={status !== 'idle'}/></div>
+                            <div className="col-12"><label className="form-label text-muted small fw-bold">Iteraciones Máximas</label><input type="number" className="form-control form-control-sm" value={maxIter} onChange={e => setMaxIter(e.target.value)} disabled={status !== 'idle'}/></div>
+                         </div>
+                      )}
+                    </div>
 
                     {status === 'completed' ? (
                         <button 
@@ -435,7 +424,7 @@ export default function ClusteringView() {
                             className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
                             style={{ borderColor: '#7c3aed', color: '#7c3aed' }}
                         >
-                            <RefreshCw size={20}/> Realizar nuevo análisis
+                            <RefreshCw size={20}/> Nuevo Entrenamiento
                         </button>
                     ) : (
                         <button 
@@ -450,20 +439,18 @@ export default function ClusteringView() {
                             {status === 'training' ? (
                                 <><RefreshCw className="spin-animation" size={20}/> Entrenando...</>
                             ) : (
-                                <><Play size={20}/> Iniciar Análisis</>
+                                <><Play size={20}/> Iniciar Entrenamiento</>
                             )}
                         </button>
                     )}
-                    {currentStep && status === 'training' && <small className="text-center text-muted animate-pulse">{currentStep}</small>}
                  </div>
               </Card>
             </div>
           </div>
 
-          {/* PANEL DERECHO */}
+          {/* VISUALIZACIÓN */}
           <div className="col-lg-8">
              <div className="d-flex flex-column gap-4">
-             {/* MONITOR  */}
              <Card className="position-relative overflow-hidden">
                  {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.5s ease', backgroundColor: '#7c3aed' }}></div>}
                  <div className="d-flex justify-content-between align-items-start mb-3">
@@ -630,7 +617,7 @@ export default function ClusteringView() {
           </div>
         </div>
 
-        {/* MODAL DE GUARDADO*/}
+        {/* MODAL DE GUARDADO */}
         {showSaveModal && (
             <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
                  style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050 }}>

@@ -58,6 +58,7 @@ class ClassificationConfig(BaseModel):
     algorithm: str
     testSize: float = 0.2
     sql_history_id: Optional[int] = None 
+    config: dict = {} 
 
 class SaveModelRequest(BaseModel):
     datasetId: str
@@ -107,14 +108,30 @@ async def classification_stream(config: ClassificationConfig):
         await asyncio.sleep(0.5)
 
         clf = None
+        params = config.config
+
         if config.algorithm == 'rf':
-            clf = RandomForestClassifier(n_estimators=100, random_state=42)
-        elif config.algorithm == 'svc':
-            clf = SVC(probability=True, kernel='linear', random_state=42)
+            n_estimators = int(params.get("n_estimators", 100))
+            max_depth = params.get("max_depth")
+            max_depth = int(max_depth) if max_depth else None
+            clf = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42)
+            
+        elif config.algorithm == 'svm': 
+            C = float(params.get("C", 1.0))
+            kernel = params.get("kernel", "linear")
+            clf = SVC(probability=True, kernel=kernel, C=C, random_state=42)
+            
         elif config.algorithm == 'knn':
-            clf = KNeighborsClassifier(n_neighbors=5)
-        else:
-            clf = LogisticRegression(max_iter=1000)
+            n_neighbors = int(params.get("n_neighbors", 5))
+            clf = KNeighborsClassifier(n_neighbors=n_neighbors)
+            
+        elif config.algorithm == 'lr': 
+            max_iter = int(params.get("max_iter", 1000))
+            C = float(params.get("C", 1.0))
+            clf = LogisticRegression(max_iter=max_iter, C=C)
+            
+        else: # Fallback seguro
+            clf = RandomForestClassifier(n_estimators=100, random_state=42)
 
         clf.fit(X_train, y_train)
         final_acc = clf.score(X_test, y_test)
@@ -235,19 +252,31 @@ def save_model_endpoint(req: SaveModelRequest):
         X_test_s = scaler_eval.transform(X_test)
 
         algo = req.config.get("algorithm", "rf")
+        params = req.config 
 
+ 
         if algo == "rf":
-            n_estimators = int(req.config.get("n_estimators", 100))
-            clf_eval = RandomForestClassifier(n_estimators=n_estimators, random_state=42)
-        elif algo == "svc":
-            kernel = req.config.get("kernel", "linear")
-            clf_eval = SVC(probability=True, kernel=kernel, random_state=42)
+            n_estimators = int(params.get("n_estimators", 100))
+            max_depth = params.get("max_depth")
+            max_depth = int(max_depth) if max_depth else None
+            clf_eval = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42)
+            
+        elif algo == "svm":
+            C = float(params.get("C", 1.0))
+            kernel = params.get("kernel", "linear")
+            clf_eval = SVC(probability=True, kernel=kernel, C=C, random_state=42)
+            
         elif algo == "knn":
-            n_neighbors = int(req.config.get("n_neighbors", 5))
+            n_neighbors = int(params.get("n_neighbors", 5))
             clf_eval = KNeighborsClassifier(n_neighbors=n_neighbors)
+            
+        elif algo == "lr":
+            max_iter = int(params.get("max_iter", 1000))
+            C = float(params.get("C", 1.0))
+            clf_eval = LogisticRegression(max_iter=max_iter, C=C)
+            
         else:
-            max_iter = int(req.config.get("max_iter", 1000))
-            clf_eval = LogisticRegression(max_iter=max_iter)
+            clf_eval = RandomForestClassifier(n_estimators=100, random_state=42)
 
         clf_eval.fit(X_train_s, y_train)
         y_pred = clf_eval.predict(X_test_s)
@@ -276,17 +305,23 @@ def save_model_endpoint(req: SaveModelRequest):
         X_scaled = scaler.fit_transform(X_num)
 
         if algo == "rf":
-            n_estimators = int(req.config.get("n_estimators", 100))
-            clf = RandomForestClassifier(n_estimators=n_estimators, random_state=42)
-        elif algo == "svc":
-            kernel = req.config.get("kernel", "linear")
-            clf = SVC(probability=True, kernel=kernel, random_state=42)
+            n_estimators = int(params.get("n_estimators", 100))
+            max_depth = params.get("max_depth")
+            max_depth = int(max_depth) if max_depth else None
+            clf = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth, random_state=42)
+        elif algo == "svm":
+            C = float(params.get("C", 1.0))
+            kernel = params.get("kernel", "linear")
+            clf = SVC(probability=True, kernel=kernel, C=C, random_state=42)
         elif algo == "knn":
-            n_neighbors = int(req.config.get("n_neighbors", 5))
+            n_neighbors = int(params.get("n_neighbors", 5))
             clf = KNeighborsClassifier(n_neighbors=n_neighbors)
+        elif algo == "lr":
+            max_iter = int(params.get("max_iter", 1000))
+            C = float(params.get("C", 1.0))
+            clf = LogisticRegression(max_iter=max_iter, C=C)
         else:
-            max_iter = int(req.config.get("max_iter", 1000))
-            clf = LogisticRegression(max_iter=max_iter)
+            clf = RandomForestClassifier(n_estimators=100, random_state=42)
 
         clf.fit(X_scaled, y_encoded)
 

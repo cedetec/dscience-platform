@@ -5,13 +5,23 @@ import FormData from "form-data";
 import pool from "../db/postgres.js";
 import { MongoClient, ObjectId } from "mongodb"; 
 import { Parser } from "json2csv";
+import http from "http";
 
 const router = express.Router();
 
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: Infinity } 
+});
+
 const INGESTION_SERVICE_URL = "http://ingestion_service:8000";
 const MONGO_URI = process.env.MONGO_URI || "mongodb://mongo:27017";
 const DB_NAME = "dscience_db"; 
+
+const keepAliveAgent = new http.Agent({ 
+    keepAlive: true, 
+    timeout: 1800000 
+});
 
 const downloadDataset = async (req, res) => {
     const { id } = req.params;
@@ -63,6 +73,8 @@ const downloadDataset = async (req, res) => {
 // Subir archivo al microservicio de ingesta
 // ==========================================
 router.post("/upload", upload.single("file"), async (req, res) => {
+  req.setTimeout(1800000); 
+
   if (!req.file) {
     return res.status(400).json({ ok: false, msg: "No se envió ningún archivo" });
   }
@@ -76,8 +88,13 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     const formData = new FormData();
     formData.append("file", req.file.buffer, req.file.originalname);
 
+    // 2. IMPORTANTE: Agregamos el agente HTTP y los timeouts a Axios
     const response = await axios.post(`${INGESTION_SERVICE_URL}/ingest`, formData, {
       headers: { ...formData.getHeaders() },
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
+      timeout: 1800000,           
+      httpAgent: keepAliveAgent,  
     });
 
     if (!response.data.ok) {
@@ -105,7 +122,8 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ ok: false, error: error.message });
+      console.error("Error en la subida a Python:", error.message);
+      res.status(500).json({ ok: false, error: error.message });
   }
 });
 
@@ -192,11 +210,10 @@ router.get("/documentos/:id/columnas", async (req, res) => {
 
 
 // ==========================================
-// Obtener datos desde Mongo
+// Obtener datos desde Mongo (Sin Límite)
 // ==========================================
 router.get("/documentos/:id/preview", async (req, res) => {
   const { id } = req.params;
-  const LIMIT = 50; 
   let client;
 
   try {
@@ -217,7 +234,6 @@ router.get("/documentos/:id/preview", async (req, res) => {
     
     const rawData = await db.collection("raw_data")
       .find({ dataset_id: new ObjectId(mongoId) })
-      .limit(LIMIT)
       .project({ _id: 0, dataset_id: 0 }) 
       .toArray();
 
@@ -230,10 +246,119 @@ router.get("/documentos/:id/preview", async (req, res) => {
   }
 });
 
-router.get('/documentos/:id/download', downloadDataset);
+// ==========================================
+// 1. DESCARGAR DATASET PROCESADO 
+// ==========================================
+router.get('/documentosprocesados/:id/download', async (req, res) => {
+    const { id } = req.params;
+    const { format } = req.query;
+    let client;
+
+    try {
+        const pgRes = await pool.query(
+            "SELECT mongo_ref, nombre_configuracion FROM datasets_procesados WHERE id = $1", 
+            [id]
+        );
+
+        if (pgRes.rows.length === 0) return res.status(404).json({ message: 'Dataset procesado no encontrado en SQL' });
+
+        const { mongo_ref, nombre_configuracion } = pgRes.rows[0];
+        client = new MongoClient(MONGO_URI);
+        await client.connect();
+        const db = client.db(DB_NAME);
+        
+        let doc = await db.collection('processed_data').findOne({ _id: new ObjectId(mongo_ref) });
+
+        if (!doc) {
+            doc = await db.collection('documentos_procesados').findOne({ _id: new ObjectId(mongo_ref) });
+        }
+
+        if (!doc) return res.status(404).json({ message: 'Datos no encontrados en Mongo' });
+        
+        if (format === 'csv') {
+            let dataToConvert = [];
+
+            if (doc.features_data && doc.feature_names) {
+                dataToConvert = doc.features_data.map((row, index) => {
+                    let obj = {};
+                    doc.feature_names.forEach((name, i) => {
+                        obj[name] = row[i];
+                    });
+                    if (doc.target_data && doc.target_data[index] !== undefined) {
+                        const targetColName = doc.target_name || doc.target_column || 'Target';
+                        obj[targetColName] = doc.target_data[index];
+                    }
+                    return obj;
+                });
+            } else {
+                dataToConvert = doc.data || doc.filas || doc.results || [doc]; 
+            }
+
+            const json2csvParser = new Parser();
+            const csv = json2csvParser.parse(dataToConvert);
+            const fileName = (nombre_configuracion || 'dataset_procesado').replace(/ /g, "_");
+            
+            res.header('Content-Type', 'text/csv');
+            res.header('Content-Disposition', `attachment; filename="${fileName}.csv"`);
+            return res.send(csv);
+        }
+        
+        return res.json(doc);
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Error interno del servidor");
+    } finally {
+        if (client) await client.close();
+    }
+});
 
 // ==========================================
-// NUEVO: Eliminar Documento Crudo (Raw Data)
+// 2. DESCARGAR DOCUMENTO CRUDO 
+// ==========================================
+router.get('/documentos/:id/download', async (req, res) => {
+    const { id } = req.params;
+    let client;
+
+    try {
+        const pgRes = await pool.query(
+            "SELECT mongo_ref, titulo FROM documentos WHERE id = $1", 
+            [id]
+        );
+
+        if (pgRes.rows.length === 0) return res.status(404).json({ message: 'Documento raw no encontrado en SQL' });
+
+        const { mongo_ref, titulo } = pgRes.rows[0];
+        client = new MongoClient(MONGO_URI);
+        await client.connect();
+        const db = client.db(DB_NAME);
+
+        const rawData = await db.collection("raw_data")
+            .find({ dataset_id: new ObjectId(mongo_ref) })
+            .project({ _id: 0, dataset_id: 0 }) 
+            .toArray();
+
+        if (!rawData || rawData.length === 0) return res.status(404).json({ message: 'Datos no encontrados en Mongo' });
+
+        const json2csvParser = new Parser();
+        const csv = json2csvParser.parse(rawData);
+
+        let baseName = titulo ? titulo.replace('.csv', '') : 'raw_dataset';
+        const fileName = baseName.replace(/ /g, "_");
+
+        res.header('Content-Type', 'text/csv');
+        res.header('Content-Disposition', `attachment; filename="${fileName}.csv"`);
+        return res.send(csv);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).send("Error interno del servidor");
+    } finally {
+        if (client) await client.close();
+    }
+});
+
+// ==========================================
+//Eliminar Documento Crudo (Raw Data)
 // Borra de Postgres y sus documentos en Mongo
 // ==========================================
 router.delete("/documentos/:id", async (req, res) => {

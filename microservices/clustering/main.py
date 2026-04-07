@@ -18,7 +18,7 @@ from sklearn.cluster import KMeans, DBSCAN
 from sklearn.mixture import GaussianMixture
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.metrics import silhouette_score, davies_bouldin_score
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score # <--- Import agregado
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
@@ -53,12 +53,11 @@ def convert_numpy(obj):
 # --- MODELOS DE DATOS ---
 class ClusteringConfig(BaseModel):
     datasetId: str       
-    algorithm: str       
-    clustersK: int = 3      
-    maxIter: int = 100      
-    eps: float = 0.5        
-    minSamples: int = 5     
+    algorithm: str
     sql_history_id: Optional[int] = None 
+    documento_id_sql: Optional[int] = None
+    config_name: Optional[str] = None
+    config: dict = {} 
 
 class SaveModelRequest(BaseModel):
     datasetId: str
@@ -103,33 +102,48 @@ async def clustering_generator(config: ClusteringConfig):
         final_inertia = 0.0
         model = None
         
+        # --- EXTRACCIÓN DINÁMICA DE HIPERPARÁMETROS ---
+        params = config.config
+        
         if config.algorithm == 'kmeans':
-            model = KMeans(n_clusters=config.clustersK, max_iter=config.maxIter, random_state=42)
+            k = int(params.get("clustersK", 3))
+            max_iter = int(params.get("maxIter", 100))
+            
+            model = KMeans(n_clusters=k, max_iter=max_iter, random_state=42, n_init="auto")
             labels = model.fit_predict(X_scaled)
             final_inertia = model.inertia_
             
         elif config.algorithm == 'dbscan':
-            model = DBSCAN(eps=config.eps, min_samples=config.minSamples)
+            eps = float(params.get("eps", 0.5))
+            min_samples = int(params.get("minSamples", 5))
+            
+            model = DBSCAN(eps=eps, min_samples=min_samples)
             labels = model.fit_predict(X_scaled)
             noise_points = np.sum(labels == -1)
             final_inertia = float(noise_points * 100)
             
         elif config.algorithm == 'gmm':
-            model = GaussianMixture(n_components=config.clustersK, max_iter=config.maxIter, random_state=42)
+            k = int(params.get("clustersK", 3))
+            max_iter = int(params.get("maxIter", 100))
+            
+            model = GaussianMixture(n_components=k, max_iter=max_iter, random_state=42)
             labels = model.fit_predict(X_scaled)
             final_inertia = model.bic(X_scaled)
 
         else: 
-            model = KMeans(n_clusters=3)
+            model = KMeans(n_clusters=3, n_init="auto")
             labels = model.fit_predict(X_scaled)
             final_inertia = model.inertia_
 
+        # --- SIMULACIÓN DE PROGRESO ---
         total_steps = 8
+        max_iter_for_ui = int(params.get("maxIter", 100)) 
+        
         for i in range(1, total_steps + 1):
             await asyncio.sleep(0.05) 
             progress_data = {
                 "status": "training",
-                "iter": int((i / total_steps) * config.maxIter),
+                "iter": int((i / total_steps) * max_iter_for_ui),
                 "inertia": round(final_inertia, 2),
                 "message": f"Agrupando iteración {i}/{total_steps}..."
             }
@@ -154,14 +168,11 @@ async def clustering_generator(config: ClusteringConfig):
                 "cluster": int(labels[i])
             })
 
-
         labeled_data_preview = []
         try:
-   
             source_id = doc.get("source_dataset_id")
             
             if source_id:
-               
                 raw_cursor = db.raw_data.find(
                     {"dataset_id": source_id}, 
                     {"_id": 0, "dataset_id": 0}
@@ -170,13 +181,10 @@ async def clustering_generator(config: ClusteringConfig):
                 raw_rows = list(raw_cursor)
                 
                 if raw_rows and len(raw_rows) > 0:
-                    
                     for i, row in enumerate(raw_rows):
-                       
                         if i < len(labels):
                             row["cluster_id"] = int(labels[i])
                             labeled_data_preview.append(row)
-             
                 
         except Exception as e:
             print(f"Error buscando datos raw: {str(e)}")
@@ -204,6 +212,7 @@ async def clustering_generator(config: ClusteringConfig):
             "cluster_profiles": interpretable_stats,
             "labeled_data_preview": labeled_data_preview 
         }
+        
         try:
             mongo_record = {
                 "dataset_id": doc["_id"],
@@ -306,7 +315,6 @@ def save_model_endpoint(req: SaveModelRequest):
             })
         else:
             metrics["n_clusters"] = int(len(unique_labels))
-
     
         try:
             if algo == "dbscan":
