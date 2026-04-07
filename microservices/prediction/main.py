@@ -25,7 +25,6 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 app = FastAPI()
 
 # --- CONFIGURACIÓN MONGO Y DIRECTORIOS ---
-
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017")
 client = MongoClient(MONGO_URI)
 db = client["dscience_db"]
@@ -48,9 +47,8 @@ class TrainingConfig(BaseModel):
     targetColumn: str  
     algorithm: str
     testSize: float = 0.2
-    epochs: int = 10
-    n_estimators: int = 50 
     sql_history_id: Optional[int] = None
+    config: dict = {} 
 
 class SaveModelRequest(BaseModel):
     datasetId: str
@@ -89,14 +87,12 @@ async def training_generator(config: TrainingConfig):
         target_col = config.targetColumn
         y = None
         
-   
         if "target_data" in doc and doc["target_data"]:
              if doc.get("target_name") == target_col or target_col in doc.get("target_data", []): 
                  y = pd.Series(doc["target_data"])
              else:
                  y = pd.Series(doc["target_data"]) 
 
-        
         if y is None and target_col in df.columns:
              y = df[target_col]
              df = df.drop(columns=[target_col])
@@ -112,13 +108,17 @@ async def training_generator(config: TrainingConfig):
 
         start_time = time.time()
 
-        # D. Entrenar Modelo
+        # D. Entrenar Modelo de manera Dinámica
         model = None
+        params = config.config
+
         if config.algorithm == 'rf':
-            model = RandomForestRegressor(n_estimators=config.n_estimators, random_state=42)
+            n_estimators = int(params.get("n_estimators", 100))
+            model = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
         elif config.algorithm == 'ridge':
-            model = Ridge()
-        else:
+            alpha = float(params.get("alpha", 1.0))
+            model = Ridge(alpha=alpha)
+        else: # lr
             model = LinearRegression()
 
         model.fit(X_train, y_train)
@@ -130,10 +130,13 @@ async def training_generator(config: TrainingConfig):
         final_mae = mean_absolute_error(y_test, y_pred)
         total_time = time.time() - start_time
 
+        # --- Simulación Visual de Evolución ---
+        steps_visuales = 20 
         current_loss = final_mse * 2.5
-        for i in range(config.epochs):
+        
+        for i in range(steps_visuales):
             await asyncio.sleep(0.05)
-            decay = np.exp(-i / (config.epochs / 3)) 
+            decay = np.exp(-i / (steps_visuales / 3)) 
             step_loss = final_mse + (current_loss - final_mse) * decay
             noise = np.random.normal(0, step_loss * 0.02)
             train_loss = max(final_mse, step_loss + noise)
@@ -143,7 +146,7 @@ async def training_generator(config: TrainingConfig):
                 "epoch": i + 1,
                 "train_loss": float(train_loss),
                 "val_loss": float(train_loss * 1.1),
-                "message": f"Optimizando epoch {i+1}/{config.epochs}"
+                "message": f"Construyendo modelo (Paso {i+1}/{steps_visuales})"
             }
             yield f"data: {json.dumps(data)}\n\n"
 
@@ -241,12 +244,15 @@ def save_model_endpoint(req: SaveModelRequest):
         X_train_s = scaler_eval.fit_transform(X_train)
         X_test_s = scaler_eval.transform(X_test)
 
-        algo = req.config.get("algorithm", "linear")
+        algo = req.config.get("algorithm", "lr")
+        params = req.config # Extraer hiperparámetros
+        
         if algo == "rf":
-            n_estimators = int(req.config.get("n_estimators", 50))
+            n_estimators = int(params.get("n_estimators", 100))
             model_eval = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
         elif algo == "ridge":
-            model_eval = Ridge()
+            alpha = float(params.get("alpha", 1.0))
+            model_eval = Ridge(alpha=alpha)
         else:
             model_eval = LinearRegression()
 
@@ -261,15 +267,15 @@ def save_model_endpoint(req: SaveModelRequest):
 
         duration_sec = float(time.time() - start_time)
 
-       
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
 
         if algo == "rf":
-            n_estimators = int(req.config.get("n_estimators", 50))
+            n_estimators = int(params.get("n_estimators", 100))
             model = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
         elif algo == "ridge":
-            model = Ridge()
+            alpha = float(params.get("alpha", 1.0))
+            model = Ridge(alpha=alpha)
         else:
             model = LinearRegression()
 

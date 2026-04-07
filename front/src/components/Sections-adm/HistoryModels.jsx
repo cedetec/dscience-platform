@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Search, RefreshCw, Filter, CalendarDays, Info, User } from "lucide-react";
+import { Search, RefreshCw, Filter, CalendarDays, Info, User, ExternalLink } from "lucide-react";
 import { getTrainingRuns, getTrainingRun } from "../../services/ModelosService";
 
 const BadgeAlg = ({ alg }) => {
@@ -50,7 +50,7 @@ const pretty = (obj) => {
   }
 };
 
-export default function AdminTrainingHistory() {
+export default function AdminTrainingHistory({ onNavigate }) {
   const [runs, setRuns] = useState([]);
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -129,11 +129,23 @@ export default function AdminTrainingHistory() {
     const src = detail || selectedRow;
     if (!src) return null;
 
+    const requestPayload = safeJson(src.request_payload);
+    
+    let inferredTarget = src.target_column;
+    if (!inferredTarget || inferredTarget === "target_data") {
+        if (requestPayload) {
+            inferredTarget = requestPayload.targetColumn 
+                          || requestPayload.config?.targetColumn 
+                          || src.target_column;
+        }
+    }
+
     return {
       ...src,
+      target_column: inferredTarget, 
       hyper: safeJson(src.hyperparams),
       metrics: safeJson(src.metrics),
-      request_payload: safeJson(src.request_payload),
+      request_payload: requestPayload,
     };
   }, [detail, selectedRow]);
 
@@ -275,7 +287,7 @@ export default function AdminTrainingHistory() {
                         <th>Modelo</th>
                         <th>Tipo</th>
                         <th>Versión</th>
-                        <th>Usuario</th> {/* NUEVA COLUMNA */}
+                        <th>Usuario</th>
                         <th>Inicio</th>
                         <th className="text-end">Acción</th>
                       </tr>
@@ -301,7 +313,6 @@ export default function AdminTrainingHistory() {
                             </span>
                           </td>
                           
-                          {/* NUEVO DATO EN TABLA */}
                           <td>
                             <div className="d-flex align-items-center gap-2">
                                 <User size={14} className="text-muted" />
@@ -375,7 +386,6 @@ export default function AdminTrainingHistory() {
                       </div>
                     </div>
 
-                    {/* NUEVO: USUARIO QUE ENTRENÓ */}
                     <div className="col-12">
                       <div className="small text-muted">Realizado por</div>
                       <div className="fw-semibold text-primary d-flex align-items-center gap-2">
@@ -387,11 +397,29 @@ export default function AdminTrainingHistory() {
                     </div>
 
                     <div className="col-md-12 mt-2">
-                      <div className="small text-muted">Dataset</div>
-                      <div className="fw-semibold">{detailView.dataset_name ?? "No disponible"}</div>
+                      <div className="small text-muted">Dataset Base</div>
+                      <div className="mt-1">
+                        {/* Botón Clickeable como enlace al Gestor de Archivos */}
+                        {onNavigate && detailView.dataset_name ? (
+    <button 
+        onClick={() => onNavigate("archivos", { 
+            highlightDataset: detailView.dataset_name,
+            datasetId: detailView.dataset_path  // o el id que tengas disponible
+        })}
+        className="btn btn-link p-0 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1"
+        title="Ver en Data Lake Manager"
+    >
+        {detailView.dataset_name}
+        <ExternalLink size={14} />
+    </button>
+) : (
+    <span className="fw-semibold">{detailView.dataset_name ?? "No disponible"}</span>
+)}
+                      </div>
+
                       {detailView.dataset_path && (
-                        <div className="text-muted small text-truncate" title={detailView.dataset_path}>
-                          {detailView.dataset_path}
+                        <div className="text-muted small text-truncate mt-1" title={detailView.dataset_path}>
+                          Path/ID: <span className="font-monospace">{detailView.dataset_path}</span>
                         </div>
                       )}
                     </div>
@@ -403,7 +431,7 @@ export default function AdminTrainingHistory() {
                     </div>
                     <div className="col-md-6">
                       <div className="small text-muted">Target</div>
-                      <div className="fw-semibold">{detailView.target_column ?? "—"}</div>
+                      <div className="fw-semibold">{detailView.target_column || "—"}</div>
                     </div>
                     <div className="col-md-6">
                       <div className="small text-muted">Duración</div>

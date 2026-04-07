@@ -45,7 +45,6 @@ const MODEL_TYPES = [
 ];
 
 export default function ClassificationView() {
-  // Estados de Datos
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
   const [selectedDataset, setSelectedDataset] = useState("");
@@ -67,16 +66,22 @@ export default function ClassificationView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
+  const [rfEstimators, setRfEstimators] = useState(100);
+  const [rfMaxDepth, setRfMaxDepth] = useState(""); 
+  const [svmC, setSvmC] = useState(1.0);
+  const [svmKernel, setSvmKernel] = useState("linear");
+  const [knnNeighbors, setKnnNeighbors] = useState(5);
+  const [lrMaxIter, setLrMaxIter] = useState(1000);
+  const [lrC, setLrC] = useState(1.0);
+
   useEffect(() => {
       const fetchData = async () => {
         setLoadingData(true);
         try {
           const docs = await getDocumentosProcesados();
-          
           const validDocs = docs.filter(doc => 
              doc.task_type === 'classification' || doc.task_type === 'supervised' || !doc.task_type
           );
-    
           const formatted = validDocs.map(doc => ({
             id: doc.mongo_ref || doc._id || doc.id,
             sqlId: doc.id, 
@@ -84,13 +89,11 @@ export default function ClassificationView() {
             size: formatBytes(doc.size),
             target: doc.target_column 
           }));
-    
           setDatasets(formatted);
           if (formatted.length > 0) handleSelectDataset(formatted[0]);
 
           const modelos = await getModelos('classification');
           setExistingModels(modelos);
-
         } catch (error) {
           console.error("Error cargando datasets:", error);
         } finally {
@@ -102,9 +105,7 @@ export default function ClassificationView() {
 
   const handleSelectDataset = async (ds) => {
       setSelectedDataset(ds.id);
-      
       if(ds.target) {
-          
           setTargetColumn(ds.target);
           setAvailableColumns([ds.target]); 
       } else {
@@ -124,7 +125,14 @@ export default function ClassificationView() {
       }
   };
 
-  //ENTRENAMIENTO 
+  const buildDynamicConfig = () => {
+    if (modelType === 'rf') return { n_estimators: Number(rfEstimators), max_depth: rfMaxDepth ? Number(rfMaxDepth) : null };
+    if (modelType === 'svm') return { C: Number(svmC), kernel: svmKernel };
+    if (modelType === 'knn') return { n_neighbors: Number(knnNeighbors) };
+    if (modelType === 'lr') return { max_iter: Number(lrMaxIter), C: Number(lrC) };
+    return {};
+  };
+
   const startTraining = () => {
     if (!selectedDataset) return;
     if (!targetColumn) return alert("Debes seleccionar una Columna Objetivo (Target)");
@@ -140,7 +148,8 @@ export default function ClassificationView() {
         datasetId: selectedDataset,
         algorithm: modelType,
         targetColumn: targetColumn, 
-        testSize: (100 - splitRatio) / 100
+        testSize: (100 - splitRatio) / 100,
+        config: buildDynamicConfig()
     };
 
     runClassificationStream(config, (data) => {
@@ -156,10 +165,7 @@ export default function ClassificationView() {
                 precision: data.results.metrics.precision.toFixed(3),
                 recall: data.results.metrics.recall.toFixed(3)
             });
-            
-            if (data.results.feature_importance) {
-                setFeatureImportance(data.results.feature_importance);
-            }
+            if (data.results.feature_importance) setFeatureImportance(data.results.feature_importance);
 
             setStatus('completed');
             setProgress(100);
@@ -171,7 +177,6 @@ export default function ClassificationView() {
     });
   };
 
-  // GESTIÓN DEL MODAL DE GUARDADO
   const openSaveModal = () => {
       setShowSaveModal(true);
       setSaveMessage(null);
@@ -190,7 +195,6 @@ export default function ClassificationView() {
           setSaveMessage({ type: 'error', text: "Ingresa un nombre para el modelo" });
           return;
       }
-
       setIsSaving(true);
       try {
           const payload = {
@@ -200,21 +204,19 @@ export default function ClassificationView() {
               config: { 
                   algorithm: modelType, 
                   targetColumn: targetColumn,
-                  testSize: (100 - splitRatio) / 100
+                  testSize: (100 - splitRatio) / 100,
+                  ...buildDynamicConfig()
               }
           };
 
           const res = await saveTrainedModel(payload);
           setSaveMessage({ type: 'success', text: `Modelo guardado exitosamente (v.${res.version.version})` });
-          
           const updated = await getModelos('classification');
           setExistingModels(updated);
-          
           setTimeout(() => {
               setShowSaveModal(false);
               setSaveMessage(null);
           }, 2000);
-
       } catch(e) {
           setSaveMessage({ type: 'error', text: e.message || "Error al guardar" });
       } finally {
@@ -231,7 +233,7 @@ export default function ClassificationView() {
           <div>
             <h1 className="h3 fw-bold text-dark d-flex align-items-center gap-2 m-0">
               <Brain className="text-warning" size={28} style={{ color: '#f97316' }} />
-              Clasificación Supervisada
+              Clasificación 
             </h1>
             <p className="text-muted mt-1 mb-0">Entrenamiento de modelos predictivos categóricos.</p>
           </div>
@@ -248,12 +250,10 @@ export default function ClassificationView() {
         </div>
 
         <div className="row g-4">
-          
-          {/* COLUMNA CONFIGURACIÓN */}
+          {/* CONFIGURACIÓN */}
           <div className="col-lg-4">
             <div className="d-flex flex-column gap-4">
               
-              {/* SELECTOR DATASET */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Database style={{ color: '#f97316' }} size={20} />
@@ -287,7 +287,6 @@ export default function ClassificationView() {
                     </div>
                 )}
 
-                {/* SELECTOR DE TARGET */}
                 <div className="mt-3">
                     <label className="form-label small fw-bold text-muted">Columna Objetivo (Target)</label>
                     <select 
@@ -302,24 +301,67 @@ export default function ClassificationView() {
                 </div>
               </Card>
 
-              {/* HIPERPARÁMETROS */}
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
                   <Settings style={{ color: '#f97316' }} size={20} />
-                  <h5 className="mb-0 fw-bold">2. Arquitectura</h5>
+                  <h5 className="mb-0 fw-bold">2. Configuración</h5>
                 </div>
 
                 <div className="d-flex flex-column gap-3">
                   <div>
                     <label className="form-label text-uppercase text-muted fw-bold" style={{ fontSize: '0.75rem' }}>Algoritmo</label>
-                    <select 
-                      value={modelType}
-                      onChange={(e) => setModelType(e.target.value)}
-                      disabled={status === 'training'}
-                      className="form-select"
-                    >
+                    <select value={modelType} onChange={(e) => setModelType(e.target.value)} disabled={status !== 'idle'} className="form-select">
                       {MODEL_TYPES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                     </select>
+                  </div>
+
+                  <div className="p-3 bg-light rounded border">
+                    {modelType === 'rf' && (
+                      <div className="row g-2">
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">N° Árboles (Estimators)</label>
+                          <input type="number" className="form-control form-control-sm" value={rfEstimators} onChange={(e) => setRfEstimators(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">Profundidad Máx. (0 = ilimitado)</label>
+                          <input type="number" className="form-control form-control-sm" placeholder="Sin límite" value={rfMaxDepth} onChange={(e) => setRfMaxDepth(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                      </div>
+                    )}
+                    {modelType === 'svm' && (
+                      <div className="row g-2">
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">Regularización (C)</label>
+                          <input type="number" step="0.1" className="form-control form-control-sm" value={svmC} onChange={(e) => setSvmC(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">Kernel</label>
+                          <select className="form-select form-select-sm" value={svmKernel} onChange={(e) => setSvmKernel(e.target.value)} disabled={status !== 'idle'}>
+                            <option value="linear">Lineal</option>
+                            <option value="rbf">RBF (Radial)</option>
+                            <option value="poly">Polinómico</option>
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                    {modelType === 'knn' && (
+                      <div className="col-12">
+                        <label className="form-label text-muted small fw-bold">N° Vecinos (K)</label>
+                        <input type="number" className="form-control form-control-sm" value={knnNeighbors} onChange={(e) => setKnnNeighbors(e.target.value)} disabled={status !== 'idle'} />
+                      </div>
+                    )}
+                    {modelType === 'lr' && (
+                      <div className="row g-2">
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">Iteraciones Máx.</label>
+                          <input type="number" className="form-control form-control-sm" value={lrMaxIter} onChange={(e) => setLrMaxIter(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label text-muted small fw-bold">Fuerza Regularización (C)</label>
+                          <input type="number" step="0.1" className="form-control form-control-sm" value={lrC} onChange={(e) => setLrC(e.target.value)} disabled={status !== 'idle'} />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -334,29 +376,41 @@ export default function ClassificationView() {
                       </div>
                   </div>
 
-                  <button 
-                    onClick={startTraining}
-                    disabled={status === 'training' || !selectedDataset}
-                    className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
-                    style={{ 
-                      backgroundColor: status === 'training' ? '#cbd5e1' : '#ea580c',
-                      cursor: status === 'training' ? 'not-allowed' : 'pointer'
-                    }}
-                  >
-                    {status === 'training' ? <><RefreshCw className="spin-animation" size={20} /> Entrenando...</> : <><Play size={20} /> Iniciar Entrenamiento</>}
-                  </button>
+                  {status === 'completed' ? (
+                    <button 
+                      onClick={startTraining}
+                      className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
+                      style={{ borderColor: '#f97316', color: '#f97316' }}
+                    >
+                      <RefreshCw size={20} /> Nuevo Entrenamiento
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={startTraining}
+                      disabled={status === 'training' || !selectedDataset}
+                      className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
+                      style={{ 
+                        backgroundColor: status === 'training' ? '#cbd5e1' : '#f97316',
+                        cursor: status === 'training' ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {status === 'training' ? (
+                        <><RefreshCw className="spin-animation" size={20} /> Entrenando...</>
+                      ) : (
+                        <><Play size={20} /> Iniciar Entrenamiento</>
+                      )}
+                    </button>
+                  )}
                 </div>
               </Card>
             </div>
           </div>
 
-          {/* COLUMNA VISUALIZACIÓN */}
+          {/* VISUALIZACIÓN */}
           <div className="col-lg-8">
             <div className="d-flex flex-column gap-4">
-            
-              {/* MONITOR */}
               <Card className="position-relative overflow-hidden">
-                 {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#ea580c' }}></div>}
+                 {status === 'training' && <div className="position-absolute top-0 start-0" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease', backgroundColor: '#f97316' }}></div>}
                  
                  <div className="d-flex justify-content-between align-items-start mb-4">
                    <div>
@@ -368,7 +422,7 @@ export default function ClassificationView() {
                      </p>
                    </div>
                    <div className="text-end">
-                      <div className="h2 fw-light font-monospace mb-0" style={{ color: '#ea580c' }}>
+                      <div className="h2 fw-light font-monospace mb-0" style={{ color: '#f97316' }}>
                         {trainingLogs.length > 0 ? (trainingLogs[trainingLogs.length - 1].accuracy * 100).toFixed(1) + '%' : '0.0%'}
                       </div>
                       <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>Accuracy Actual</div>
@@ -401,7 +455,6 @@ export default function ClassificationView() {
                  </div>
               </Card>
 
-              {/* RESULTADOS FINALES */}
               {status === 'completed' && finalMetrics && (
                 <div className="row g-4">
                   <div className="col-md-6">
