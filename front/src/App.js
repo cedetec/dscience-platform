@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
-
-// Importar vistas
+import ChatWidget from "./components/Assistant/ChatWidget";
 import Inicio from "./components/Main";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
@@ -16,17 +15,31 @@ function App() {
     <Router>
       <Navbar />
 
-      {/* Contenido dinámico */}
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute> } />
-        <Route path="/admin" element={<ProtectedAdm> <Admin /> </ProtectedAdm>} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedAdm>
+              <Admin />
+            </ProtectedAdm>
+          }
+        />
         <Route path="/docs" element={<Docs />} />
-
-        <Route path="/unauthorized" element={<NoAutorizado/>}/>
-        <Route path="*" element={<h1>Ruta no encontrada</h1>}/>
+        <Route path="/unauthorized" element={<NoAutorizado />} />
+        <Route path="*" element={<h1>Ruta no encontrada</h1>} />
       </Routes>
+
+      <ChatWidget />
     </Router>
   );
 }

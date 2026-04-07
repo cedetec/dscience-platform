@@ -8,7 +8,6 @@ import { Parser } from "json2csv";
 
 const router = express.Router();
 
-// Configuración
 const upload = multer({ storage: multer.memoryStorage() });
 const INGESTION_SERVICE_URL = "http://ingestion_service:8000";
 const MONGO_URI = process.env.MONGO_URI || "mongodb://mongo:27017";

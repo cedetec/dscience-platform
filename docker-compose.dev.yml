@@ -10,19 +10,41 @@ services:
       - ./back:/app
       - /app/node_modules
       - /var/run/docker.sock:/var/run/docker.sock
-      # Mapeamos el volumen de modelos para que Node pueda verificar existencia si se requiere
-      - models_storage:/app/models_storage 
+      - models_storage:/app/models_storage
     env_file:
       - .env.dev
     depends_on:
       - postgres
       - mongo
+      - ollama
       - ingestion_service
       - preprocessing_service
       - prediction_service
       - clustering_service
       - clasification_service
       - inference_service
+    networks:
+      - dscience-net
+
+
+  ollama:
+    image: ollama/ollama
+    container_name: dscience-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     networks:
       - dscience-net
 
@@ -182,4 +204,5 @@ networks:
 volumes:
   postgres_data:
   mongo_data:
-  models_storage: 
+  models_storage:
+  ollama_data:

@@ -1,10 +1,9 @@
 import express from "express";
 import pool from "../db/postgres.js";
-import bcrypt from "bcrypt"; // 
+import bcrypt from "bcrypt";
 
 const router = express.Router();
 
-// Obtener todos los usuarios
 router.get("/", async (req, res) => {
   try {
     const result = await pool.query(
@@ -17,11 +16,9 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Crear usuario
 router.post("/", async (req, res) => {
   const { nombre, email, rol, password } = req.body;
   try {
-    // Si no mandan contraseña, asignamos '1234' por defecto
     const passToHash = password ? password : "1234";
     const hashedPassword = await bcrypt.hash(passToHash, 10);
 
@@ -36,7 +33,6 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Editar usuario
 router.put("/:id", async (req, res) => {
   const { id } = req.params;
   const { nombre, email, rol, password } = req.body;
@@ -44,14 +40,12 @@ router.put("/:id", async (req, res) => {
   try {
     let result;
     if (password && password.trim() !== "") {
-      // Si enviaron contraseña, la actualizamos encriptada
       const hashedPassword = await bcrypt.hash(password, 10);
       result = await pool.query(
         "UPDATE usuario SET nombre = $1, email = $2, rol_id = $3, password = $4 WHERE id = $5 RETURNING id, nombre, email, rol_id",
         [nombre, email, rol, hashedPassword, id]
       );
     } else {
-      // Si la contraseña está vacía, actualizamos solo el resto de los datos
       result = await pool.query(
         "UPDATE usuario SET nombre = $1, email = $2, rol_id = $3 WHERE id = $4 RETURNING id, nombre, email, rol_id",
         [nombre, email, rol, id]
@@ -68,7 +62,6 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// Eliminar usuario
 router.delete("/:id", async (req, res) => {
   try {
     await pool.query("DELETE FROM usuario WHERE id = $1", [req.params.id]);
@@ -79,7 +72,6 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// Obtener roles
 router.get("/roles", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM rol ORDER BY id ASC");

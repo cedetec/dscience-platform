@@ -18,43 +18,167 @@
   font-size: 1.2rem;
 }
 
+.chat-embedded-wrap {
+  width: 100%;
+  height: 100%;
+}
 
+.chat-panel-embedded {
+  width: 100%;
+  height: 700px;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+}
 
-.main-dashboard {
-  width: 85%;
-  background: #f3f4f6; /* bg-gray-100 */
-  padding: 24px; /* p-6 equivalente */
+.chat-panel-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-panel-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-widget-header {
+  flex: 0 0 60px;
+}
+
+.chat-header-sub {
+  font-size: 11px;
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+.chat-window {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #ffffff;
+}
+
+.chat-window-topbar {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(0,0,0,.08);
+  background: #fff;
+}
+
+.chat-model-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-model-selector label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.chat-model-selector select {
+  border: 1px solid rgba(0,0,0,.12);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: #fff;
+  outline: none;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
 }
 
-/* =========================================
-   DASHBOARD LAYOUT (FLEXBOX)
-   ========================================= */
+.chat-main,
+.chat-window {
+  min-height: 0;
+}
 
-/* Contenedor principal: Ocupa toda la pantalla y no tiene scroll en el body */
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+}
+
+.thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.thinking-text {
+  font-size: 13px;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.thinking-dots .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #94a3b8;
+  animation: thinking-bounce 1.2s infinite ease-in-out;
+}
+
+.thinking-dots .dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.thinking-dots .dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes thinking-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.main-dashboard {
+  width: 85%;
+  background: #f3f4f6; 
+  padding: 24px; 
+  overflow-y: auto;
+}
+
+
 .dashboard-container {
   display: flex;
   height: 100vh;
   width: 100vw;
   overflow: hidden;
   font-family: "Inter", "Segoe UI", sans-serif;
-  background-color: #f1f5f9; /* Gris muy suave de fondo */
+  background-color: #f1f5f9; 
 }
 
-/* --- SIDEBAR --- */
+
 .sidebar {
-  width: 260px; /* Ancho fijo */
-  background-color: #0f172a; /* Fondo Oscuro (Slate 900) */
-  color: #94a3b8; /* Texto gris claro */
+  width: 260px; 
+  background-color: #0f172a; 
+  color: #94a3b8; 
   display: flex;
-  flex-direction: column; /* Permite ordenar elementos verticalmente */
-  flex-shrink: 0; /* Evita que se aplaste */
+  flex-direction: column; 
+  flex-shrink: 0; 
   transition: width 0.3s ease;
   box-shadow: 4px 0 24px rgba(0,0,0,0.1);
   z-index: 10;
 }
 
-/* Perfil (Parte superior) */
+
 .sidebar .profile {
   padding: 30px 20px;
   text-align: center;
@@ -88,15 +212,14 @@
   margin-top: 4px;
 }
 
-/* Área de Navegación (Parte central flexible) */
-/* ESTO ES CLAVE: flex: 1 hace que ocupe todo el espacio disponible */
+
 .sidebar-nav {
   flex: 1; 
-  overflow-y: auto; /* Scroll interno si hay muchos items */
+  overflow-y: auto; 
   padding: 20px 15px;
 }
 
-/* Scrollbar personalizado para el sidebar */
+
 .sidebar-nav::-webkit-scrollbar {
   width: 5px;
 }
@@ -105,7 +228,7 @@
   border-radius: 4px;
 }
 
-/* Lista del menú */
+
 .sidebar ul {
   list-style: none;
   padding: 0;
@@ -125,26 +248,26 @@
   font-weight: 500;
 }
 
-/* Efecto Hover */
+
 .sidebar li:hover {
   background-color: #1e293b;
   color: #f1f5f9;
-  transform: translateX(4px); /* Pequeño movimiento a la derecha */
+  transform: translateX(4px); 
 }
 
-/* Estado Activo */
+
 .sidebar li.active {
-  background-color: #2563eb; /* Azul brillante */
+  background-color: #2563eb; 
   color: white;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
 }
 
-/* Iconos dentro del li */
+
 .sidebar li svg {
   stroke-width: 2px;
 }
 
-/* Footer del Sidebar (Cerrar sesión) */
+
 .sidebar-footer {
   padding: 20px;
   border-top: 1px solid #1e293b;
@@ -159,7 +282,7 @@
   padding: 10px;
   background: transparent;
   border: none;
-  color: #ef4444; /* Rojo suave */
+  color: #ef4444; 
   font-weight: 600;
   cursor: pointer;
   border-radius: 8px;
@@ -170,16 +293,16 @@
   background-color: rgba(239, 68, 68, 0.1);
 }
 
-/* --- MAIN CONTENT --- */
+
 .main-dashboard {
-  flex: 1; /* Ocupa el resto del ancho */
+  flex: 1; 
   height: 100%;
-  overflow-y: auto; /* Scroll independiente del sidebar */
+  overflow-y: auto; 
   padding: 40px;
   background-color: #f8fafc;
 }
 
-/* Ajuste Responsive para móviles */
+
 @media (max-width: 768px) {
   .dashboard-container {
     flex-direction: column;
@@ -190,14 +313,14 @@
     flex-direction: row;
     align-items: center;
     padding: 10px;
-    overflow-x: auto; /* Scroll horizontal en móviles */
+    overflow-x: auto; 
   }
   .sidebar-nav {
     display: flex;
     padding: 0;
   }
   .sidebar .profile, .sidebar-footer {
-    display: none; /* Ocultar perfil y footer en móvil para simplificar */
+    display: none; 
   }
 }
 
@@ -235,7 +358,7 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* --- General --- */
+
 .inicio-container {
   font-family: "Poppins", "Inter", sans-serif;
   background-color: #f9fafc;
@@ -245,13 +368,11 @@
   min-height: 100vh;
 }
 
-/* =========================================
-   NUEVO NAVBAR
-   ========================================= */
 
-/* Variables locales para facilitar cambios de color */
+
+
 :root {
-  --nav-primary: #584bf2;      /* Violeta principal */
+  --nav-primary: #584bf2;      
   --nav-hover: #4338ca;        /* Violeta oscuro hover */
   --nav-text: #334155;         /* Gris oscuro texto */
   --nav-bg-scrolled: #ffffff;  /* Fondo al hacer scroll */

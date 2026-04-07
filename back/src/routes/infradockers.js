@@ -8,7 +8,6 @@ const execPromise = util.promisify(exec);
 router.get('/docker-stats', async (req, res) => {
     try {
 
-        // Obtener lista de todos los contenedores
         const { stdout: psOut } = await execPromise('docker ps -a --format "{{json .}}"');
         const { stdout: statsOut } = await execPromise('docker stats --no-stream --format "{{json .}}"');
 

@@ -1,24 +1,4 @@
 services:
-  back:
-    build:
-      context: ./back
-    container_name: dscience-back
-    restart: unless-stopped
-    env_file:
-      - .env.prod 
-    ports:
-      - "3000:3000"
-    volumes:
-      - models_storage:/app/models_storage
-      - /var/run/docker.sock:/var/run/docker.sock
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mongo:
-        condition: service_started
-    networks:
-      - dscience-net
-
   front:
     build:
       context: ./front
@@ -31,6 +11,80 @@ services:
       - .env.prod
     ports:
       - "80:80"
+    networks:
+      - dscience-net
+
+  back:
+    build:
+      context: ./back
+    container_name: dscience-back
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    ports:
+      - "3000:3000"
+    volumes:
+      - models_storage:/app/models_storage
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+      ollama:
+        condition: service_started
+    networks:
+      - dscience-net
+
+  ollama:
+    image: ollama/ollama
+    container_name: dscience-ollama
+    restart: unless-stopped
+    expose:
+      - "11434"
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - dscience-net
+
+
+  postgres:
+    image: postgres:16
+    container_name: dscience-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./back/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    expose:
+      - "5432"
+    networks:
+      - dscience-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: dscience-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    expose:
+      - "27017"
     networks:
       - dscience-net
 
@@ -120,41 +174,14 @@ services:
     networks:
       - dscience-net
 
-  postgres:
-    image: postgres:16
-    container_name: dscience-postgres
-    restart: unless-stopped
-    env_file:
-      - .env.prod
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./back/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    expose:
-      - "5432"
-    networks:
-      - dscience-net
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  mongo:
-    image: mongo:7
-    container_name: dscience-mongo
-    restart: unless-stopped
-    volumes:
-      - mongo_data:/data/db
-    expose:
-      - "27017"
-    networks:
-      - dscience-net
 
 networks:
   dscience-net:
     driver: bridge
 
+
 volumes:
   postgres_data:
   mongo_data:
   models_storage:
+  ollama_data:

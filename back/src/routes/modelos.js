@@ -6,9 +6,6 @@ import FormData from "form-data"
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-// ==========================================
-// CONFIGURACIÓN DE URLS DE MICROSERVICIOS
-// ==========================================
 const SERVICES = {
   clustering: "http://dscience-clustering:8007",       
   classification: "http://dscience-clasification:8008", 
@@ -22,9 +19,6 @@ const INFERENCE_ENDPOINTS = {
   prediction: "/predict/prediction"
 };
 
-// ==========================================
-// 1. HELPER PARA STREAMING 
-// ==========================================
 const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo) => {
   const bodyData = { ...req.body };
   
@@ -65,9 +59,6 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
   }
 };
 
-// ==========================================
-// 2. ENDPOINT DE GUARDADO 
-// ==========================================
 router.post("/guardar", async (req, res) => {
   const { task_type, nombreModelo, datasetId, config, clusterNames, usuario_id } = req.body;
   
@@ -125,7 +116,6 @@ router.post("/guardar", async (req, res) => {
     if (modeloRes.rows.length > 0) {
       modeloId = modeloRes.rows[0].id;
     } else {
-      // También podríamos guardar el owner_id en la tabla modelos si quisieras
       const nuevoModelo = await client.query(
         "INSERT INTO modelos (nombre, tipo_problema, owner_id) VALUES ($1, $2, $3) RETURNING id",
         [nombreModelo, task_type, idCreador] 
@@ -218,9 +208,6 @@ router.post("/guardar", async (req, res) => {
     client.release();
   }
 });
-// ==========================================
-// 3. LISTAR MODELOS DISPONIBLES
-// ==========================================
 router.get("/disponibles", async (req, res) => {
     const { tipo } = req.query; 
 
@@ -253,9 +240,6 @@ router.get("/disponibles", async (req, res) => {
     }
 });
 
-// ==========================================
-// 4. ESTADÍSTICAS DE MODELOS 
-// ==========================================
 router.get("/stats", async (req, res) => {
     try {
         const result = await pool.query("SELECT COUNT(*) FROM versiones_modelos");
@@ -271,9 +255,6 @@ router.get("/stats", async (req, res) => {
     }
 });
 
-// ==========================================
-// 5. INFERENCIA 
-// ==========================================
 router.post("/inferir", upload.single("file"), async (req, res) => {
     const { version_id } = req.body;
     const usuario_id = req.body.usuario_id || req.headers['x-usuario-id'];
@@ -342,9 +323,6 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
 }
 });
 
-// ==========================================
-// 6. Historial de Entrenamientos
-// ==========================================
 router.get("/training-runs", async (req, res) => {
   const { algoritmo = "all", status = "all", from, to, q, limit = 50, offset = 0 } = req.query;
 
@@ -427,9 +405,6 @@ router.get("/training-runs", async (req, res) => {
   }
 });
 
-// ==========================================
-// 7. HISTORIAL DE INFERENCIAS
-// ==========================================
 router.get("/inferencias", async (req, res) => {
     const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
     const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
@@ -478,9 +453,6 @@ router.get("/inferencias", async (req, res) => {
     }
 });
 
-// ==========================================
-// 8. OBTENER DETALLE DE UNA INFERENCIA
-// ==========================================
 router.get("/inferencias/:id/detalle", async (req, res) => {
     const inferenciaId = req.params.id;
     const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
@@ -547,9 +519,6 @@ router.get("/training-runs/:run_id", async (req, res) => {
   }
 });
 
-// ==========================================
-// RUTAS
-// ==========================================
 
 router.post("/clustering", async (req, res) => {
     await proxyStreamingRequest(req, res, "clustering", "/api/cluster-stream", "clustering");
