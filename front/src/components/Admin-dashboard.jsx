@@ -32,7 +32,7 @@ import {
 
 export default function Adm_dashboard() {
     const navigate = useNavigate();
-    
+    const [navContext, setNavContext] = useState([]);
     const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
     const rolId = String(storedUser.rol_id);
     const isAdmin = rolId === "1"; 
@@ -53,7 +53,7 @@ export default function Adm_dashboard() {
     if (rolId === "3") {
         return <Navigate to="/unauthorized" replace />;
     }
-    const [navContext, setNavContext] = useState(null);
+  
 
     const handleLogout = () => {
         localStorage.removeItem("user"); 

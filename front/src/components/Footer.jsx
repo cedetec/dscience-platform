@@ -1,8 +1,8 @@
 /**
  * @file Footer.jsx
  * @brief Pie de página global de la aplicación.
- * @description Muestra la información institucional, los créditos del proyecto de título
- * y los integrantes del equipo de desarrollo.
+ * @description Muestra la información institucional, los créditos de los proyectos de título
+ * y los integrantes de los equipos de desarrollo.
  */
 
 import { User, GraduationCap } from "lucide-react";
@@ -11,7 +11,7 @@ import "./Style.css";
 /**
  * @function Footer
  * @brief Componente visual del pie de página.
- * @details Estructurado en 3 columnas: Marca/Logo, Descripción del Proyecto y Equipo.
+ * @details Estructurado en 3 columnas: Marca/Logo, Descripción de Proyectos y Equipo.
  * Utiliza iconos de la librería Lucide-React.
  * @returns {JSX.Element} Elemento footer semántico.
  */
@@ -36,13 +36,20 @@ function Footer() {
           </div>
         </div>
 
-        {/* Columna 2: Proyecto */}
+        {/* Columna 2: Proyectos de Título */}
         <div>
-          <h4 className="footer-heading">Proyecto de Título</h4>
-          <p className="project-quote">
-            "Diseño e implementación de plataforma de ciencia de datos para investigación colaborativa"
-          </p>
-          <p className="degree-info">
+          <h4 className="footer-heading">Proyectos de Título</h4>
+          <div className="project-item">
+            <p className="project-quote">
+              "Diseño e implementación de plataforma de ciencia de datos para investigación colaborativa"
+            </p>
+          </div>
+          <div className="project-item" style={{ marginTop: '15px' }}>
+            <p className="project-quote">
+              "Desarrollo de un prototipo de inteligencia artificial conversacional para el uso asistido de una plataforma de ciencia de datos en salud"
+            </p>
+          </div>
+          <p className="degree-info" style={{ marginTop: '15px' }}>
             Tesis para optar al título de Analista en Computación Científica.
           </p>
         </div>
@@ -51,16 +58,23 @@ function Footer() {
         <div>
           <h4 className="footer-heading">Equipo</h4>
           <ul className="team-list">
+            {/* Tesistas Proyecto 1 */}
             <li className="team-item">
               <User size={16} className="icon-student" /> 
-              Cristobal Gallardo Cubillos
+              Cristóbal Gallardo Cubillos
             </li>
             <li className="team-item">
               <User size={16} className="icon-student" /> 
               Vicente Santos Varas
             </li>
             
-            {/* Espacio extra para separar al profesor */}
+            {/* Tesista Proyecto 2 */}
+            <li className="team-item" style={{ marginTop: '10px' }}>
+              <User size={16} className="icon-student" /> 
+              Gabriel Valdés Nole
+            </li>
+            
+            {/* Profesor Guía Común */}
             <li className="team-item" style={{ marginTop: '20px' }}>
               <GraduationCap size={18} className="icon-prof" /> 
               <span>Prof. Guía: Óscar Rojas Díaz</span>
