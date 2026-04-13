@@ -71,7 +71,7 @@ function Footer() {
             {/* Tesista Proyecto 2 */}
             <li className="team-item" style={{ marginTop: '10px' }}>
               <User size={16} className="icon-student" /> 
-              Gabriel Valdés Nole
+              Gabriel Valdez Nole
             </li>
             
             {/* Profesor Guía Común */}
