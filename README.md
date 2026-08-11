@@ -46,7 +46,7 @@ A diferencia de los sistemas distribuidos tradicionales, este proyecto implement
 3. Levantar la infraestructura completa
    ```bash
    docker compose up -d --build
-La plataforma estará disponible en dscience.cedetec.cl
+La plataforma está disponible en dscience.cedetec.cl
 
 ## 📄 Autores
 
