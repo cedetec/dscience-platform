@@ -1,0 +1,64 @@
+\capitulo{Operación, mantenimiento y diagnóstico}\setcounter{figure}{1}
+
+\apartado{Monitoreo y localización de fallos}
+
+La vista Home combina recuentos de datos, usuarios y versiones con la salida de Docker. El contador de modelos cuenta versiones. En ingesta, \path{pendientes} equivale al total de originales aun cuando ya tienen derivados. El inventario de Docker puede incluir contenedores del host ajenos al proyecto.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Síntoma} & \textbf{Comprobación y criterio de resolución}\\\midrule
+
+Interfaz accesible, API sin respuesta & Comparar salud por Nginx y Express. Revisar la URL compilada, el nombre del destino y los registros de ambos contenedores. Una respuesta directa satisfactoria delimita el problema al trayecto del proxy.\\[3pt]
+
+Carga rechazada & Distinguir rechazo del proxy, formato de extensión y fallo de pandas. Revisar el consumo de memoria. Antes de repetir, cotejar \path{datasets} y \path{documentos} para detectar escrituras parciales.\\[3pt]
+
+Procesado ausente & Confirmar \path{task_type}, \path{mongo_ref}, número de variables y existencia de \path{processed_data}. Verificar que el objetivo siga presente tras excluir columnas.\\[3pt]
+
+Monitor detenido & Buscar un evento terminal, revisar tiempos de espera y comparar el flujo directo con el del proxy. Verificar la partición, el tamaño de cada clase y las dimensiones de PCA.\\[3pt]
+
+Guardado fallido & Consultar \path{run_id}, \path{error_message}, versiones del mismo nombre y ruta del archivo. Si existe versión, verificar su integridad antes de reintentar.\\[3pt]
+
+Inferencia incompleta & Comparar \path{preview}, \path{total_rows}, \path{mongo_detail_ref} y \path{details}. Revisar ruta montada, columnas y versiones de scikit-learn y Joblib.\\[3pt]
+
+Chat sin respuesta & Verificar \path{ollama} \path{list}, memoria de GPU, catálogo y conectividad desde Express. Distinguir un modelo ausente de un fallo de persistencia en la base de chat.\\[3pt]
+
+Estadísticas vacías & Comprobar Docker CLI, disponibilidad del socket y permisos autorizados. Evitar ampliar los permisos globales para resolver el síntoma.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\newpage
+
+\apartado{Respaldo coordinado}
+
+Procedimiento propuesto para el manifiesto de producción. No hay una tarea automática de respaldo declarada. Bloquear temporalmente las escrituras, esperar a que concluyan los trabajos y mantener el mismo punto de corte entre bases y archivos. Confirmar espacio disponible, herramientas de volcado y destino protegido.
+
+\begin{verbatim}
+export COMPOSE_FILE=docker-compose.yml
+umask 077
+destino=$(mktemp -d "$HOME/dscience-respaldo.XXXXXXXX")
+docker compose exec -T postgres sh -c \
+  'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$destino/sql.dump"
+docker compose exec -T mongo mongodump --archive > "$destino/mongo.bin"
+docker compose exec -T back tar -C /app/models_storage -cf - . \
+  > "$destino/modelos.tar"
+docker compose exec -T ollama ollama list > "$destino/catalogo.txt"
+docker compose images > "$destino/imagenes.txt"
+\end{verbatim}
+
+Comprobar el estado de salida de cada comando. Verificar que los archivos sean legibles antes de reanudar escrituras. El volcado MongoDB cubre las bases de análisis y chat. El catálogo de Ollama contiene nombres, no pesos. Si se necesita reproducir los pesos exactos, respaldar también \path{ollama_data} con el servicio detenido. Conservar configuración y secretos por separado bajo control de acceso.
+
+\apartado{Restauración de prueba}
+
+En un host aislado con volúmenes vacíos, preparar la misma revisión y el mismo montaje. Arrancar solo PostgreSQL y MongoDB. Crear una base SQL vacía separada del esquema inicial. Los comandos suponen que \path{destino} apunta a la copia trasladada al host de prueba.
+
+\begin{verbatim}
+docker compose exec -T postgres sh -c \
+  'createdb -U "$POSTGRES_USER" recuperacion'
+docker compose exec -T postgres sh -c \
+  'pg_restore -e -U "$POSTGRES_USER" -d recuperacion' < "$destino/sql.dump"
+docker compose exec -T mongo mongorestore --archive < "$destino/mongo.bin"
+docker compose run --rm --no-deps -T back \
+  tar -C /app/models_storage -xf - < "$destino/modelos.tar"
+\end{verbatim}
+
+Apuntar el backend de prueba a \path{recuperacion} y levantar los servicios. Verificar recuentos, historial, chats y una inferencia por familia. Registrar tiempos y referencias huérfanas. Mantener las copias originales hasta cerrar la validación.
+
+\fuente{\path{back/src/routes/infradockers.js}, \path{ingesta.js}, \path{modelos.js} y volúmenes de \path{docker-compose.yml}.}

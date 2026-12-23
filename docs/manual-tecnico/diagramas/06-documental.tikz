@@ -1,0 +1,15 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\node[db] (ds) at (0,0) {datasets};
+\node[box] (raw) at (-4.6,-1.6) {raw\_data};
+\node[box] (pr) at (0,-1.6) {processed\_data};
+\node[box] (res) at (0,-3.3) {analysis\_results};
+\node[db] (ch) at (5,0) {chats};
+\node[box] (ms) at (5,-1.6) {messages};
+\node[box] at (5,-3.3) {inference\_results};
+\node[box] at (-4.6,-3.3) {model\_metadata};
+\draw[a](raw)--node[lab]{dataset\_id}(ds);
+\draw[a](pr)--node[lab]{source\_dataset\_id}(ds);
+\draw[a](res)--node[lab]{dataset\_id}(pr);
+\draw[a](ms)--node[lab]{chatId}(ch);
+\end{tikzpicture}

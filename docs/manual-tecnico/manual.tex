@@ -1,0 +1,90 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting,es-noshorthands]{babel}
+\usepackage{lmodern,booktabs,tabularx,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,babel}
+\usepackage[margin=23mm,headheight=15pt]{geometry}
+\usepackage[hidelinks]{hyperref}
+\definecolor{tinta}{HTML}{173650}
+\definecolor{verde}{HTML}{006D68}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\bfseries\color{tinta}D-Science}
+\fancyhead[R]{\small\sffamily Manual técnico}
+\fancyfoot[L]{\small\sffamily\color{verde}\nouppercase{\leftmark}}
+\fancyfoot[R]{\sffamily\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\familydefault}{\sfdefault}
+\newcommand{\apartado}[1]{\subsection[#1]{\color{verde}#1}}
+\newcommand{\fuente}[1]{\par\smallskip{\footnotesize\raggedright\color{tinta}\textbf{Referencia de código.} #1\par}}
+% formato
+\usepackage{array,amsmath,needspace,etoolbox,upquote}
+\AtBeginEnvironment{verbatim}{\small}
+\usetikzlibrary{positioning,calc}
+\setcounter{tocdepth}{1}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\renewcommand{\apartado}[1]{\Needspace{5\baselineskip}\subsection[#1]{\color{verde}#1}}
+\newcommand{\capitulo}[1]{\clearpage\section[#1]{\color{tinta}#1}\markboth{\thesection\quad #1}{}}
+\newcommand{\tema}[1]{\par\Needspace{3\baselineskip}\textbf{\color{verde}#1.}\enspace}
+\newcommand{\grafico}[2]{\begin{center}\input{diagramas/#1.tikz}\par\smallskip{\small\color{tinta}\textbf{Figura \thesection.\arabic{figure}.} #2}\end{center}\stepcounter{figure}}
+\makeatletter
+\patchcmd{\l@section}{1.5em}{2.2em}{}{}
+\makeatother
+\begin{document}
+\DeclareFontShape{T1}{lmss}{m}{sc}{<->ssub*lmr/m/sc}{}
+\renewcommand{\contentsname}{Índice general}
+\hypersetup{pdftitle={D-Science | Manual técnico},bookmarksnumbered=true}
+\hypersetup{pageanchor=false}\thispagestyle{empty}
+\vspace*{23mm}
+{\Large\bfseries\color{verde}D-SCIENCE\par}
+\vspace{6mm}
+{\fontsize{39}{46}\selectfont\bfseries\color{tinta}Manual técnico\par}
+{\Large Arquitectura, implementación y despliegue\par}
+\vspace{12mm}
+{\color{verde}\hrule height 1.2pt}
+\vspace{8mm}
+\textbf{Alcance de la edición}\par
+Revisión estática del repositorio \texttt{dscience-platform}, referencia \texttt{7bd9c5f}. Los diagramas representan el código y los manifiestos de esta revisión. Las instrucciones de operación incluyen comprobaciones para el entorno de destino.
+\vfill
+\textbf{Guía de consulta}\par
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+01--06 & Arquitectura, componentes, identidad y persistencia\\
+07--15 & Ingesta, entrenamiento, inferencia y asistente\\
+16--20 & API, instalación, despliegue, pruebas y mantenimiento\\
+A--H & Inventarios, contratos, comandos y fuentes TikZ
+\end{tabularx}
+\vspace{15mm}
+\clearpage\hypersetup{pageanchor=true}\pagenumbering{roman}
+\begingroup\renewcommand{\contentsname}{Índice general}\renewcommand{\scshape}{\normalfont\bfseries}\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\clearpage\pagenumbering{arabic}
+\input{capitulos/01-descripcion}
+\input{capitulos/02-estructura}
+\input{capitulos/03-frontend}
+\input{capitulos/04-backend}
+\input{capitulos/05-seguridad}
+\input{capitulos/06-datos}
+\input{capitulos/07-ingesta}
+\input{capitulos/08-preparacion}
+\input{capitulos/09-entrenamiento}
+\input{capitulos/10-prediccion}
+\input{capitulos/11-clasificacion}
+\input{capitulos/12-clustering}
+\input{capitulos/13-versiones}
+\input{capitulos/14-inferencia}
+\input{capitulos/15-asistente}
+\input{capitulos/16-contratos}
+\input{capitulos/17-instalacion}
+\input{capitulos/18-despliegue}
+\input{capitulos/19-pruebas}
+\input{capitulos/20-operacion}
+\appendix
+\input{capitulos/A-paquetes}
+\input{capitulos/B-variables}
+\input{capitulos/C-puertos}
+\input{capitulos/D-diccionario}
+\input{capitulos/E-endpoints}
+\input{capitulos/F-algoritmos}
+\input{capitulos/G-comandos}
+\input{capitulos/H-tikz}
+\end{document}

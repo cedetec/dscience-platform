@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import HomeSection from "./Sections-adm/Home";
 import Usuarios from "./Sections-adm/Usuarios";
 import Ingesta from "./Sections-adm/Ingesta";
@@ -31,19 +31,23 @@ import {
 } from "lucide-react";
 
 export default function Adm_dashboard() {
-    const navigate = useNavigate();
+    const [menuOpen, setMenuOpen] = useState(false);
     const [navContext, setNavContext] = useState([]);
-    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-    const rolId = String(storedUser.rol_id);
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    const rolId = String(user.rol_id);
     const isAdmin = rolId === "1"; 
 
-    const [user, setUser] = useState(storedUser);
 
-    const [selectedMenu, setSelectedMenu] = useState(() => {
+    const [selectedMenu, selectMenu] = useState(() => {
         const saved = localStorage.getItem("lastSelectedMenu");
         if (!isAdmin && saved === "usuarios") return "home";
         return saved || "home";
     });
+
+    const setSelectedMenu = (menu) => {
+        selectMenu(menu);
+        setMenuOpen(false);
+    };
 
     useEffect(() => {
         localStorage.setItem("lastSelectedMenu", selectedMenu);
@@ -92,12 +96,15 @@ export default function Adm_dashboard() {
     };
 
     return (
-        <div className="d-flex vh-100 overflow-hidden bg-light">
+        <div className="admin-workspace d-flex flex-column flex-md-row vh-100 overflow-hidden bg-light">
             
-            {/* SIDEBAR */}
-            <aside 
-                className="bg-dark text-white d-flex flex-column flex-shrink-0 shadow-lg" 
-                style={{ width: "280px", zIndex: 10 }}
+            <button type="button" className="btn btn-dark rounded-0 d-md-none flex-shrink-0"
+                aria-controls="admin-menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+                {menuOpen ? "Cerrar menú" : "Menú de administración"}
+            </button>
+            <aside id="admin-menu"
+                className={`admin-menu-panel bg-dark text-white flex-column flex-md-shrink-0 shadow-lg d-md-flex ${menuOpen ? "d-flex" : "d-none"}`}
+                style={{ zIndex: 10 }}
             >
                 {/* Perfil del Usuario */}
                 <div className="p-4 border-bottom border-secondary border-opacity-50 text-center">
@@ -173,8 +180,8 @@ export default function Adm_dashboard() {
             </aside>
 
             {/* MAIN CONTENT */}
-            <main className="flex-grow-1 overflow-y-auto bg-light position-relative">
-                <div className="p-4 p-md-5 w-100 mx-auto" style={{ maxWidth: "1600px" }}>
+            <main className={`flex-grow-1 overflow-y-auto bg-light position-relative d-md-block ${menuOpen ? "d-none" : ""}`}>
+                <div className="p-1 p-md-5 w-100 mx-auto" style={{ maxWidth: "1600px" }}>
                     {renderContent()}
                 </div>
             </main>

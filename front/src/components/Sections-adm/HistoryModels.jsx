@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { format } from "./trainingMetrics";
+import VersionComparison from "./VersionComparison";
+import TrainingResults from "./TrainingResults";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, RefreshCw, Filter, CalendarDays, Info, User, ExternalLink } from "lucide-react";
 import { getTrainingRuns, getTrainingRun } from "../../services/ModelosService";
 
@@ -40,17 +43,9 @@ const safeJson = (v) => {
   return v;
 };
 
-const pretty = (obj) => {
-  if (obj == null) return "No disponible";
-  if (typeof obj === "string") return obj;
-  try {
-    return JSON.stringify(obj, null, 2);
-  } catch {
-    return String(obj);
-  }
-};
-
 export default function AdminTrainingHistory({ onNavigate }) {
+  const detailPanel = useRef(null);
+  const latestRequest = useRef(0);
   const [runs, setRuns] = useState([]);
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -65,7 +60,9 @@ export default function AdminTrainingHistory({ onNavigate }) {
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const fetchRuns = async () => {
+  const listRequest = useRef(0);
+  const fetchRuns = useCallback(async () => {
+    const request = ++listRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -82,43 +79,49 @@ export default function AdminTrainingHistory({ onNavigate }) {
         offset: 0,
       });
 
-      setRuns(data ?? []);
-
-      if (selectedRunId && !(data ?? []).some((r) => r.run_id === selectedRunId)) {
-        setSelectedRunId(null);
-        setDetail(null);
-      }
+      if (request !== listRequest.current) return;
+      const rows = data ?? [];
+      setRuns(rows);
+      setSelectedRunId(id => rows.some(r => r.run_id === id) ? id : null);
+      setDetail(null);
+      latestRequest.current++;
+      setDetailLoading(false);
     } catch (e) {
+      if (request !== listRequest.current) return;
       console.error(e);
       setError("No se pudo cargar el historial (training_runs).");
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
-  };
+  }, [query, algFilter, statusFilter, dateFrom, dateTo]);
 
   const loadDetail = async (runId) => {
+    const request = ++latestRequest.current;
     setSelectedRunId(runId);
     setDetail(null);
     setDetailLoading(true);
     try {
       const d = await getTrainingRun(runId);
-      setDetail(d);
+      if (request === latestRequest.current) setDetail(d);
     } catch (e) {
+      if (request !== latestRequest.current) return;
       console.error(e);
       setError("No se pudo cargar el detalle del entrenamiento.");
     } finally {
-      setDetailLoading(false);
+      if (request === latestRequest.current) setDetailLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchRuns();
-  }, []);
+    const timer = setTimeout(fetchRuns, 300);
+    return () => clearTimeout(timer);
+  }, [fetchRuns]);
 
   useEffect(() => {
-    const t = setTimeout(() => fetchRuns(), 300);
-    return () => clearTimeout(t);
-  }, [query, algFilter, statusFilter, dateFrom, dateTo]);
+    if (detail && window.matchMedia?.("(max-width: 991px)").matches) {
+      detailPanel.current?.scrollIntoView({ block: "start" });
+    }
+  }, [detail]);
 
   const selectedRow = useMemo(
     () => (runs ?? []).find((r) => r.run_id === selectedRunId) ?? null,
@@ -126,28 +129,26 @@ export default function AdminTrainingHistory({ onNavigate }) {
   );
 
   const detailView = useMemo(() => {
-    const src = detail || selectedRow;
+    const src = detail?.run_id === selectedRunId ? detail : selectedRow;
     if (!src) return null;
 
     const requestPayload = safeJson(src.request_payload);
+    const hyper = safeJson(src.hyperparams);
     
     let inferredTarget = src.target_column;
     if (!inferredTarget || inferredTarget === "target_data") {
-        if (requestPayload) {
-            inferredTarget = requestPayload.targetColumn 
-                          || requestPayload.config?.targetColumn 
-                          || src.target_column;
-        }
+      inferredTarget = requestPayload?.targetColumn || requestPayload?.config?.targetColumn
+        || hyper?.targetColumn || src.target_column;
     }
 
     return {
       ...src,
       target_column: inferredTarget, 
-      hyper: safeJson(src.hyperparams),
+      hyper,
       metrics: safeJson(src.metrics),
       request_payload: requestPayload,
     };
-  }, [detail, selectedRow]);
+  }, [detail, selectedRow, selectedRunId]);
 
   return (
     <div className="container-fluid py-4" style={{ maxWidth: 1600 }}>
@@ -347,9 +348,9 @@ export default function AdminTrainingHistory({ onNavigate }) {
         </div>
 
         {/* DETALLE */}
-        <div className="col-lg-5">
+        <div ref={detailPanel} className="col-lg-5" style={{ scrollMarginTop: 80 }}>
           <div className="card border-0 shadow-sm h-100">
-            <div className="card-body">
+            <div className="card-body text-start text-break">
               {!detailView ? (
                 <div className="text-center text-muted py-5">
                   Selecciona un entrenamiento para ver el detalle.
@@ -367,10 +368,14 @@ export default function AdminTrainingHistory({ onNavigate }) {
                         <BadgeStatus status={detailView.status} />
                       </div>
                     </div>
-                    <button className="btn btn-light border" onClick={() => { setSelectedRunId(null); setDetail(null); }}>
+                    <button className="btn btn-light border flex-shrink-0" onClick={() => { setSelectedRunId(null); setDetail(null); }}>
                       Cerrar
                     </button>
                   </div>
+
+                  {detailView.status === "SUCCESS" && detailView.version_id != null && (
+                    <VersionComparison key={detailView.run_id} run={detailView} />
+                  )}
 
                   <div className="row g-3 mb-3">
                     <div className="col-md-6">
@@ -424,19 +429,19 @@ export default function AdminTrainingHistory({ onNavigate }) {
                       )}
                     </div>
                     <div className="col-md-6">
-                      <div className="small text-muted">Filas / Features</div>
+                      <div className="small text-muted">Filas / Variables</div>
                       <div className="fw-semibold">
                         {(detailView.n_rows ?? "—") + " / " + (detailView.n_features ?? "—")}
                       </div>
                     </div>
                     <div className="col-md-6">
-                      <div className="small text-muted">Target</div>
+                      <div className="small text-muted">Objetivo</div>
                       <div className="fw-semibold">{detailView.target_column || "—"}</div>
                     </div>
                     <div className="col-md-6">
                       <div className="small text-muted">Duración</div>
                       <div className="fw-semibold">
-                        {detailView.duration_sec != null ? `${detailView.duration_sec}s` : "No disponible"}
+                        {detailView.duration_sec != null ? `${format(Number(detailView.duration_sec))} s` : "No disponible"}
                       </div>
                     </div>
                   </div>
@@ -447,21 +452,7 @@ export default function AdminTrainingHistory({ onNavigate }) {
                     </div>
                   )}
 
-                  <hr />
-
-                  <div className="mb-3">
-                    <div className="fw-bold mb-2">Hiperparámetros</div>
-                    <pre className="bg-light border rounded-3 p-3 small mb-0" style={{ maxHeight: 220, overflow: "auto" }}>
-                      {pretty(detailView.hyper)}
-                    </pre>
-                  </div>
-
-                  <div className="mb-0">
-                    <div className="fw-bold mb-2">Métricas / Resultados</div>
-                    <pre className="bg-light border rounded-3 p-3 small mb-0" style={{ maxHeight: 220, overflow: "auto" }}>
-                      {pretty(detailView.metrics)}
-                    </pre>
-                  </div>
+                  <TrainingResults key={detailView.run_id} run={detailView} />
                 </>
               )}
             </div>

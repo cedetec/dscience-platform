@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting,es-noshorthands]{babel}
+\usepackage{graphicx,lmodern,xcolor,fancyhdr,enumitem,needspace,etoolbox,tabularx,booktabs}
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[hidelinks,bookmarksnumbered=true,bookmarksdepth=2,pdftitle={D-Science | Manual de Usuario}]{hyperref}
+\definecolor{tinta}{HTML}{173650}
+\definecolor{verde}{HTML}{006D68}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\color{tinta}\bfseries D-Science}
+\fancyhead[R]{\small Manual de Usuario}
+\fancyfoot[L]{\small\color{verde}\nouppercase{\leftmark}}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{1}\raggedbottom
+\setlist[enumerate]{leftmargin=6mm,topsep=2pt,itemsep=2pt,parsep=0pt,label=\textcolor{verde}{\bfseries\arabic*.}}
+\newcommand{\capitulo}[1]{\section[#1]{\color{tinta}#1}\markboth{\thesection\quad #1}{}}
+\newcommand{\tema}[1]{\subsection[#1]{\color{verde}#1}}
+\newcommand{\pantalla}[4]{%
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\centering\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.35pt}
+\fcolorbox{tinta!23}{white}{\includegraphics[trim=#2,clip,width=0.99\linewidth,height=#3mm,keepaspectratio]{capturas/#1.png}}\par
+\vspace{2pt}{\small\color{tinta}\textbf{Figura #1.}\enspace #4\par}
+\end{minipage}\par}
+\makeatletter\patchcmd{\l@section}{1.5em}{2.2em}{}{}\makeatother
+\begin{document}
+\DeclareFontShape{T1}{lmss}{m}{sc}{<->ssub*lmr/m/sc}{}
+\hypersetup{pageanchor=false}\thispagestyle{empty}
+\vspace*{24mm}
+{\color{verde}\Large\bfseries D-SCIENCE\par}
+\vspace{6mm}
+{\fontsize{37}{43}\selectfont\bfseries\color{tinta}Manual de Usuario\par}
+{\Large Preparación de datos, entrenamiento e inferencia\par}
+\vspace{12mm}
+{\color{verde}\hrule height 1.2pt}
+\vspace{10mm}
+\textbf{Elige tu recorrido}\par
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule
+\textbf{Tarea}&\textbf{Capítulos}\\\midrule
+Acceder y reconocer los permisos de tu cuenta & 1--2\\[5pt]
+Consultar el estado de la plataforma y gestionar usuarios & 3--4\\[5pt]
+Preparar archivos y seleccionar variables & 5--8\\[5pt]
+Entrenar, evaluar y guardar modelos & 9--13\\[5pt]
+Aplicar modelos y descargar resultados & 14--18\\[5pt]
+Conversar con el asistente & 19\\[5pt]
+Practicar con archivos de ejemplo & 20\\[5pt]
+Resolver dudas, errores y términos desconocidos & 21--23\\
+\bottomrule
+\end{tabularx}
+\vfill
+\textbf{Material de práctica}\par
+La carpeta \texttt{ejemplos} incluye seis archivos CSV ficticios. Usa una cuenta de prueba para seguir los tutoriales. Las imágenes muestran una sesión de práctica con cuentas ficticias. Los errores se reprodujeron en un entorno de prueba.
+\vspace{10mm}
+\clearpage\hypersetup{pageanchor=true}\pagenumbering{roman}
+\renewcommand{\contentsname}{Índice general}
+\begingroup\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\clearpage\pagenumbering{arabic}
+\input{capitulos/01}
+\input{capitulos/02}
+\input{capitulos/03}
+\input{capitulos/04}
+\input{capitulos/05}
+\input{capitulos/06}
+\input{capitulos/07}
+\input{capitulos/08}
+\input{capitulos/09}
+\input{capitulos/10}
+\input{capitulos/11}
+\input{capitulos/12}
+\input{capitulos/13}
+\input{capitulos/14}
+\input{capitulos/15}
+\input{capitulos/16}
+\input{capitulos/17}
+\input{capitulos/18}
+\input{capitulos/19}
+\input{capitulos/20}
+\input{capitulos/21}
+\input{capitulos/22}
+\input{capitulos/23}
+\end{document}

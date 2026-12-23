@@ -270,3 +270,13 @@ export const getDetalleInferencia = async (inferencia_id, usuario_id, rol_id) =>
     throw error;
   }
 };
+export async function getComparableVersions(runId, signal) {
+  const res = await fetch(`${BASE_URL}/training-runs/${encodeURIComponent(runId)}/versions`, {
+    signal,
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  if (res.status === 401) throw new Error("Vuelve a iniciar sesión para consultar las versiones.");
+  if (res.status === 403) throw new Error("Se requiere un perfil de investigador o administrador.");
+  if (!res.ok) throw new Error("No se pudieron consultar las versiones guardadas.");
+  return res.json();
+}

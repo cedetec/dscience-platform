@@ -1,0 +1,108 @@
+\clearpage
+\capitulo{Entrenamiento de modelos de clustering}
+
+\tema{Cómo abrir Clustering para entrenar}
+
+\begin{enumerate}
+\item Entra como investigador o administrador y pulsa \textbf{Administración $\rightarrow$ Clustering}.
+\item Comprueba que la pantalla contiene \textbf{Dataset}, \textbf{Configuración} y el monitor de entrenamiento.
+\end{enumerate}
+
+\tema{Cómo seleccionar los datos para agrupamiento}
+
+\begin{enumerate}
+\item En \textbf{Clustering}, selecciona una versión preparada con \textbf{Agrupamiento} y sin objetivo.
+\item Verifica que contenga al menos dos variables de entrada y varias filas. Excluye identificadores de personas o tiendas al preparar los datos.
+\end{enumerate}
+
+\tema{Cómo configurar y ejecutar K-Means}
+
+\begin{enumerate}
+\item En \textbf{Clustering}, selecciona el conjunto y elige \textbf{K-Means Clustering}.
+\item En \textbf{Número de Clusters (K)} introduce, por ejemplo, 3. En \textbf{Iteraciones Máximas} indica 100.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Verifica la cantidad de grupos y consulta el mapa cuando termine.
+\end{enumerate}
+
+\tema{Cómo configurar y ejecutar DBSCAN}
+
+\begin{enumerate}
+\item En \textbf{Clustering}, elige la versión de datos y selecciona \textbf{DBSCAN}.
+\item Prueba \textbf{Epsilon} igual a 0,5 y \textbf{Muestras Mínimas} igual a 5. Usa el separador decimal que acepte tu navegador.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Revisa cuántos grupos encontró y qué registros aparecen como ruido, con identificador -1.
+\end{enumerate}
+
+\newpage
+\tema{Cómo configurar y ejecutar Gaussian Mixture Models}
+
+\begin{enumerate}
+\item Abre \textbf{Clustering}, selecciona los datos y elige \textbf{Gaussian Mixture Models}.
+\item Indica el número de componentes en \textbf{Número de Clusters (K)} y el límite de iteraciones.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Revisa los perfiles y la separación de los grupos en el mapa.
+\end{enumerate}
+
+\pantalla{31}{280bp 150bp 0bp 40bp}{96}{Parámetros de vecindad y densidad de DBSCAN.}
+
+\tema{Cómo definir grupos e iteraciones en K-Means y GMM}
+
+\begin{enumerate}
+\item En \textbf{Clustering}, empieza con una cantidad de grupos menor que la de observaciones y compatible con los ejemplos distintos.
+\item Establece las iteraciones máximas. Conserva la misma tabla y compara, por ejemplo, dos y tres grupos.
+\item Revisa si cada grupo tiene un perfil interpretable. El número asignado a un grupo puede cambiar entre ejecuciones.
+\end{enumerate}
+
+\tema{Cómo ajustar el radio y las muestras mínimas de DBSCAN}
+
+En \textbf{Clustering $\rightarrow$ DBSCAN}, revisa los registros marcados como ruido. Si casi todos quedan fuera, prueba un radio mayor o menos muestras mínimas. Si todo queda en un grupo, prueba un radio menor. Cambia un parámetro por vez. El radio se aplica a variables ajustadas a una escala común.
+
+\newpage
+\tema{Cómo interpretar las métricas de agrupamiento}
+
+\textbf{Grupos} indica cuántos grupos se encontraron sin contar el ruido de DBSCAN. \textbf{Silhouette} próximo a 1 sugiere separación, cerca de 0 indica solapamiento y un valor negativo sugiere asignaciones dudosas. Si hay menos de dos grupos, un cero puede indicar que no se pudo calcular la medida.
+
+Si \textbf{Historial Modelos} presenta Davies-Bouldin, un valor menor suele indicar grupos más separados. Compara la inercia solo entre ajustes de K-Means sobre la misma tabla. En otros métodos el monitor puede reflejar una medida diferente.
+
+\tema{Cómo leer el Mapa de Clusters (PCA)}
+
+\begin{enumerate}
+\item En el resultado de \textbf{Clustering}, identifica los colores de los grupos y observa si se mezclan.
+\item Compara el mapa con los perfiles. La proyección resume varias columnas en dos ejes y representa hasta 1 000 puntos. La distancia visible puede ocultar diferencias del conjunto completo.
+\end{enumerate}
+
+\pantalla{32}{695bp 126bp 30bp 463bp}{96}{Tres grupos en el mapa de tiendas y su índice de silueta.}
+
+\newpage
+\tema{Cómo asignar nombres a los grupos}
+
+\begin{enumerate}
+\item En \textbf{Clustering $\rightarrow$ Interpretación y Etiquetado}, compara los valores de cada grupo.
+\item Escribe un nombre descriptivo en \textbf{Nombre grupo...}, por ejemplo «Muchas visitas» si el perfil lo respalda.
+\item Pulsa la marca \textbf{Confirmar nombre} o Intro en cada campo. Confirma los nombres antes de exportar o guardar.
+\end{enumerate}
+
+\pantalla{33}{695bp 415bp 30bp 417bp}{96}{Edición y confirmación de etiquetas de grupo.}
+
+\tema{Cómo revisar datos etiquetados}
+
+\begin{enumerate}
+\item En los resultados de \textbf{Clustering}, abre la sección \textbf{Vista de Datos Etiquetados}.
+\item Compara varias filas con el grupo y su nombre. La muestra contiene hasta 200 registros. En DBSCAN, el valor -1 puede identificar registros sin grupo.
+\end{enumerate}
+
+\newpage
+\tema{Cómo exportar el agrupamiento a Excel}
+
+\begin{enumerate}
+\item En \textbf{Clustering}, confirma las etiquetas y pulsa \textbf{Exportar Excel}.
+\item Abre el libro y revisa \textbf{Cluster\_ID} y \textbf{Cluster\_Name}. Compara las primeras filas con el original y verifica el total.
+\item Si tienes más de 1 000 filas, revisa las asignaciones posteriores. La exportación puede rellenar con -1 cuando falta información del mapa. Para comprobar la asignación, aplica el modelo guardado y descarga el detalle del historial de inferencias.
+\end{enumerate}
+
+\tema{Cómo guardar un modelo o configuración de clustering}
+
+\begin{enumerate}
+\item Tras el entrenamiento, pulsa \textbf{Guardar Modelo} para K-Means o GMM, o \textbf{Guardar Config} para DBSCAN.
+\item Elige \textbf{Nuevo} e indica el nombre, o \textbf{Existente} y selecciona un modelo compatible.
+\item Pulsa \textbf{Confirmar Guardado}. Revisa la versión en \textbf{Historial Modelos} y comprueba su disponibilidad en el catálogo.
+\end{enumerate}
+
+\pantalla{34}{42bp 356bp 42bp 350bp}{96}{Guardado de Tiendas-Practica como modelo nuevo.}

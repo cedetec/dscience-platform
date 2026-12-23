@@ -1,0 +1,31 @@
+\capitulo{Arquitectura del frontend}\setcounter{figure}{1}
+
+\apartado{Inicialización y navegación}
+
+React Router resuelve rutas de navegador. El servidor de producción devuelve \path{index.html} para las rutas sin archivo físico. Bootstrap aporta la distribución visual, Lucide los iconos y Recharts los gráficos. La barra de navegación y el asistente se montan fuera del selector de rutas.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Ruta} & \textbf{Vista y comportamiento}\\\midrule
+
+\path{/} y \path{/login} & Portada e inicio de sesión. Un usuario reconocido puede volver directamente al panel de inferencia.\\[3pt]
+
+\path{/docs} & \path{Docs.jsx} incrusta \path{/doxygen-static/html/index.html} en un marco.\\[3pt]
+
+\path{/dashboard} & \path{Dashboard.jsx} cambia entre catálogo, filtros por tarea e historial. \path{MyModels} abre la vista de inferencia según el tipo de problema.\\[3pt]
+
+\path{/admin} & \path{Admin-dashboard.jsx} elige la sección mediante estado local. \path{lastSelectedMenu} conserva la última selección. El contexto de navegación permite destacar un archivo desde el historial.\\[3pt]
+
+\path{/unauthorized} y * & Se distinguen la denegación de acceso y la ausencia de una ruta.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Estado, sesión y llamadas HTTP}
+
+\path{Login.jsx} almacena \path{user} serializado y \path{token} en localStorage. Los dos protectores de rutas comprueban la presencia de \path{user}. La expiración se detecta al validar el token en el servidor. Cerrar sesión elimina las credenciales locales. Administración también borra la sección guardada.
+
+\path{ingestaService.js} envía FormData. \path{preprocessingService.js} consulta originales y columnas. \path{datasetService.js} carga procesados. \path{ModelosService.js} combina JSON, formularios y lectura incremental. Las vistas gestionan selección, carga, error y resultado mediante estado de React.
+
+\apartado{Presentación y exportación}
+
+Las vistas de inferencia construyen tablas y descargas en el navegador. XLSX genera libros, el exportador CSV crea un archivo y el reporte PDF usa la ventana de impresión. Los datos disponibles dependen de la respuesta recibida. Para comprobar integridad, comparar las filas exportadas con \path{total_rows} y recuperar el detalle histórico cuando exceda la vista previa.
+
+\fuente{\path{front/src/components/Sections/Inference/}, \path{front/src/services/} y \path{front/nginx.conf}.}

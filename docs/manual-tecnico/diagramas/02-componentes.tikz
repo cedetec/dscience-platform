@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\node[box] (app) at (0,0) {App.js y rutas};
+\node[box] (admin) at (-5,-1.6) {Admin-dashboard};
+\node[box] (dash) at (0,-1.6) {Dashboard};
+\node[box] (chat) at (5,-1.6) {ChatWidget};
+\node[db] (data) at (-5,-3.3) {Ingesta y preparación};
+\node[db] (model) at (0,-3.3) {ModelosService};
+\node[db] (as) at (5,-3.3) {Servicios del asistente};
+\node[box,minimum width=14cm] (api) at (0,-5) {Express \quad /api \quad · \quad rutas y adaptadores};
+\foreach \x in {admin,dash,chat} \draw[a] (app) -- (\x);
+\draw[a] (admin)--(data);\draw[a] (admin)--(model);\draw[a] (dash)--(model);\draw[a] (chat)--(as);
+\foreach \x in {data,model,as} \draw[a] (\x)--(\x|-api.north);
+\end{tikzpicture}

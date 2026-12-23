@@ -1,0 +1,50 @@
+\capitulo{Código fuente de los diagramas TikZ}\setcounter{figure}{1}
+
+\apartado{Inventario de fuentes editables}
+
+Los archivos siguientes son parte del manual y se encuentran en \path{diagramas/}. La compilación incorpora directamente cada entorno tikzpicture. Las líneas continuas de las secuencias representan llamadas y las discontinuas representan respuestas.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{6.8cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Archivo} & \textbf{Contenido}\\\midrule
+
+\path{01-arquitectura.tikz} & Arquitectura de producción\\[3pt]
+
+\path{02-componentes.tikz} & Dependencias del frontend\\[3pt]
+
+\path{05-sesion.tikz} & Inicio de sesión\\[3pt]
+
+\path{06-documental.tikz} & Colecciones y referencias\\[3pt]
+
+\path{06-enlaces.tikz} & Enlaces entre almacenes\\[3pt]
+
+\path{06-relacional.tikz} & Relaciones de PostgreSQL\\[3pt]
+
+\path{07-ingesta.tikz} & Carga de un archivo\\[3pt]
+
+\path{08-proceso.tikz} & Preparación de variables\\[3pt]
+
+\path{09-estados.tikz} & Estados de guardado\\[3pt]
+
+\path{09-eventos.tikz} & Eventos de entrenamiento\\[3pt]
+
+\path{13-guardar.tikz} & Versionamiento\\[3pt]
+
+\path{14-inferir.tikz} & Inferencia y detalle\\[3pt]
+
+\path{15-chat.tikz} & Asistente y Ollama\\[3pt]
+
+\path{18-desarrollo.tikz} & Despliegue de desarrollo\\[3pt]
+
+\path{18-produccion.tikz} & Despliegue de producción\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Compilación del conjunto}
+
+Abrir una terminal en \path{docs/manual-tecnico}. Instalar una distribución LaTeX con Babel español, Latin Modern, PGF/TikZ y los paquetes indicados en el preámbulo. Compilar dos veces para resolver índice y marcadores.
+
+\begin{verbatim}
+pdflatex -halt-on-error manual.tex
+pdflatex -halt-on-error manual.tex
+\end{verbatim}
+
+Para modificar una figura, editar su archivo y mantener los colores \path{tinta} y \path{verde} definidos en \path{manual.tex}. El archivo ZIP contiene el código completo, los capítulos y los diagramas en su estructura de compilación.

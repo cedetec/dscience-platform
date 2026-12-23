@@ -1,4 +1,5 @@
 import express from "express";
+import { requireAuth, requireRole } from "./middlewares/auth.js";
 import axios from "axios";
 import pool from "../db/postgres.js";
 import multer from "multer"; 
@@ -136,7 +137,7 @@ router.post("/guardar", async (req, res) => {
     }
 
     const { modelo_uri, mongo_ref, metrics, dataset_summary, duration_sec } = pyResponse.data;
-    const durationSecInt = duration_sec == null ? null : Math.round(Number(duration_sec));
+    const durationSeconds = Number.isFinite(duration_sec) ? duration_sec : null;
 
     const versionStr = `v.${Date.now()}`;
     const insertSql = `
@@ -156,7 +157,7 @@ router.post("/guardar", async (req, res) => {
         UPDATE training_runs
         SET status='SUCCESS',
         ended_at=NOW(),
-        duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))::int),
+        duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))),
         version_id=$3,
         metrics=$4::jsonb,
         dataset_name = COALESCE($5, dataset_name),
@@ -169,7 +170,7 @@ router.post("/guardar", async (req, res) => {
         `,
         [
           runId,
-          durationSecInt,
+          durationSeconds,
           versionResult.rows[0].id,            
           JSON.stringify(metrics ?? {}),
           dataset_summary?.dataset_name ?? null,
@@ -490,6 +491,35 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
         const errorMsg = error.response?.data?.detail || "Error interno al obtener el detalle del microservicio";
         res.status(500).json({ msg: errorMsg });
     }
+});
+
+// Comparación independiente de los filtros y la paginación del historial.
+router.get("/training-runs/:run_id/versions", requireAuth, requireRole(1, 2), async (req, res) => {
+  const { run_id } = req.params;
+  if (!/^[1-9]\d{0,18}$/.test(run_id) || BigInt(run_id) > 9223372036854775807n) {
+    return res.status(400).json({ msg: "Identificador de entrenamiento inválido." });
+  }
+
+  const sql = `
+    SELECT tr.run_id, vm.id AS version_id, vm.version, tr.started_at,
+           tr.algoritmo, tr.dataset_name, tr.dataset_path, tr.n_rows, tr.n_features,
+           tr.target_column, tr.duration_sec, tr.hyperparams,
+           tr.metrics - 'confusion_matrix' AS metrics
+    FROM training_runs base
+    JOIN versiones_modelos original ON original.id = base.version_id
+    JOIN versiones_modelos vm ON vm.modelo_id = original.modelo_id
+    JOIN training_runs tr ON tr.version_id = vm.id
+    WHERE base.run_id = $1 AND base.status = 'SUCCESS'
+      AND tr.status = 'SUCCESS' AND tr.algoritmo = base.algoritmo
+    ORDER BY tr.started_at DESC NULLS LAST, tr.run_id DESC`;
+  try {
+    const { rows } = await pool.query(sql, [run_id]);
+    if (!rows.length) return res.status(404).json({ msg: "No se encontró la versión guardada." });
+    res.json(rows);
+  } catch (error) {
+    console.error("Error al consultar versiones", error);
+    res.status(500).json({ msg: "No se pudieron cargar las versiones." });
+  }
 });
 
 router.get("/training-runs/:run_id", async (req, res) => {

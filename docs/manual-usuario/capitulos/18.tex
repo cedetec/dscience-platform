@@ -1,0 +1,71 @@
+\clearpage
+\capitulo{Exportación de resultados e historial de uso}
+
+\tema{Cómo descargar una vista previa en Excel}
+
+\begin{enumerate}
+\item En una inferencia finalizada, pulsa \textbf{Descargar Excel}.
+\item Abre el archivo XLSX descargado. Compara encabezados y filas con la tabla que ves en pantalla. Para más de 100 registros, usa la descarga de \textbf{Historial de uso}.
+\end{enumerate}
+
+\tema{Cómo exportar una vista previa en CSV}
+
+\begin{enumerate}
+\item En los resultados de predicción, clasificación o clustering, pulsa \textbf{Exportar reporte $\rightarrow$ Descargar CSV}.
+\item Importa el archivo en tu aplicación de hojas de cálculo usando coma como separador. Revisa que la cabecera se distribuya en varias columnas.
+\end{enumerate}
+
+\tema{Cómo guardar un reporte de inferencia en PDF}
+
+\begin{enumerate}
+\item En los resultados, abre \textbf{Exportar reporte}. Pulsa \textbf{Descargar PDF} en predicción o \textbf{Exportar a PDF (imprimir)} en clasificación o clustering.
+\item Si el navegador pide permiso para abrir una ventana, permítelo para D-Science. En la ventana de impresión elige \textbf{Guardar como PDF} o la impresora PDF disponible.
+\item Comprueba las páginas y columnas. Usa orientación horizontal si la tabla es ancha. Guarda el archivo y vuelve a abrirlo para comprobarlo.
+\end{enumerate}
+
+\pantalla{47}{309bp 374bp 30bp 390bp}{96}{Opciones de exportación en la pantalla de clasificación.}
+
+\newpage
+\pantalla{48}{185bp 278bp 188bp 0bp}{96}{Vista de impresión del reporte con el destino Guardar como PDF.}
+
+\tema{Cómo distinguir la muestra del archivo completo}
+
+Los botones de la pantalla de resultados trabajan con la vista previa. Para recuperar todas las filas almacenadas, abre \textbf{Inferencia $\rightarrow$ Historial de uso} y utiliza la acción \textbf{Descargar Resultados} de esa ejecución.
+
+\tema{Límites de filas en los reportes}
+
+La vista previa contiene hasta 100 filas. Aunque el reporte PDF indique un límite de 500, solo puede incluir las filas disponibles en la vista. En un lote de 125 registros, espera hasta 100 en la descarga inmediata y 125 en el detalle histórico si se guardó correctamente.
+
+\tema{Cómo acceder al Historial de uso}
+
+\begin{enumerate}
+\item Entra en \textbf{Inferencia} y pulsa \textbf{Historial de uso} en el menú lateral.
+\item Comprueba el título \textbf{Historial de Inferencias}. Los perfiles de usuario e investigador consultan sus propias ejecuciones. El administrador puede consultar las de otras cuentas.
+\end{enumerate}
+
+\tema{Cómo buscar una inferencia por modelo o usuario}
+
+\begin{enumerate}
+\item En \textbf{Historial de uso}, escribe el nombre del modelo en \textbf{Buscar modelo o usuario...}.
+\item Si eres administrador, también puedes filtrar por nombre de usuario. Borra la búsqueda para recuperar las filas cargadas. El buscador actúa sobre las 50 ejecuciones más recientes disponibles para tu cuenta.
+\end{enumerate}
+
+\newpage
+\tema{Cómo identificar una ejecución anterior}
+
+\begin{enumerate}
+\item En \textbf{Historial de Inferencias}, revisa la fecha y la hora de la fila.
+\item Confirma nombre, tipo y versión del modelo. Si hay ejecuciones similares, contrasta la hora con la de tu archivo de entrada.
+\end{enumerate}
+
+\pantalla{49}{280bp 534bp 0bp 55bp}{96}{Búsqueda de la ejecución por nombre del modelo.}
+
+\tema{Cómo volver a descargar resultados completos en CSV o Excel}
+
+\begin{enumerate}
+\item En \textbf{Historial de uso}, pulsa \textbf{Descargar Resultados} en la fila adecuada.
+\item Elige \textbf{Formato Excel (.xlsx)} o \textbf{Formato CSV (.csv)}.
+\item Abre la descarga y cuenta las filas sin incluir el encabezado. Si aparece «No hay registros detallados», conserva la hora, el nombre y la versión para solicitar ayuda.
+\end{enumerate}
+
+\pantalla{50}{285bp 615bp 0bp 69bp}{96}{Formatos de descarga del detalle de una inferencia.}

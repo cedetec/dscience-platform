@@ -1,0 +1,17 @@
+\capitulo{Integración del asistente conversacional}\setcounter{figure}{1}
+
+\apartado{Identidad y ciclo de vida de la conversación}
+
+\path{ChatWidget} coordina la ventana, la lista de conversaciones, el área de mensajes y el control de entrada. \path{dscienceAuthBridge.js} lee el perfil y el token comunes. El modo invitado mantiene mensajes temporales en el navegador. Un token no válido en la ruta de conversación se trata como ausencia de autenticación.
+
+Al consultar el listado autenticado, el servidor crea una conversación de bienvenida si es necesario. Ordena los chats por actualización descendente. La creación, el cambio de título y la lectura de mensajes operan con la identidad de sesión. El envío consulta primero a Ollama y luego verifica la conversación antes de persistir los mensajes del usuario y el asistente.
+
+\grafico{15-chat}{Consulta del catálogo y envío de una pregunta.}
+
+\apartado{Selección del modelo y tratamiento del contexto}
+
+El adaptador conserva elementos con rol y contenido textual. Agrega la pregunta únicamente si el último mensaje del usuario no coincide con ella. El contexto procede del historial enviado por el cliente. La solicitud usa \path{stream:} \path{false} con espera máxima de 120 segundos. El listado de modelos dispone de 30 segundos.
+
+Los alias GPT-4o, GPT-4 Turbo y Llama 3 se resuelven a \path{llama3.2:latest}. Mistral y Qwen se traducen a \path{mistral:latest} y \path{qwen2.5:latest}. Los demás identificadores pasan directamente a Ollama. Comprobar el nombre efectivo en el catálogo instalado antes de diagnosticar una respuesta vacía.
+
+\fuente{\path{back/src/routes/assistant.js}, \path{back/src/services/ollama.service.js} y \path{front/src/components/Assistant/}.}

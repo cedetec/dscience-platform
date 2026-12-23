@@ -1,0 +1,94 @@
+\clearpage
+\capitulo{Entrenamiento de modelos de clasificación}
+
+\tema{Cómo acceder a Clasificación para entrenar}
+
+\begin{enumerate}
+\item Entra como investigador o administrador y abre \textbf{Administración $\rightarrow$ Clasificación}.
+\item Comprueba que aparece \textbf{Monitor de Entrenamiento}. La opción Clasificación del panel Inferencia utiliza clasificadores ya guardados.
+\end{enumerate}
+
+\tema{Cómo seleccionar datos y categoría objetivo}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Clasificación}, elige un conjunto preparado para clasificación.
+\item Comprueba \textbf{Columna Objetivo (Target)} y confirma que contiene las clases conocidas. Si la categoría es incorrecta, crea otra versión en \textbf{Pre-Procesamiento}.
+\item Revisa que las clases tengan suficientes ejemplos. Una categoría con un único registro puede impedir guardar la versión.
+\end{enumerate}
+
+\tema{Cómo entrenar una regresión logística}
+
+\begin{enumerate}
+\item En \textbf{Clasificación}, elige los datos y selecciona \textbf{Regresión Logística}.
+\item Para una prueba inicial, usa 1 000 iteraciones máximas y C igual a 1. Define \textbf{Split Train/Test} y pulsa \textbf{Iniciar Entrenamiento}.
+\item Revisa la exactitud y el F1 final, especialmente si las clases tienen tamaños diferentes.
+\end{enumerate}
+
+\newpage
+\tema{Cómo entrenar un clasificador Random Forest}
+
+\begin{enumerate}
+\item En \textbf{Clasificación}, elige la preparación y \textbf{Random Forest (Ensamble)}.
+\item Indica los árboles, por ejemplo 100. Deja la profundidad vacía para trabajar sin límite o escribe un entero positivo para acotarla.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Consulta \textbf{Importancia Variables} si está disponible para ver qué entradas tuvieron más peso.
+\end{enumerate}
+
+\pantalla{28}{280bp 170bp 0bp 42bp}{96}{Clasificación con Random Forest y profundidad sin límite.}
+
+\tema{Cómo entrenar una máquina de vectores de soporte}
+
+\begin{enumerate}
+\item En \textbf{Clasificación}, selecciona los datos y el algoritmo \textbf{Support Vector Machine}.
+\item Configura \textbf{Regularización (C)} con un valor positivo. Prueba primero \textbf{Lineal} en \textbf{Kernel}. También puedes comparar \textbf{RBF (Radial)} y \textbf{Polinómico}.
+\item Elige el reparto, inicia el entrenamiento y anota el resultado de cada variante.
+\end{enumerate}
+
+\tema{Cómo entrenar K-Nearest Neighbors}
+
+\begin{enumerate}
+\item En \textbf{Clasificación}, selecciona el conjunto y \textbf{K-Nearest Neighbors}.
+\item En \textbf{N° Vecinos (K)} introduce un entero positivo, por ejemplo 5. No superes la cantidad de filas de entrenamiento.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Compara el resultado con otros valores de K conservando el mismo reparto.
+\end{enumerate}
+
+\newpage
+\tema{Cómo ajustar los parámetros de cada clasificador}
+
+En \textbf{Configuración}, elige el algoritmo para revelar sus campos. C controla cuánto se penalizan los errores en regresión logística y SVM. K determina cuántos vecinos votan. En Random Forest, la profundidad limita el crecimiento de los árboles. Anota los valores antes de comparar resultados.
+
+\tema{Cómo iniciar y supervisar una clasificación}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Clasificación}, confirma datos, categoría y \textbf{Split Train/Test}.
+\item Pulsa \textbf{Iniciar Entrenamiento} y sigue \textbf{Accuracy Actual} hasta que aparezcan \textbf{Resultados Globales}.
+\item Si aparece un error de clases o vecinos, revisa el reparto y el número de ejemplos de cada clase antes de repetir.
+\end{enumerate}
+
+\pantalla{29}{430bp 155bp 20bp 602bp}{96}{Exactitud, F1 y Recall del clasificador de envíos.}
+
+\tema{Cómo interpretar las métricas de clasificación}
+
+La \textbf{exactitud} o \textbf{Accuracy} mide el porcentaje de registros acertados. La \textbf{precisión} de una clase indica cuántos de los registros asignados a ella eran correctos. \textbf{Recall} indica cuántos casos reales de esa clase fueron detectados. \textbf{F1} combina precisión y Recall.
+
+En \textbf{Clasificación}, compara el resultado final con otros entrenamientos sobre los mismos ejemplos. El monitor pondera las clases por su frecuencia. El historial puede dar el mismo peso a cada clase y utilizar un reparto diferente al guardar.
+
+\newpage
+\tema{Cómo consultar e interpretar la matriz de confusión}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Historial Modelos}, busca un clasificador guardado y pulsa \textbf{Ver}.
+\item En \textbf{Métricas y resultados}, revisa los porcentajes y busca la \textbf{Matriz de confusión}. El encabezado indica cuántos casos se clasificaron correctamente.
+\item Cada fila representa la clase real y cada columna la predicha. La diagonal muestra los aciertos. Las celdas en ámbar indican errores. Si falta la matriz, comprueba los datos técnicos del guardado.
+\end{enumerate}
+
+Ejemplo con clases 0 y 1. Una primera fila [8, 2] indica que ocho casos reales de clase 0 se identificaron correctamente y dos se confundieron con la clase 1. Una segunda fila [1, 9] representa un error y nueve aciertos de clase 1.
+
+\pantalla{30}{0bp 0bp 0bp 0bp}{108}{Orden de las clases y matriz de confusión en el detalle guardado.}
+
+\tema{Cómo guardar un modelo de clasificación}
+
+\begin{enumerate}
+\item Al terminar \textbf{Clasificación}, pulsa \textbf{Guardar Modelo}.
+\item Selecciona \textbf{Nuevo} y asigna un nombre único, o elige un clasificador \textbf{Existente} para agregar una versión.
+\item Pulsa \textbf{Confirmar} y localiza la versión en \textbf{Inferencia $\rightarrow$ Clasificación}. Conserva la correspondencia entre códigos y categorías.
+\end{enumerate}

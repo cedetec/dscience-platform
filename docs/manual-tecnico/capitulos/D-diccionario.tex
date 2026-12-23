@@ -1,0 +1,65 @@
+\capitulo{Diccionario de datos}\setcounter{figure}{1}
+
+\apartado{Tablas relacionales de PostgreSQL}
+
+PK identifica la clave primaria, NN exige un valor y la flecha indica referencia externa. Las columnas sin restricción de nulidad admiten nulos salvo las claves primarias. El valor predeterminado de tiempo corresponde al instante de inserción.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Tabla} & \textbf{Definición de columnas y restricciones}\\\midrule
+
+\path{rol} & id SERIAL PK · nombre VARCHAR(50) NN\\[3pt]
+
+\path{usuario} & id SERIAL PK · email VARCHAR(150) UNIQUE NN · nombre VARCHAR(150) NN · password VARCHAR(100) NN · rol\_id INTEGER $\rightarrow$ rol(id) ON DELETE SET NULL · created\_at TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{documentos} & id SERIAL PK · titulo VARCHAR(255) · owner\_id INTEGER $\rightarrow$ usuario(id) ON DELETE CASCADE · mongo\_ref VARCHAR(255) · size BIGINT · creado\_en TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{datasets_procesados} & id SERIAL PK · documento\_original\_id INTEGER $\rightarrow$ documentos(id) ON DELETE CASCADE · nombre\_configuracion VARCHAR(150) · target\_column VARCHAR(100) · mongo\_ref VARCHAR(255) · task\_type VARCHAR(255) · size BIGINT · created\_at TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{modelos} & id SERIAL PK · nombre VARCHAR(255) · descripcion TEXT · tipo\_problema VARCHAR(50) · owner\_id INTEGER $\rightarrow$ usuario(id) ON DELETE SET NULL · created\_at TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{versiones_modelos} & id SERIAL PK · modelo\_id INTEGER $\rightarrow$ modelos(id) ON DELETE CASCADE · version VARCHAR(50) · modelo\_uri TEXT · mongo\_ref VARCHAR(255) · created\_at TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{entrenamientos} & id SERIAL PK · modelo\_id INTEGER $\rightarrow$ modelos(id) ON DELETE CASCADE · version VARCHAR(50) · documento\_id INTEGER $\rightarrow$ documentos(id) ON DELETE CASCADE · estado VARCHAR(50) · mongo\_id VARCHAR(255) · creado\_en TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{inferencias} & id SERIAL PK · version\_modelo\_id INTEGER $\rightarrow$ versiones\_modelos(id) ON DELETE CASCADE · usuario\_id INTEGER $\rightarrow$ usuario(id) ON DELETE CASCADE · mongo\_detail\_ref VARCHAR(255) · created\_at TIMESTAMP DEFAULT now()\\[3pt]
+
+\path{usuario_modelo} & usuario\_id INTEGER $\rightarrow$ usuario(id) ON DELETE CASCADE · modelo\_id INTEGER $\rightarrow$ modelos(id) ON DELETE CASCADE · PK (usuario\_id, modelo\_id)\\[3pt]\bottomrule\end{tabularx}\par}
+
+\newpage
+
+\apartado{Historial de guardado}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Tabla} & \textbf{Definición de columnas y restricciones}\\\midrule
+
+\path{training_runs} & run\_id BIGSERIAL PK · version\_id BIGINT NULL · algoritmo TEXT NN · status TEXT NN · created\_at TIMESTAMPTZ DEFAULT now() · started\_at TIMESTAMPTZ · ended\_at TIMESTAMPTZ · duration\_sec NUMERIC · dataset\_name TEXT · dataset\_path TEXT · n\_rows INTEGER · n\_features INTEGER · target\_column TEXT · hyperparams JSONB · metrics JSONB · request\_payload JSONB · error\_message TEXT · created\_by TEXT\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Colecciones documentales}
+
+Cada documento contiene un \path{_id}. Las referencias externas almacenadas como texto en SQL deben convertirse al tipo de identificador esperado por MongoDB.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Colección} & \textbf{Campos funcionales}\\\midrule
+
+\path{datasets} & \path{filename}, \path{uploaded_at}, \path{total_rows}, \path{columns_detected}, \path{status}. Un documento por carga.\\[3pt]
+
+\path{raw_data} & \path{dataset_id} y pares de nombres y valores de cada fila original.\\[3pt]
+
+\path{processed_data} & \path{source_dataset_id}, \path{config_name}, \path{task_type}, \path{created_at}, \path{status}, \path{type}, \path{target_name}, \path{feature_names}, \path{features_data}, \path{target_data}, \path{mappings}, \path{target_mapping}, \path{shape} y \path{size}.\\[3pt]
+
+\path{analysis_results} & Resultados del flujo interactivo. Incluyen referencia al conjunto, algoritmo y configuración según el servicio.\\[3pt]
+
+\path{model_metadata} & \path{dataset_source_id}, \path{dataset_name}, \path{algorithm}, \path{parameters}, \path{created_at}, \path{type}, \path{metrics} y \path{duration_sec}. Clasificación añade \path{classes} y clustering \path{cluster_mapping}.\\[3pt]
+
+\path{inference_results} & \path{file_name}, \path{model_path}, \path{algorithm}, \path{created_at}, \path{total_rows} y arreglo \path{details}.\\[3pt]
+
+\path{chats} & \path{userId} de texto indexado, \path{title}, \path{pinned} y marcas de creación y actualización.\\[3pt]
+
+\path{messages} & \path{chatId} de tipo ObjectId indexado, \path{role} limitado a \path{user} o \path{assistant}, \path{content} y marcas de tiempo.\\[3pt]\bottomrule\end{tabularx}\par}
+
+En \path{model_metadata}, \path{dataset_source_id} representa el procesado como cadena. Para llegar al original resolver su ObjectId en \path{processed_data} y seguir \path{source_dataset_id} hasta \path{datasets}.
+
+\fuente{\path{back/src/db/init.sql}, \path{back/src/models/Chat.js}, \path{Message.js} y escrituras PyMongo.}

@@ -1,0 +1,84 @@
+\capitulo{APIs y contratos de comunicación}\setcounter{figure}{1}
+
+\apartado{Convenciones de la API de aplicación}
+
+La base pública de producción es \path{/api}. En desarrollo el cliente usa \path{http://localhost:3000/api}. Para JSON enviar \path{Content-Type:} \path{application/json}. Para multipart permitir que el cliente genere el delimitador. En rutas autenticadas enviar el token en \path{Authorization} con esquema Bearer. El anexo E enumera métodos, entradas y salidas.
+
+\apartado{Ejemplo reproducible de preparación y ajuste}
+
+Supóngase un documento SQL 17 con columnas \path{id}, \path{mes}, \path{capacidad} y \path{ocupacion}. Sustituir los valores de ejemplo por identificadores devueltos por el entorno. Enviar el primer cuerpo a \path{POST} \path{/api/preprocessing/procesar}.
+
+\begin{verbatim}
+{
+  "documento_id": 17, "config_name": "ocupacion_v1",
+  "target": "ocupacion", "drop_cols": ["id"],
+  "task_type": "prediction"
+}
+\end{verbatim}
+
+Usar el valor de \path{id_procesado} como \path{datasetId} de \path{POST} \path{/api/modelos/prediction}. El valor de \path{testSize} se expresa como proporción.
+
+\begin{verbatim}
+{
+  "datasetId": "<id_procesado>", "algorithm": "ridge",
+  "targetColumn": "ocupacion", "testSize": 0.2,
+  "config": {"alpha": 1.0}
+}
+\end{verbatim}
+
+Para \path{POST} \path{/api/modelos/guardar}, mover los parámetros del ajuste dentro de \path{config}. Enviar el identificador del usuario de la sesión y revisar la versión devuelta.
+
+\begin{verbatim}
+{
+  "task_type": "prediction", "nombreModelo": "Ocupacion",
+  "datasetId": "<id_procesado>", "usuario_id": 2,
+  "config": {"algorithm": "ridge", "targetColumn": "ocupacion",
+             "testSize": 0.2, "alpha": 1.0}
+}
+\end{verbatim}
+
+La respuesta incluye \path{run_id} y \path{version}. Para inferir, enviar \path{version.id} como campo \path{version_id}, junto con \path{usuario_id} y el archivo \path{file}. El archivo debe contener \path{mes} y \path{capacidad} con los mismos nombres y unidades.
+
+\newpage
+
+\apartado{Endpoints internos de FastAPI}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Servicio} & \textbf{Operación} & \textbf{Contrato}\\\midrule
+
+Ingesta & \path{POST} \path{/ingest} & Archivo multipart. Devuelve \path{mongo_id}, \path{columns} y \path{rows}.\\[3pt]
+
+Preparación & \path{POST} \path{/process} & \path{dataset_id}, \path{config_name}, \path{target_column}, \path{drop_columns}, \path{task_type}. Devuelve \path{processed_id}, dimensiones y tamaño.\\[3pt]
+
+Predicción & \path{POST} \path{/api/train-stream} & Configuración de regresión. Emite pérdida visual, métricas y pares real/predicho.\\[3pt]
+
+Clasificación & \path{POST} \path{/api/classify-stream} & Configuración de clasificación. Emite exactitud y matriz de confusión.\\[3pt]
+
+Clustering & \path{POST} \path{/api/cluster-stream} & Configuración de agrupamiento. Devuelve métricas, coordenadas y etiquetas.\\[3pt]
+
+Cada entrenador & \path{POST} \path{/save_model} & \path{datasetId}, \path{config} y, según el servicio, \path{cluster_names}. Devuelve URI, metadatos y métricas.\\[3pt]
+
+Inferencia & POST \path{/predict/{tipo}} & Sustituir el tipo por \path{prediction}, \path{classification} o \path{clustering}. Multipart y ruta del modelo en cabecera.\\[3pt]
+
+Inferencia & GET \path{/api/inference-detail/{mongo_id}} & ObjectId del detalle. Respuesta con \path{ok} y \path{data}.\\[3pt]
+
+Inferencia & \path{GET} \path{/health} & Disponibilidad del proceso Python.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Eventos y códigos de respuesta}
+
+El cliente usa Fetch sobre POST. TextDecoder conserva la continuidad entre fragmentos. Cada bloque comienza por \path{data:} y termina con dos saltos de línea. El lector retiene el último fragmento incompleto y procesa el JSON de los bloques completos. Un cierre sin \path{completed} ni \path{error} debe tratarse como resultado indeterminado.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Código} & \textbf{Interpretación y comprobación}\\\midrule
+
+200, 201, 204 & Respuesta habitual, alta de usuario y borrado de usuario, respectivamente. Algunos servicios devuelven \path{ok:} \path{false} dentro de HTTP 200.\\[3pt]
+
+400, 401, 403 & Entrada inválida, identidad ausente o rechazada, y operación denegada. Revisar el contrato propio de cada ruta.\\[3pt]
+
+404, 422 & Recurso inexistente o validación del esquema FastAPI. El intermediario puede transformar el estado original.\\[3pt]
+
+500 & Consultar error interno y servicio de origen. Evitar repetir escrituras sin revisar el historial.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\fuente{\path{back/src/routes/}, \path{microservices/*/main.py} y \path{front/src/services/ModelosService.js}.}

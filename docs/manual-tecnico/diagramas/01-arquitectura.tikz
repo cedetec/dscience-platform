@@ -1,0 +1,29 @@
+\begin{tikzpicture}[
+ font=\sffamily\small,
+ caja/.style={draw=tinta!65,fill=tinta!4,rounded corners=2pt,align=center,
+   minimum width=4cm,minimum height=1.25cm,inner sep=4pt},
+ dato/.style={caja,draw=verde,fill=verde!6},
+ flujo/.style={-{Stealth[length=2.2mm]},draw=tinta,line width=.8pt},
+ rotulo/.style={fill=white,inner sep=2pt,font=\sffamily\footnotesize,text=tinta}]
+\node[caja] (web) at (0,0) {\textbf{Navegador}\\React};
+\node[caja] (proxy) at (0,-2) {\textbf{Nginx}\\Interfaz y proxy};
+\node[caja,fill=tinta,text=white] (api) at (0,-4.25) {\textbf{API de aplicación}\\Node.js y Express};
+\node[dato] (pg) at (-5.35,-4.25) {\textbf{PostgreSQL}\\Catálogo y relaciones};
+\node[caja] (llm) at (5.35,-4.25) {\textbf{Ollama}\\Modelos de lenguaje};
+\node[caja,minimum width=10cm,minimum height=2.85cm] (py) at (1.4,-7.8)
+{\textbf{Servicios analíticos · FastAPI}\\[5pt]
+Ingesta \enspace y \enspace preprocesamiento\\[3pt]
+Predicción \enspace · \enspace Clasificación \enspace · \enspace Clustering\\[3pt]
+Inferencia};
+\node[dato] (mg) at (-3.65,-11) {\textbf{MongoDB}\\Datos, resultados y chats};
+\node[dato] (fs) at (4,-11) {\textbf{models\_storage}\\Artefactos Joblib};
+\draw[flujo] (web) -- node[right,rotulo]{HTTP} (proxy);
+\draw[flujo] (proxy) -- node[right,rotulo]{\texttt{/api/}} (api);
+\draw[flujo] (api) -- node[above,rotulo]{SQL} (pg);
+\draw[flujo] (api) -- node[above,rotulo]{HTTP} (llm);
+\draw[flujo] (api.south) -- node[right,rotulo]{HTTP y eventos} (0,-6.375);
+\draw[flujo] (-1.5,-4.875) -- (-1.5,-5.6) -- (-5.35,-5.6)
+ -- node[rotulo,rotate=90]{Mongoose} (-5.35,-10.375);
+\draw[flujo] (-2.4,-9.225) -- node[right,rotulo]{PyMongo} (-2.4,-10.375);
+\draw[flujo] (4,-9.225) -- node[right,rotulo]{Escritura y lectura} (fs);
+\end{tikzpicture}

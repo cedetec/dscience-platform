@@ -1,0 +1,138 @@
+\clearpage
+\capitulo{Solución de problemas comunes}
+
+\tema{No puedo iniciar sesión}
+
+\begin{enumerate}
+\item Comprueba que utilizas el correo registrado, sin espacios sobrantes, y revisa las mayúsculas de la contraseña.
+\item Si aparece «Usuario no encontrado», pide que verifiquen el correo. Si aparece «Contraseña incorrecta» y no la recuerdas, solicita al administrador un cambio de clave.
+\end{enumerate}
+
+\tema{Mi sesión ha expirado}
+
+\begin{enumerate}
+\item Anota la tarea y el nombre del archivo o modelo. Conserva cualquier resultado visible que necesites.
+\item Vuelve a iniciar sesión. Revisa el historial o el listado de archivos antes de repetir una operación que pudo quedar registrada.
+\end{enumerate}
+
+\tema{Aparece un mensaje de acceso no autorizado}
+
+\begin{enumerate}
+\item Pulsa \textbf{Volver al Dashboard} y confirma que puedes abrir Inferencia.
+\item Comprueba con el administrador el rol asignado. Un investigador puede preparar modelos, pero la gestión de usuarios requiere un administrador.
+\end{enumerate}
+
+\tema{El archivo no se carga o su formato no es compatible}
+
+\begin{enumerate}
+\item Identifica si estás en \textbf{Ingresar Docs} o en una pantalla de inferencia. Usa CSV o XLSX y revisa los límites de esa pantalla.
+\item Reduce la prueba a una tabla pequeña con cabecera. En una carga múltiple, verifica en \textbf{Raw Data} qué archivos ya llegaron antes de reintentar.
+\end{enumerate}
+
+\tema{La vista previa muestra columnas incorrectas}
+
+\begin{enumerate}
+\item Abre el CSV en un editor y comprueba la primera línea. Si todo aparece en una columna, vuelve a exportar con comas y revisa las comillas.
+\item En Excel coloca la tabla en la primera hoja, sin título adicional. Si la vista previa no admite el libro, revisa el archivo en tu equipo antes de subirlo.
+\end{enumerate}
+
+\newpage
+\tema{No aparecen las columnas del documento seleccionado}
+
+\begin{enumerate}
+\item En \textbf{Gestión de Archivos $\rightarrow$ Raw Data}, pulsa \textbf{Refrescar} y confirma que la carga finalizó.
+\item En \textbf{Pre-Procesamiento}, vuelve a seleccionar el documento. Si la tabla sigue vacía, comprueba que el original tenga cabecera y al menos una fila de datos.
+\end{enumerate}
+
+\pantalla{60}{0bp 0bp 0bp 0bp}{100}{Aviso cuando no se pueden recuperar las columnas del original.}
+
+\tema{No puedo completar el preprocesamiento}
+
+\begin{enumerate}
+\item En \textbf{Pre-Procesamiento}, completa \textbf{Documento Origen} y \textbf{Nombre de Versión}. Selecciona al menos dos columnas en \textbf{Usar}.
+\item Para clasificación o predicción marca el objetivo y verifica TARGET. Para agrupamiento conserva dos o más entradas. Pulsa \textbf{Ejecutar Procesamiento} y anota el mensaje si falla.
+\end{enumerate}
+
+\newpage
+\tema{El conjunto procesado no aparece para entrenar}
+
+\begin{enumerate}
+\item Busca el nombre de la versión en \textbf{Gestión de Archivos $\rightarrow$ Procesados}. Comprueba el tipo de tarea.
+\item Vuelve a abrir la pantalla de entrenamiento correspondiente. Si preparaste la tabla para otra tarea, crea una versión nueva desde el original.
+\end{enumerate}
+
+\tema{El entrenamiento se interrumpe o muestra un error}
+
+\begin{enumerate}
+\item Anota conjunto, algoritmo, parámetros y mensaje. Comprueba que haya suficientes filas y columnas y que el objetivo sea válido.
+\item En clasificación revisa ejemplos por clase y cantidad de vecinos. En clustering usa al menos dos variables y limita los grupos a los datos disponibles. Reintenta tras corregir la causa.
+\end{enumerate}
+
+\tema{No puedo guardar el modelo entrenado}
+
+\begin{enumerate}
+\item Espera las métricas finales. Comprueba el nombre de modelo o la selección en \textbf{Existente}.
+\item Busca en \textbf{Historial Modelos} la operación por hora y estado. Si figura FAILED, abre \textbf{Ver} y copia el mensaje. Si figura RUNNING, comprueba el catálogo antes de reintentar.
+\end{enumerate}
+
+\pantalla{61}{0bp 170bp 0bp 10bp}{96}{Guardado fallido al solicitar 80 vecinos con solo 48 ejemplos de entrenamiento.}
+
+\newpage
+\tema{El modelo guardado no aparece en Inferencia}
+
+\begin{enumerate}
+\item Abre \textbf{Todos los Modelos}, borra la búsqueda y selecciona \textbf{Todos los algoritmos}. Vuelve a abrir el catálogo si estaba abierto durante el guardado.
+\item Pide al responsable que verifique SUCCESS, nombre y versión en \textbf{Historial Modelos}. Completar el monitor sin guardar no crea una tarjeta.
+\end{enumerate}
+
+\tema{El archivo de inferencia contiene columnas incompatibles}
+
+\begin{enumerate}
+\item Compara la cabecera con la plantilla de la versión exacta. Revisa tildes, espacios, mayúsculas, separador y unidades.
+\item Corrige los encabezados o consigue los datos que faltan. Evita inventar ceros para pasar la validación. Prueba unas pocas filas antes de reenviar el lote.
+\end{enumerate}
+
+\tema{La inferencia no genera resultados}
+
+\begin{enumerate}
+\item Confirma que elegiste la versión correcta y que el archivo contiene datos debajo de la cabecera.
+\item Revisa \textbf{Historial de uso} por si la operación terminó. Si no aparece, prueba una muestra pequeña y registra el mensaje que devuelve la pantalla.
+\end{enumerate}
+
+\tema{No puedo descargar un archivo Excel o CSV}
+
+\begin{enumerate}
+\item Comprueba la carpeta de descargas y los permisos del navegador. Si la vista previa está vacía, revisa \textbf{Historial de uso $\rightarrow$ Descargar Resultados}.
+\item Prueba el otro formato. Si la aplicación avisa de que falta el detalle, conserva el nombre del modelo, la versión y la hora para solicitar ayuda.
+\end{enumerate}
+
+\tema{El navegador bloquea la generación del PDF}
+
+\begin{enumerate}
+\item Permite ventanas emergentes para la dirección de D-Science en el aviso del navegador.
+\item Vuelve a pulsar \textbf{Exportar reporte} y elige PDF. Si el diálogo queda detrás de la ventana principal, selecciónalo y confirma \textbf{Guardar como PDF}.
+\end{enumerate}
+
+\newpage
+\tema{El historial está vacío o incompleto}
+
+\begin{enumerate}
+\item Para entrenamientos guardados usa \textbf{Administración $\rightarrow$ Historial Modelos $\rightarrow$ Limpiar filtros}. Para inferencias usa \textbf{Inferencia $\rightarrow$ Historial de uso} y borra el texto de búsqueda.
+\item Confirma la cuenta y la fecha. El panel de uso muestra hasta 50 ejecuciones recientes. Si el registro sigue ausente, informa de la versión y hora.
+\end{enumerate}
+
+\tema{El asistente no muestra modelos disponibles}
+
+\begin{enumerate}
+\item Comprueba tu conexión y vuelve a abrir \textbf{Asistente $\rightarrow$ Modelo}. Guarda el texto del chat invitado antes de recargar.
+\item Si la lista continúa vacía o ninguna opción responde, indica al administrador si el resto de D-Science funciona y a qué hora ocurrió el fallo.
+\end{enumerate}
+
+\tema{La plataforma presenta errores de conexión}
+
+\begin{enumerate}
+\item Comprueba la dirección y tu acceso a la red institucional. Conserva el trabajo visible antes de recargar.
+\item Si el catálogo ofrece \textbf{Reintentar conexión}, pulsa una vez. Si persiste, informa de la pantalla, hora, operación y texto del error. Oculta contraseñas, correos y datos privados al enviar capturas.
+\end{enumerate}
+
+\pantalla{62}{256bp 575bp 0bp 47bp}{96}{Error del catálogo y botón para reintentar la conexión.}

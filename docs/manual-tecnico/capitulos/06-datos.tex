@@ -1,0 +1,33 @@
+\capitulo{Arquitectura de datos y persistencia}\setcounter{figure}{1}
+
+\apartado{Modelo relacional}
+
+PostgreSQL mantiene identificadores, relaciones de propiedad y referencias a contenido externo. Las flechas continuas van de la tabla referenciada a la dependiente. Una relación 1:N admite cero o más hijos. Las claves foráneas simples permiten nulos. La asociación discontinua representa un enlace lógico sin restricción SQL.
+
+\grafico{06-relacional}{Relaciones declaradas en init.sql y enlace lógico de las ejecuciones.}
+
+\apartado{Integridad y ciclo de vida}
+
+Al eliminar un rol, \path{usuario.rol_id} queda nulo. Al eliminar una cuenta se conservan sus modelos con propietario nulo, pero se eliminan en cascada sus documentos, inferencias y asociaciones. La eliminación de un modelo propaga el borrado a sus versiones y desde ellas a sus inferencias.
+
+\path{entrenamientos} y \path{usuario_modelo} forman parte del esquema. El historial que presenta la interfaz consulta \path{training_runs}. Sus campos \path{version_id}, \path{created_by} y \path{dataset_path} requieren comprobación independiente. Una fila puede existir aunque la versión asociada ya no esté disponible.
+
+El anexo D enumera los atributos y restricciones del esquema. Antes de depurar registros, resolver las referencias lógicas y comprobar qué contenidos se conservan en MongoDB y en disco.
+
+\newpage
+
+\apartado{Modelo documental y separación de bases}
+
+Los servicios Python y las rutas documentales seleccionan \path{dscience_db} explícitamente. Mongoose usa la base incluida en \path{MONGO_URI}, que en ambos entornos revisados es \path{dscience}. Una copia limitada a la base analítica deja fuera las conversaciones.
+
+\grafico{06-documental}{Referencias desde documentos dependientes hacia su origen o conversación.}
+
+\path{raw_data} distribuye las filas en documentos individuales. \path{processed_data} materializa las matrices y sus diccionarios en un documento por configuración. \path{inference_results} reúne el detalle de cada archivo. El tamaño de estos documentos puede limitar una carga que sí superó la ingesta.
+
+\apartado{Resolución de referencias entre almacenes}
+
+\grafico{06-enlaces}{Referencias desde SQL hacia documentos y archivos.}
+
+Para reconstruir una inferencia, localizar su versión por \path{version_modelo_id}, comprobar \path{modelo_uri} desde el contenedor de inferencia y resolver \path{mongo_detail_ref} como ObjectId. La ruta pertenece al espacio de archivos del contenedor. El nombre de archivo por sí solo no recupera las métricas ni los datos de entrada.
+
+\fuente{\path{back/src/db/init.sql}, \path{back/src/models/} y \path{microservices/inferencia/main.py}.}

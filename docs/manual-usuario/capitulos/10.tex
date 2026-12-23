@@ -1,0 +1,74 @@
+\clearpage
+\capitulo{Entrenamiento de modelos de predicción numérica}
+
+\tema{Cómo acceder a Predicción para entrenar}
+
+\begin{enumerate}
+\item Con perfil de investigador o administrador, abre \textbf{Administración $\rightarrow$ Predicción}.
+\item Confirma que ves los paneles \textbf{Dataset}, \textbf{Configuración} y \textbf{Monitor de Entrenamiento}. Si ves \textbf{Archivo de Entrada}, estás aplicando un modelo en Inferencia.
+\end{enumerate}
+
+\tema{Cómo elegir los datos y la columna objetivo}
+
+\begin{enumerate}
+\item En \textbf{Predicción}, selecciona una versión procesada para predicción numérica.
+\item Revisa \textbf{Columna Objetivo (Y)}. Si la lista solo muestra una columna, es la respuesta que se separó al preparar el archivo. Para cambiarla, crea otra preparación.
+\end{enumerate}
+
+\tema{Cómo entrenar una regresión lineal}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Predicción}, selecciona los datos y confirma Y.
+\item En \textbf{Algoritmo}, elige \textbf{Regresión Lineal}. Ajusta \textbf{Split Train/Test} y pulsa \textbf{Iniciar Entrenamiento}.
+\item Registra el MAE final como referencia para comparar otros modelos sobre los mismos datos.
+\end{enumerate}
+
+\tema{Cómo entrenar una regresión Ridge}
+
+\begin{enumerate}
+\item En \textbf{Predicción}, selecciona la versión procesada y el objetivo numérico.
+\item Elige \textbf{Ridge Regression}. En \textbf{Fuerza Regularización (Alpha)} usa, por ejemplo, 1 para una primera prueba.
+\item Selecciona la proporción de entrenamiento e inicia el ajuste. Compara el MAE con otra configuración del mismo conjunto.
+\end{enumerate}
+
+\newpage
+\tema{Cómo entrenar Random Forest Regressor}
+
+\begin{enumerate}
+\item En \textbf{Predicción}, selecciona los datos y confirma la columna Y.
+\item Elige \textbf{Random Forest Regressor} y establece \textbf{N° Árboles (Estimators)}, por ejemplo 100.
+\item Pulsa \textbf{Iniciar Entrenamiento} y espera las métricas. Aumentar los árboles puede alargar el proceso.
+\end{enumerate}
+
+\pantalla{26}{0bp 210bp 0bp 45bp}{96}{Regresión Ridge con Alpha igual a 1.}
+
+\tema{Cómo ajustar Alpha y la cantidad de árboles}
+
+En \textbf{Predicción}, selecciona Ridge para ajustar \textbf{Alpha} o Random Forest para ajustar \textbf{N° Árboles}. Alpha aumenta la penalización de coeficientes grandes. La cantidad de árboles indica cuántos estimadores combina el bosque. Usa números positivos y compara el error final, manteniendo los mismos datos y reparto.
+
+\tema{Cómo iniciar y supervisar una predicción en entrenamiento}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Predicción}, revisa el conjunto, objetivo, algoritmo y reparto.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Espera el mensaje de finalización y los resultados.
+\item Guarda la versión antes de pulsar \textbf{Nuevo Entrenamiento}, que vuelve a ejecutar el ajuste. Para modificar campos bloqueados, sal de Predicción y vuelve a entrar después de guardar.
+\end{enumerate}
+
+\newpage
+\tema{Cómo interpretar MAE, MSE y R²}
+
+El \textbf{MAE} expresa el error absoluto medio en las unidades de la respuesta. Si el objetivo son camas y el MAE vale 3, el error absoluto promedio es de tres camas. El \textbf{MSE} da más peso a errores grandes. Para una misma prueba suelen preferirse errores menores. \textbf{R$^2$} próximo a 1 indica mejor ajuste. Un valor negativo puede indicar un resultado peor que usar el promedio.
+
+\tema{Cómo leer el gráfico Real vs Predicción}
+
+En los resultados de \textbf{Predicción}, compara el valor observado con el estimado para cada punto. Un par 40 y 42 representa una sobreestimación de dos unidades. Busca diferencias sistemáticas en valores altos o bajos. El gráfico muestra como máximo 200 pares de prueba.
+
+\pantalla{27}{430bp 190bp 20bp 602bp}{96}{Errores finales y comparación de valores reales y predichos.}
+
+\tema{Cómo guardar un modelo de predicción}
+
+\begin{enumerate}
+\item En el resultado final de \textbf{Predicción}, pulsa \textbf{Guardar Modelo}.
+\item Elige \textbf{Nuevo} y escribe un nombre distinto, o \textbf{Existente} para añadir una versión a un modelo compatible.
+\item Pulsa \textbf{Confirmar}. Comprueba el nombre y la versión en \textbf{Inferencia $\rightarrow$ Predicción Numérica}.
+\end{enumerate}

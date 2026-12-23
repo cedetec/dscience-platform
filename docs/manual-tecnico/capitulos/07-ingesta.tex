@@ -1,0 +1,19 @@
+\capitulo{Microservicio de ingesta de datos}\setcounter{figure}{1}
+
+\apartado{Recepción y validación}
+
+El navegador admite selección múltiple y envía un archivo por solicitud. Express exige \path{file} y \path{usuario_id}. Express mantiene el archivo en memoria sin límite finito en Multer y configura 30 minutos de espera para la transferencia. La vista permite hasta 1 000 MB por archivo y también ofrece TXT, PDF e imágenes. El lector Python solo contempla extensiones minúsculas \path{.csv}, \path{.xls} y \path{.xlsx}. Para Excel se declara openpyxl, pero falta un lector explícito para el formato XLS antiguo. Preferir XLSX.
+
+\apartado{Conversión y almacenamiento}
+
+Pandas detecta el separador CSV con \path{sep=None} y el motor Python. En Excel lee la primera hoja por defecto. El proceso excluye filas enteramente vacías y crea los metadatos antes de insertar lotes de 5 000 filas. Cada fila incorpora \path{dataset_id}. El servicio lee el archivo completo y construye una lista de registros antes de dividirla.
+
+\grafico{07-ingesta}{La API inserta documentos en PostgreSQL tras la respuesta de ingesta.}
+
+\apartado{Consulta, descarga y eliminación}
+
+La lista de columnas procede de \path{datasets.columns_detected}. La vista previa consulta \path{raw_data}, omite identificadores internos y materializa todos los registros. La descarga original reconstruye CSV, por lo que pierde formato, fórmulas y hojas adicionales del libro.
+
+La eliminación del original borra primero en SQL y después elimina metadatos y filas en MongoDB. Un fallo entre escrituras puede dejar datos huérfanos. Para procesados, la descarga busca \path{processed_data} y luego \path{documentos_procesados}. El borrado solo apunta a esta última colección. Verificar la referencia original antes de cualquier limpieza.
+
+\fuente{\path{back/src/routes/ingesta.js}, \path{microservices/ingestion/main.py} y \path{Sections-adm/Ingesta.jsx}.}

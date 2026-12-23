@@ -1,0 +1,61 @@
+\markboth{01 \quad Descripción general del sistema}{}
+{\color{verde}\small\bfseries CAPÍTULO 01 \quad / \quad REVISIÓN DEL CÓDIGO 7bd9c5f}
+\section[Descripción general del sistema]{\color{tinta}Descripción general del sistema}
+\apartado{Propósito y alcance funcional}
+D-Science permite preparar datos tabulares, entrenar modelos de aprendizaje automático y aplicar una versión guardada a nuevos registros. La plataforma distingue tres tareas según el resultado esperado. La predicción estima un valor numérico, la clasificación asigna una categoría y el agrupamiento (\emph{clustering}) identifica grupos de registros con características similares.
+
+El panel de Inferencia permite seleccionar modelos y recuperar resultados anteriores. El panel de Administración reúne la preparación de datos, el entrenamiento y la consulta de ejecuciones. La interfaz habilita este segundo panel para investigadores y administradores, y reserva la gestión de cuentas al administrador. El asistente conversacional admite consultas con y sin sesión iniciada.
+
+\apartado{Componentes principales del sistema}
+\begin{tabularx}{\linewidth}{@{}p{3.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Componente} & \textbf{Responsabilidad} \\
+\midrule
+Interfaz web & React ejecuta la aplicación en el navegador. Nginx entrega los archivos estáticos y reenvía las solicitudes de API en producción. \\[6pt]
+API de aplicación & Express gestiona sesiones, consulta los registros de negocio y coordina las solicitudes a los servicios internos. \\[6pt]
+Preparación de datos & Ingesta convierte los archivos en registros. Preprocesamiento selecciona variables, codifica categorías y prepara los datos para cada tarea. \\[6pt]
+Entrenamiento & Tres servicios independientes ejecutan predicción, clasificación y agrupamiento. Cada servicio calcula métricas y atiende solicitudes de guardado. \\[6pt]
+Inferencia & Un sexto servicio de Python carga el artefacto de la versión seleccionada y procesa los registros de entrada. \\[6pt]
+Asistente & Express obtiene de Ollama el catálogo de modelos de lenguaje y las respuestas. MongoDB conserva los chats de usuarios autenticados. \\[6pt]
+Persistencia & PostgreSQL relaciona usuarios, documentos, modelos y ejecuciones. MongoDB almacena registros y resultados. Un volumen compartido conserva los artefactos de aprendizaje automático. \\
+\bottomrule
+\end{tabularx}
+
+\fuente{\path{front/src/App.js}, \path{front/src/components/Admin-dashboard.jsx}, \path{back/server.js}, \path{back/src/routes/index.js} y \path{docker-compose.yml}.}
+\newpage
+\apartado{Arquitectura general de la plataforma}
+Docker Compose define un despliegue en un solo host. En producción, el navegador solicita la aplicación a Nginx. Las solicitudes a \texttt{/api/} pasan al servidor Express por el puerto 3000. Express accede a los servicios internos mediante la red \texttt{dscience-net}. Compose también publica el puerto 3000 en el host.
+
+\textbf{Ingesta y preparación.} El servicio de ingesta descarta filas completamente vacías, registra el conjunto en \texttt{datasets} e inserta los registros en \texttt{raw\_data} en lotes de hasta 5\,000 filas. La API vincula el documento en PostgreSQL con el identificador de MongoDB. Preprocesamiento escribe la transformación en \texttt{processed\_data} y la API registra la configuración en \texttt{datasets\_procesados}.
+
+\textbf{Entrenamiento y guardado.} Express retransmite el progreso como un flujo de eventos HTTP (\texttt{text/event-stream}). La solicitud de guardado crea la entrada en \texttt{training\_runs} y llama a \texttt{/save\_model}. En predicción, el servicio vuelve a ajustar el estimador con el conjunto completo antes de serializarlo. Por tanto, finalizar el monitor de entrenamiento y registrar una versión son operaciones distintas.
+
+\textbf{Inferencia.} La API consulta la versión en PostgreSQL y envía la ruta del artefacto al servicio de inferencia en la cabecera \texttt{x-model-path}. El servicio carga el archivo, alinea las columnas y guarda el detalle en \texttt{inference\_results}. La fila de \texttt{inferencias} conserva la referencia documental para las consultas posteriores.
+
+\apartado{Stack tecnológico y versiones de dependencias}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Capa} & \textbf{Tecnologías y versiones del repositorio} \\
+\midrule
+Interfaz & React 19.1.1, React Router DOM 7.13.1, Bootstrap 5.3.8, Recharts 3.1.2, Papa Parse 5.5.3 y XLSX 0.18.5. \\[4pt]
+Servidor & Node.js 20 Alpine, Express 4.22.1, Axios 1.13.6, Multer 2.1.1, bcrypt 6.0.0, jsonwebtoken 9.0.3, pg 8.16.3 y Mongoose 8.19.3. \\[4pt]
+Servicios analíticos & Python 3.9 Slim, FastAPI, Gunicorn, Uvicorn, PyMongo, pandas, NumPy, scikit-learn y Joblib según el servicio. \\[4pt]
+Infraestructura & Docker Compose, Nginx 1.27 Alpine, PostgreSQL 16, MongoDB 7 y Ollama con acceso a GPU en producción. \\
+\bottomrule
+\end{tabularx}
+
+Las versiones de paquetes JavaScript proceden de los dos archivos \texttt{package-lock.json}. Las imágenes indican la versión de su etiqueta. Los archivos \texttt{requirements.txt} y la imagen de Ollama carecen de versiones fijadas. La versión instalada depende de la construcción o descarga de cada imagen.\par}
+\fuente{\path{back/src/routes/modelos.js}, \path{microservices/*/main.py}, archivos Dockerfile, \path{front/nginx.conf} y \path{docker-compose.yml}.}
+\newpage
+\apartado{Diagrama general de arquitectura}
+La figura agrupa los seis servicios analíticos por responsabilidad. Las flechas indican qué componente inicia una solicitud o accede a un recurso. Las respuestas siguen la conexión de origen.
+\begin{center}
+\input{diagramas/01-arquitectura.tikz}
+\par\smallskip
+{\small\color{tinta}\textbf{Figura 1.1.} Componentes y dependencias principales en producción.}
+\end{center}
+\textbf{Acceso a los datos.} Express consulta PostgreSQL y MongoDB. Los servicios analíticos acceden directamente a MongoDB. Los tres servicios de entrenamiento escriben artefactos en \texttt{models\_storage} y el servicio de inferencia los lee. Express también tiene montado ese volumen.
+
+\textbf{Recursos del host.} Para consultar el estado de los contenedores, el backend ejecuta \texttt{docker ps} y \texttt{docker stats} mediante el socket Docker del host. Ollama utiliza el volumen independiente \texttt{ollama\_data} para conservar los modelos de lenguaje.
+\fuente{\path{docker-compose.yml}, \path{front/nginx.conf}, \path{back/src/routes/infradockers.js} y \path{back/src/services/ollama.service.js}.}

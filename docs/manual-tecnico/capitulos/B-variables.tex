@@ -1,0 +1,37 @@
+\capitulo{Diccionario de variables de entorno}\setcounter{figure}{1}
+
+\apartado{Variables activas}
+
+Los manifiestos cargan \path{.env.dev} o \path{.env.prod} por servicio. Las entradas de \path{environment} de los servicios Python se definen en Compose. Los valores de React se incorporan al paquete distribuido al navegador. Reservar para el servidor todas las credenciales.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Variable} & \textbf{Lectura y uso}\\\midrule
+
+\path{POSTGRES_HOST} & Host del pool de Express. El servicio interno es \path{postgres}.\\[3pt]
+
+\path{POSTGRES_DB}, \path{POSTGRES_USER}, \path{POSTGRES_PASSWORD} & Inicialización de la imagen PostgreSQL y conexión de la API. Cambiar el archivo de entorno no migra cuentas existentes.\\[3pt]
+
+\path{MONGO_URI} & Conexión MongoDB. Mongoose usa la base de la URI. Los servicios analíticos seleccionan \path{dscience_db}.\\[3pt]
+
+\path{JWT_ACCESS_SECRET} & Secreto compartido de firma y verificación. Configurarlo explícitamente para evitar discrepancias entre login y middleware.\\[3pt]
+
+\path{JWT_ACCESS_TTL}, \path{PORT} & Vigencia del JWT, por defecto \path{8h}, y puerto de Express, por defecto 3000. Revisar mapeos si se cambia.\\[3pt]
+
+\path{OLLAMA_URL} & Dirección de Ollama desde Express. Por defecto \path{http://ollama:11434}.\\[3pt]
+
+\path{MODELS_DIR} & Directorio de artefactos. En producción se fija en \path{/app/models_storage} para entrenamiento e inferencia.\\[3pt]
+
+\path{REACT_APP_API_URL} & Base HTTP del navegador. En producción usar \path{/api} con el proxy configurado.\\[3pt]
+
+\path{NODE_ENV}, \path{CHOKIDAR_USEPOLLING} & Modo de ejecución y detección de cambios en desarrollo.\\[3pt]
+
+\path{PGADMIN_DEFAULT_EMAIL}, \path{PGADMIN_DEFAULT_PASSWORD} & Acceso inicial al panel pgAdmin de desarrollo.\\[3pt]
+
+\path{ME_CONFIG_MONGODB_SERVER}, \path{ME_CONFIG_MONGODB_PORT}, \path{ME_CONFIG_MONGODB_ENABLE_ADMIN} & Destino y modo de administración de Mongo Express.\\[3pt]
+
+\path{ME_CONFIG_BASICAUTH_USERNAME}, \path{ME_CONFIG_BASICAUTH_PASSWORD} & Credenciales del panel Mongo Express.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Claves declaradas sin el efecto esperado}
+
+\path{JWT_ACCESS_EXPIRES} difiere de \path{JWT_ACCESS_TTL}. \path{JWT_REFRESH_SECRET} y \path{JWT_REFRESH_EXPIRES} carecen de flujo de renovación. \path{PREDICTION_URL}, \path{CLASSIFICATION_URL}, \path{CLUSTERING_URL} e \path{INFERENCE_URL} no sustituyen las direcciones literales de \path{modelos.js}.

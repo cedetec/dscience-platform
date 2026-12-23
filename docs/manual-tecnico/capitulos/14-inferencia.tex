@@ -1,0 +1,35 @@
+\capitulo{Microservicio de inferencia}\setcounter{figure}{1}
+
+\apartado{Resolución de la versión y preparación}
+
+Express consulta \path{modelo_uri}, \path{mongo_ref} y \path{tipo_problema} mediante la versión. Envía \path{file}, \path{x-model-path} y \path{x-mongo-ref} al endpoint de la tarea. Python resuelve la ruta, comprueba su existencia y carga el diccionario Joblib. Restringir la escritura a productores de confianza y verificar que la ruta resuelta pertenece al volumen autorizado antes de deserializar.
+
+\path{apply_mappings} convierte categorías desconocidas a cero. \path{align_features} agrega columnas faltantes con cero, descarta columnas adicionales y ordena las restantes según el artefacto. El escalador guardado transforma la matriz. Una respuesta satisfactoria puede ocultar diferencias de esquema. Comparar encabezados y categorías antes del envío.
+
+\apartado{Resultados y persistencia}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Tarea} & \textbf{Columnas añadidas a cada registro}\\\midrule
+
+Predicción & \path{Valor_Predicho} con dos decimales.\\[3pt]
+
+Clasificación & \path{Predicción} tras aplicar la transformación inversa y \path{Confianza} cuando se obtienen probabilidades.\\[3pt]
+
+Clustering & \path{ID_Grupo} y \path{Predicción} con el nombre asignado o una etiqueta de grupo. K-Means y GMM predicen directamente. DBSCAN asigna la etiqueta del vecino de entrenamiento más cercano mediante KNN con un vecino.\\[3pt]\bottomrule\end{tabularx}\par}
+
+El servicio persiste \path{details} y devuelve hasta 100 filas en \path{preview} junto con \path{total_rows} y \path{mongo_id}. Si falla la escritura documental puede devolver un identificador nulo. Express guarda el enlace en SQL con el usuario recibido o, en su ausencia, el identificador 1. Corregir esta atribución antes de utilizar el historial como evidencia de autoría.
+
+\newpage
+
+\apartado{Recuperación de una inferencia}
+
+\grafico{14-inferir}{Ejecución y recuperación posterior por identificador SQL.}
+
+La primera solicitud resuelve la versión en PostgreSQL. Tras ejecutar Python, Express inserta una fila en \path{inferencias}. La segunda solicitud usa el identificador de esa fila, aplica la comprobación de propiedad y traduce \path{mongo_detail_ref} a la referencia que recibe FastAPI.
+
+\tema{Control de integridad}Comparar \path{total_rows} con la cantidad de entradas de \path{details}. Para 125 registros válidos, esperar 100 en la respuesta inmediata y 125 en el documento. La pantalla de predicción exporta su estado \path{results}, poblado por la vista previa. Para recuperar todas las filas usar el historial.
+
+\tema{Compatibilidad del archivo}El lector CSV de inferencia usa el separador predeterminado de pandas. Un archivo con punto y coma aceptado por el detector de ingesta puede convertirse en una sola columna durante la inferencia. Comprobar el número de columnas antes de aceptar resultados.
+
+\fuente{\path{back/src/routes/modelos.js}, \path{microservices/inferencia/main.py} e \path{InferencePrediction.jsx}.}

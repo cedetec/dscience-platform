@@ -1,0 +1,36 @@
+\capitulo{Pruebas y validación}\setcounter{figure}{1}
+
+\apartado{Ejecución aislada de las suites}
+
+Usar una copia de trabajo destinada a pruebas y bases sin datos reales. En frontend, \path{App.test.js} aún busca el texto de ejemplo «learn react». Sustituir esa expectativa por rutas y acciones reales antes de usarla como criterio de aceptación. Jest carga \path{jest.setup.js} en el backend y ejecuta archivos bajo \path{back/test}.
+
+\begin{verbatim}
+(cd front && npm ci && CI=true npm test -- --watchAll=false)
+(cd back && npm ci && npm test -- --coverage)
+cd microservices
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install pytest httpx mongomock
+for svc in ingestion preprocessing prediction clasificacion clustering
+do
+  python -m pip install -r "$svc/requirements.txt"
+done
+python -m pytest -q
+cd ..
+\end{verbatim}
+
+Las cinco suites Python usan clientes de prueba y sustitutos de MongoDB. Inferencia requiere una prueba adicional con artefactos reales. La prueba de roles de Jest monta rutas auxiliares. El caso de optimización menciona un endpoint ausente del enrutador actual. Un informe histórico de cobertura no acredita el comportamiento de la revisión instalada.
+
+\apartado{Prueba integral de aceptación}
+
+1. Importar las cinco solicitudes de \path{postman/collections/New} \path{Collection} en un entorno de prueba. Sustituir la dirección fija, credenciales, rutas de archivos e identificadores. Ejecutar login, ingesta, procesamiento, predicción e inferencia. Añadir el guardado del capítulo 16 antes de inferir.
+
+2. Repetir con clasificación y clustering. Comparar dimensiones, métricas, versión y presencia del archivo. Enviar 125 registros y contrastar vista y detalle. Probar además objetivo ausente, esquema incorrecto y sesión expirada.
+
+3. Registrar respuesta esperada, observada y versión de imagen. Comparar permisos efectivos por rol. Revisar cobertura por ramas y conservar resultados separados por entorno.
+
+\apartado{Documentación automática}
+
+Ejecutar \path{doxygen} \path{Doxyfile} desde la raíz. El archivo recorre \path{front/src} y \path{back/src}. Confirmar \path{front/public/doxygen-static/html/index.html} y reconstruir el frontend para publicar la actualización en \path{/docs}.
+
+\fuente{\path{front/src/App.test.js}, \path{back/test/}, \path{microservices/*/test_*.py} y \path{Doxyfile}.}

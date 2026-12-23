@@ -1,0 +1,25 @@
+\capitulo{Estructura del proyecto}\setcounter{figure}{1}
+
+\apartado{Organización del repositorio}
+
+La raíz contiene dos aplicaciones Node.js y seis unidades Python con construcción independiente. Los manifiestos Compose enlazan directorios, nombres de servicio y volúmenes. El directorio de cada contexto determina qué archivos puede copiar su Dockerfile.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Ubicación} & \textbf{Contenido y punto de entrada}\\\midrule
+
+\path{front/src/} & \path{index.js} monta React. \path{App.js} compone navegación, rutas y asistente. Las vistas se dividen entre \path{components/Sections-adm} y \path{components/Sections}.\\[3pt]
+
+\path{back/src/} & \path{back/server.js} inicia Express. \path{routes} contiene los controladores, \path{db} los clientes y el esquema, \path{models} los documentos de chat y \path{services} el cliente Ollama.\\[3pt]
+
+\path{microservices/} & \path{ingestion}, \path{preprocessing}, \path{prediction}, \path{clasificacion}, \path{clustering} e \path{inferencia} exponen \path{main:app}. Cada carpeta mantiene su Dockerfile y sus dependencias.\\[3pt]
+
+Raíz y recursos & \path{docker-compose.dev.yml} y \path{docker-compose.yml} definen los entornos. \path{postman/} contiene solicitudes. \path{Doxyfile} genera HTML dentro de \path{front/public/}.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Dependencias entre módulos}
+
+\grafico{02-componentes}{Dependencias principales de la interfaz con la capa HTTP.}
+
+El panel administrativo comparte el cliente de modelos con Inferencia. Un cambio en la forma de una versión afecta tanto al selector de guardado como al catálogo. Los artefactos de cobertura y \path{microservices/main_skip.py} quedan fuera del arranque definido por Compose.
+
+\fuente{\path{front/src/App.js}, \path{back/server.js} y contextos de construcción de ambos manifiestos.}

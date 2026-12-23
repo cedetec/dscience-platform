@@ -1,0 +1,79 @@
+\clearpage
+\capitulo{Carga de datos desde Ingresar Docs}
+
+\tema{Cómo acceder a Ingresar Docs}
+
+\begin{enumerate}
+\item Entra con perfil de investigador o administrador.
+\item Selecciona \textbf{Administración $\rightarrow$ Ingresar Docs}. La pantalla \textbf{Ingesta de Datos} muestra la cola y una zona de vista previa.
+\end{enumerate}
+
+\tema{Cómo seleccionar archivos desde el computador}
+
+\begin{enumerate}
+\item En \textbf{Ingresar Docs}, pulsa la zona \textbf{Arrastra tus archivos aquí}.
+\item Elige un CSV o XLSX y confirma en el selector del sistema. Verifica que el nombre aparece en la cola.
+\end{enumerate}
+
+\tema{Cómo cargar archivos arrastrándolos}
+
+\begin{enumerate}
+\item Abre \textbf{Ingresar Docs} y la carpeta del equipo donde está la tabla.
+\item Arrastra el archivo sobre la zona de carga y suéltalo. Comprueba que aparece en la lista antes de iniciar la ingesta.
+\end{enumerate}
+
+\tema{Cómo preparar una carga de varios archivos}
+
+\begin{enumerate}
+\item En \textbf{Ingresar Docs}, elige varios archivos en el selector o arrástralos juntos.
+\item Revisa los nombres y tamaños de la cola. Dos archivos con el mismo nombre y tamaño aparecen una sola vez. Para aislar un problema de formato, envía primero un archivo pequeño por separado.
+\end{enumerate}
+
+\pantalla{13}{0bp 0bp 0bp 0bp}{96}{Dos archivos en la cola y vista previa del primero.}
+
+\newpage
+\tema{Cómo revisar la vista previa de un archivo}
+
+\begin{enumerate}
+\item Pulsa el nombre de un CSV de la cola de \textbf{Ingresar Docs}.
+\item Comprueba los encabezados y algunas filas. Si todo el contenido aparece bajo una sola columna, revisa el separador. Si el formato carece de vista previa, abre la tabla en el equipo.
+\end{enumerate}
+
+\tema{Cómo quitar un archivo de la cola}
+
+\begin{enumerate}
+\item En \textbf{Ingresar Docs}, localiza la fila del archivo antes de enviar.
+\item Pulsa la cruz de esa fila. Verifica que los demás archivos sigan en la cola. Quitar una selección local no elimina datos ya almacenados.
+\end{enumerate}
+
+\tema{Cómo iniciar la ingesta de datos}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Ingresar Docs}, verifica que solo estén en cola los archivos que quieres subir.
+\item Pulsa \textbf{Iniciar Ingesta} una vez. Mantén abierta la pantalla mientras indique «Ingestando...».
+\item Espera el aviso \textbf{Operación Exitosa} o \textbf{Error}. La permanencia de un archivo en la cola no indica que debas enviarlo de nuevo.
+\end{enumerate}
+
+\pantalla{14}{0bp 0bp 0bp 0bp}{96}{Carga en curso con el botón de envío desactivado.}
+
+\newpage
+\tema{Cómo comprobar que la carga terminó correctamente}
+
+\begin{enumerate}
+\item Después de \textbf{Operación Exitosa}, abre \textbf{Administración $\rightarrow$ Gestión de Archivos}.
+\item Elige \textbf{Raw Data}, pulsa \textbf{Refrescar} y busca cada nombre enviado.
+\item Abre \textbf{Pre-Procesamiento} y confirma que el archivo aparece en \textbf{Documento Origen} y que sus columnas son correctas.
+\end{enumerate}
+
+\pantalla{15}{275bp 125bp 0bp 56bp}{96}{Confirmación de la ingesta de ambos archivos.}
+
+\newpage
+\tema{Cómo resolver errores de formato o lectura}
+
+\begin{enumerate}
+\item En \textbf{Ingresar Docs}, anota el archivo y el mensaje. Revisa \textbf{Gestión de Archivos $\rightarrow$ Raw Data} para saber si algún archivo del lote ya se guardó.
+\item Abre el archivo que falta. Conserva una tabla con encabezados y guárdala con extensión minúscula .csv o .xlsx. Cambiar solo la extensión de una imagen o PDF no convierte su contenido.
+\item Quita los archivos ya cargados de la cola y vuelve a enviar únicamente la tabla corregida.
+\end{enumerate}
+
+\pantalla{16}{280bp 42bp 0bp 48bp}{96}{Error al intentar ingresar un archivo de texto sin formato de tabla.}

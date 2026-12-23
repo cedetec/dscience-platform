@@ -1,0 +1,81 @@
+\clearpage
+\capitulo{Preprocesamiento de conjuntos de datos}
+
+\tema{¿Para qué sirve el Pre-Procesamiento?}
+
+En \textbf{Administración $\rightarrow$ Pre-Procesamiento} eliges las columnas que usará el modelo y preparas una tabla para una tarea concreta. El resultado se guarda con un nombre propio. Puedes conservar el documento original y generar varias preparaciones para compararlas.
+
+\tema{Cómo seleccionar el documento de origen}
+
+\begin{enumerate}
+\item Abre \textbf{Pre-Procesamiento} y despliega \textbf{Documento Origen}.
+\item Selecciona el archivo por su nombre y espera a que termine «Analizando estructura...».
+\item Comprueba que reconoces las columnas de la tabla. Cambiar de documento restablece la selección, el objetivo y el nombre de versión.
+\end{enumerate}
+
+\tema{Cómo elegir agrupamiento, clasificación o predicción}
+
+\begin{enumerate}
+\item En \textbf{Modelo a Entrenar}, elige \textbf{Agrupamiento} para encontrar grupos, \textbf{Clasificación} para reconocer categorías o \textbf{Predicción} para estimar cantidades.
+\item Comprueba si aparece la columna \textbf{Objetivo}. Se utiliza en las dos tareas supervisadas.
+\end{enumerate}
+
+\tema{Cómo seleccionar las variables de entrada}
+
+\begin{enumerate}
+\item En la tabla de \textbf{Pre-Procesamiento}, revisa la columna \textbf{Usar}. Todas las variables aparecen seleccionadas inicialmente.
+\item Mantén las que conocerás cuando quieras aplicar el modelo. La pantalla exige al menos dos columnas seleccionadas en total, incluido el objetivo si lo hay.
+\end{enumerate}
+
+\newpage
+\tema{Cómo excluir columnas innecesarias}
+
+\begin{enumerate}
+\item En \textbf{Pre-Procesamiento}, desmarca \textbf{Usar} para identificadores únicos, datos privados sin utilidad y campos que revelen la respuesta.
+\item Confirma que conservas las variables necesarias. Por ejemplo, para calcular ocupación a partir de capacidad, excluye un porcentaje que ya esté calculado con la ocupación real.
+\end{enumerate}
+
+\pantalla{17}{280bp 65bp 0bp 54bp}{96}{Selección de variables con una columna excluida.}
+
+\newpage
+\tema{Cómo definir la columna objetivo de clasificación o predicción}
+
+\begin{enumerate}
+\item En \textbf{Pre-Procesamiento}, elige \textbf{Clasificación} o \textbf{Predicción}.
+\item Pulsa el círculo de \textbf{Objetivo} en la fila de la respuesta conocida. Verifica que se muestra \textbf{TARGET} y que la fila permanece marcada en \textbf{Usar}.
+\item Si te equivocas, selecciona la fila correcta. En \textbf{Agrupamiento} trabaja sin objetivo.
+\end{enumerate}
+
+\pantalla{18}{280bp 88bp 0bp 52bp}{96}{La columna clase se usará como objetivo de clasificación.}
+
+\tema{Cómo nombrar una versión procesada}
+
+En \textbf{Nombre de Versión}, escribe un nombre que identifique tema, tarea y variante, por ejemplo \textbf{Envios-clase-v1}. Utiliza otro nombre al cambiar variables. Esta versión identifica los datos preparados, independientemente de la versión del modelo entrenado.
+
+\tema{Cómo ejecutar el preprocesamiento}
+
+\begin{enumerate}
+\item En \textbf{Pre-Procesamiento}, comprueba documento, tarea, nombre, variables y objetivo.
+\item Pulsa \textbf{Ejecutar Procesamiento}. Espera a que desaparezca «Procesando...» antes de enviar otra solicitud.
+\end{enumerate}
+
+\newpage
+\tema{Cómo verificar el resultado del preprocesamiento}
+
+\begin{enumerate}
+\item Busca \textbf{Proceso Terminado} y anota el identificador, las filas y las columnas.
+\item En \textbf{Gestión de Archivos $\rightarrow$ Procesados}, pulsa \textbf{Refrescar} y busca la versión. La cantidad de columnas de entrada excluye el objetivo separado.
+\end{enumerate}
+
+\pantalla{19}{280bp 24bp 0bp 55bp}{96}{Preparación de Camas-v1 finalizada con 60 filas y dos entradas.}
+
+\tema{Cómo crear varias preparaciones del mismo archivo}
+
+\begin{enumerate}
+\item En \textbf{Pre-Procesamiento}, vuelve a elegir el original y revisa la tarea.
+\item Modifica la selección, asigna un nombre distinto y pulsa \textbf{Ejecutar Procesamiento}. Busca ambos nombres en \textbf{Procesados}.
+\end{enumerate}
+
+\tema{Qué transformaciones realiza D-Science}
+
+La preparación sustituye categorías por códigos, separa el objetivo y puede rellenar vacíos numéricos con cero. Un texto vacío puede convertirse en una categoría. Conserva el original para interpretar los códigos y verifica los valores ausentes antes de entrenar.

@@ -1,0 +1,19 @@
+\capitulo{Gestión y versionamiento de modelos}\setcounter{figure}{1}
+
+\apartado{Identidad de modelos y versiones}
+
+\path{POST} \path{/api/modelos/guardar} registra una ejecución y busca el modelo por \path{nombre}. Si encuentra una coincidencia reutiliza el primer identificador. Si falta, inserta nombre, tipo y propietario. La consulta no distingue autor ni tipo de tarea y el esquema carece de unicidad sobre el nombre. Usar nombres inequívocos y comprobar el tipo antes de añadir versiones.
+
+\grafico{13-guardar}{Guardado correcto. Python escribe el archivo y los metadatos antes del COMMIT.}
+
+\apartado{Consistencia y recuperación}
+
+La versión usa el prefijo \path{v.} y la marca temporal en milisegundos de \path{Date.now()}. La clave operativa es \path{versiones_modelos.id}. La columna \path{modelo_uri} apunta al archivo Joblib, mientras \path{mongo_ref} apunta a \path{model_metadata}. Las tres familias de modelos comparten el volumen montado en \path{/app/models_storage}.
+
+La transacción SQL abarca la selección o creación del modelo y la inserción de la versión. Una reversión deja intactos los archivos y documentos creados por Python. La actualización del historial ocurre después del COMMIT. Si falla, comprobar el catálogo y el archivo antes de iniciar otro guardado.
+
+\apartado{Consulta y trazabilidad}
+
+\path{disponibles} devuelve versiones ordenadas por fecha descendente y admite \path{tipo}. \path{training-runs} filtra por tarea, estado, texto y fechas. Para distinguir algoritmos dentro de una tarea, revisar \path{hyperparams.algorithm}. La columna \path{algoritmo} del registro recibe el tipo de tarea.
+
+\fuente{\path{back/src/routes/modelos.js} y \path{front/src/components/Sections-adm/HistoryModels.jsx}.}

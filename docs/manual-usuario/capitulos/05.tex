@@ -1,0 +1,54 @@
+\clearpage
+\capitulo{Preparación de archivos para D-Science}
+
+\tema{Qué formatos admite cada funcionalidad}
+
+Para cargar tablas en \textbf{Ingresar Docs} y ejecutar inferencias, usa CSV o Excel de tipo XLSX. La zona de carga también permite seleccionar textos, imágenes y PDF para algunas vistas previas. Esos formatos no generan tablas de entrenamiento. Convierte libros XLS antiguos a XLSX.
+
+\tema{Cómo preparar un archivo CSV}
+
+\begin{enumerate}
+\item Escribe nombres de columna distintos en la primera fila y un registro por fila a continuación.
+\item Exporta como CSV en UTF-8. Usa coma entre campos y punto decimal en los ejemplos. Encierra entre comillas los textos que contengan comas.
+\item Abre el archivo y comprueba que los encabezados están separados. Para inferir, evita el punto y coma aun si fue reconocido al cargar el original.
+\end{enumerate}
+
+\tema{Cómo preparar un archivo Excel}
+
+\begin{enumerate}
+\item Pon la tabla en la primera hoja, empezando en la celda A1. Elimina títulos adicionales, celdas combinadas y filas de totales.
+\item Comprueba que las fechas, números y categorías tengan un formato uniforme. Sustituye fórmulas por sus valores en una copia de trabajo.
+\item Guarda como \textbf{Libro de Excel (.xlsx)}. Si la vista previa de Ingresar Docs no está disponible, revisa la primera hoja directamente en Excel.
+\end{enumerate}
+
+\newpage
+\tema{Cómo organizar encabezados, columnas y registros}
+
+Asigna un solo significado a cada columna. Por ejemplo, \textbf{peso\_kg} contiene kilogramos para todas las filas. Evita espacios al final del encabezado, nombres repetidos y unidades mezcladas. Guarda una copia de la cabecera que utilizarás para nuevos datos.
+
+\pantalla{12}{0bp 230bp 412bp 128bp}{80}{Primeras filas de envios.csv en una hoja de cálculo.}
+
+\tema{Cómo identificar variables numéricas y categóricas}
+
+Una variable numérica representa una cantidad, como la distancia en kilómetros. Una categoría identifica un grupo, como un tipo de envío. Un código postal puede contener solo cifras y seguir siendo una categoría. Excluye identificadores únicos que solo distinguen filas.
+
+\newpage
+\tema{Cómo identificar la variable objetivo}
+
+Formula la pregunta que debe responder el modelo. Si quieres estimar ventas, la columna de ventas históricas es el objetivo. Si quieres reconocer clases de envío, la clase conocida es el objetivo. En agrupamiento no se indica objetivo.
+
+\tema{Cómo revisar valores vacíos e inconsistencias}
+
+\begin{enumerate}
+\item Filtra cada columna para localizar vacíos, espacios sobrantes y valores imposibles.
+\item Unifica categorías equivalentes, por ejemplo «Norte» y «norte». Verifica unidades y elimina duplicados accidentales.
+\item Documenta el tratamiento de los vacíos antes de subir el archivo. Un valor ausente que se convierte en cero puede cambiar la interpretación del resultado.
+\end{enumerate}
+
+\tema{Límites de tamaño por pantalla}
+
+\textbf{Ingresar Docs} valida hasta 1 000 MB por archivo. \textbf{Predicción Numérica} acepta hasta 20 MB y \textbf{Clustering} aplica un límite de 25 MB para inferencia. \textbf{Clasificación} no muestra un máximo equivalente. El servidor puede imponer límites menores. Si una carga falla, prueba una muestra pequeña con los mismos encabezados.
+
+\tema{Ejemplos de tablas para cada tarea}
+
+En la carpeta \textbf{ejemplos}, usa \path{camas.csv} para estimar ocupación, \path{envios.csv} para predecir una clase y \path{tiendas.csv} para formar grupos. Cada archivo de entrenamiento tiene 60 filas. Reserva \path{camas_nuevas.csv}, \path{envios_nuevos.csv} y \path{tiendas_nuevas.csv} para aplicar los modelos ya guardados.

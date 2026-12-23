@@ -1,0 +1,10 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\foreach \y/\x/\z/\t in {0/documentos/datasets/mongo\_ref,1.4/datasets\_procesados/processed\_data/mongo\_ref,2.8/versiones\_modelos/model\_metadata/mongo\_ref,4.2/inferencias/inference\_results/mongo\_detail\_ref}{
+\node[box,minimum width=4.2cm] (l) at (0,-\y) {\x};
+\node[db,minimum width=4.2cm] (r) at (10,-\y) {\z};
+\draw[b](l)--node[lab]{\t}(r);}
+\node[box,minimum width=4.2cm] (v) at (0,-5.6) {versiones\_modelos};
+\node[db,minimum width=4.2cm] (f) at (10,-5.6) {Archivo Joblib};
+\draw[b](v)--node[lab]{modelo\_uri}(f);
+\end{tikzpicture}

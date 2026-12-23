@@ -1,0 +1,17 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\node[box] (rol) at (0,0) {rol};
+\node[box] (u) at (0,-1.6) {usuario};
+\node[box] (o) at (-5,-3.4) {documentos};
+\node[box] (um) at (0,-3.4) {usuario\_modelo};
+\node[box] (m) at (5,-3.4) {modelos};
+\node[box] (d) at (-5,-5.3) {datasets\_procesados};
+\node[box] (e) at (0,-5.3) {entrenamientos};
+\node[box] (v) at (5,-5.3) {versiones\_modelos};
+\node[box] (i) at (0,-7.2) {inferencias};
+\node[db] (t) at (5,-7.2) {training\_runs};
+\foreach \x/\y in {rol/u,u/o,u/um,u/m,m/um,o/d,o/e,m/e,m/v,v/i}
+\draw[a] (\x) -- node[lab]{1:N} (\y);
+\draw[a] (u.west) -- (-7,-1.6) |- node[pos=.76,lab]{1:N} (i.west);
+\draw[b] (t)--node[lab]{version\_id}(v);
+\end{tikzpicture}
