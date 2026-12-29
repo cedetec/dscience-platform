@@ -1,0 +1,10 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\node[box] (a) at (0,0) {Solicitud de guardado};
+\node[box] (r) at (5.4,0) {RUNNING};
+\node[db] (s) at (10.7,1) {SUCCESS};
+\node[box] (f) at (10.7,-1) {FAILED};
+\draw[a](a)--node[lab]{INSERT}(r);
+\draw[a](r)--node[lab]{versión creada}(s);
+\draw[a](r)--node[lab]{excepción}(f);
+\end{tikzpicture}

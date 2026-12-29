@@ -1,0 +1,47 @@
+\capitulo{Algoritmos, hiperparámetros y métricas}\setcounter{figure}{1}
+
+\apartado{Parámetros del servicio}
+
+Los valores corresponden a las ramas del servicio cuando se omiten parámetros opcionales. La interfaz puede enviar valores explícitos diferentes. En el monitor, \path{algorithm} está en el nivel superior. Al guardar, viaja dentro de \path{config}.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Tarea} & \textbf{Clave} & \textbf{Parámetros y valores por omisión}\\\midrule
+
+Predicción & \path{lr} & Regresión lineal sin parámetros adicionales.\\[3pt]
+
+Predicción & \path{ridge} & \path{alpha} = 1.0.\\[3pt]
+
+Predicción & \path{rf} & \path{n_estimators} = 100.\\[3pt]
+
+Clasificación & \path{lr} & \path{max_iter} = 1000, \path{C} = 1.0.\\[3pt]
+
+Clasificación & \path{rf} & \path{n_estimators} = 100, \path{max_depth} nulo.\\[3pt]
+
+Clasificación & \path{svm} & \path{C} = 1.0, \path{kernel} = linear.\\[3pt]
+
+Clasificación & \path{knn} & \path{n_neighbors} = 5.\\[3pt]
+
+Clustering & \path{kmeans} & \path{clustersK} = 3, \path{maxIter} = 100.\\[3pt]
+
+Clustering & \path{gmm} & \path{clustersK} = 3, \path{maxIter} = 100.\\[3pt]
+
+Clustering & \path{dbscan} & \path{eps} = 0.5, \path{minSamples} = 5.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Criterios para comparar ejecuciones}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Indicador} & \textbf{Lectura operativa}\\\midrule
+
+MSE y MAE & Preferir errores menores para el mismo objetivo, unidades y conjunto de prueba. Comparar ambos con una referencia común.\\[3pt]
+
+R$^2$ & Mayor es mejor para el mismo conjunto. Revisar variabilidad del objetivo y tamaño de prueba.\\[3pt]
+
+Exactitud y F1 & Comprobar la distribución de clases. Distinguir promedios ponderados del monitor y macro del guardado.\\[3pt]
+
+Silueta y Davies-Bouldin & Una silueta alta y un Davies-Bouldin bajo favorecen separación y cohesión. Revisar muestreo y exclusión de ruido.\\[3pt]
+
+Calinski-Harabasz & Comparar con iguales variables y observaciones. Valores mayores favorecen separación relativa.\\[3pt]
+
+Inercia, BIC y ruido & Interpretar por algoritmo. El valor visual para DBSCAN representa ruido multiplicado por cien.\\[3pt]\bottomrule\end{tabularx}\par}

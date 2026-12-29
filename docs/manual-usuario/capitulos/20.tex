@@ -1,0 +1,99 @@
+\clearpage
+\capitulo{Tutoriales completos de uso}
+
+\tema{Cómo cargar un CSV y preparar los datos para entrenar}
+
+\begin{enumerate}
+\item Con una cuenta de investigador o administrador, abre \textbf{Administración $\rightarrow$ Ingesta}. Selecciona \path{envios.csv} de la carpeta \textbf{ejemplos}.
+\item Comprueba los encabezados \textbf{peso\_kg}, \textbf{distancia\_km} y \textbf{clase}. Pulsa \textbf{Iniciar Ingesta} y espera \textbf{Operación Exitosa}.
+\item En \textbf{Preprocesamiento}, selecciona \path{envios.csv} en \textbf{Documento Origen}. Elige \textbf{Clasificación}.
+\item Mantén las tres columnas marcadas en \textbf{Usar} y elige \textbf{clase} como \textbf{Objetivo}. Escribe \textbf{Envios-clase-v1} en \textbf{Nombre de Versión}.
+\item Pulsa \textbf{Ejecutar Procesamiento}. Comprueba 60 filas y dos columnas de entrada. Localiza \textbf{Envios-clase-v1} en \textbf{Archivos $\rightarrow$ Procesados}.
+\end{enumerate}
+
+\pantalla{54}{0bp 0bp 0bp 0bp}{96}{Envios-clase-v1 con 60 registros y dos variables de entrada.}
+
+\newpage
+\tema{Cómo entrenar y utilizar un modelo de ocupación de camas hospitalarias}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Ingesta}, sube \path{camas.csv} y pulsa \textbf{Iniciar Ingesta}. Los valores son ficticios y solo sirven para practicar.
+\item En \textbf{Preprocesamiento}, elige \path{camas.csv} y \textbf{Predicción}. Conserva ambas columnas de capacidad y marca \textbf{camas\_ocupadas\_planta} como objetivo. Nombra la versión \textbf{Camas-v1} y pulsa \textbf{Ejecutar Procesamiento}.
+\item En \textbf{Administración $\rightarrow$ Predicción}, selecciona \textbf{Camas-v1}, confirma el objetivo, elige \textbf{Random Forest Regressor} y ajusta el reparto a 80 \%. Pulsa \textbf{Iniciar Entrenamiento}.
+\item Revisa MAE y R$^2$. Pulsa \textbf{Guardar Modelo $\rightarrow$ Nuevo}, escribe \textbf{Ocupacion-Practica}, describe las variables y el propósito de estimar la ocupación y pulsa \textbf{Confirmar}. Si el nombre ya existe, utiliza un sufijo propio.
+\item En \textbf{Inferencia $\rightarrow$ Predicción Numérica}, abre la versión guardada con \textbf{Ejecutar inferencia}. Selecciona \path{camas_nuevas.csv} y pulsa \textbf{Predecir Valor}.
+\item Comprueba \textbf{Valor\_Predicho}. El lote contiene 125 registros. Recupera el detalle en \textbf{Historial de uso $\rightarrow$ Ver resultados $\rightarrow$ Descargar Excel} y verifica 125 filas de datos.
+\end{enumerate}
+
+\tema{Cómo entrenar y utilizar un clasificador de envíos}
+
+\begin{enumerate}
+\item En \textbf{Archivos $\rightarrow$ Procesados}, busca \textbf{Envios-clase-v1}. Si falta, carga \path{envios.csv} en \textbf{Ingesta}. En \textbf{Preprocesamiento}, elige \textbf{Clasificación}, marca \textbf{clase} como objetivo y ejecuta con ese nombre de versión.
+\item En \textbf{Administración $\rightarrow$ Clasificación}, elige \textbf{Envios-clase-v1}, selecciona \textbf{Random Forest} y usa un 80 \% para entrenamiento.
+\item Pulsa \textbf{Iniciar Entrenamiento}, revisa \textbf{Resultados Globales} y guarda con \textbf{Nuevo} bajo el nombre \textbf{Envios-Practica}. Explica que usaste peso y distancia para distinguir tipos de envío y confirma.
+\item En \textbf{Inferencia $\rightarrow$ Clasificación}, inicializa la versión guardada. Selecciona \path{envios_nuevos.csv} y pulsa \textbf{Clasificar}.
+\item Verifica cuatro resultados. En los datos de práctica 0 representa envío estándar y 1 envío especial. Revisa la confianza si está disponible.
+\end{enumerate}
+
+\pantalla{55}{0bp 0bp 0bp 0bp}{96}{Resultados de los cuatro registros de envios\_nuevos.csv.}
+
+\newpage
+\tema{Cómo segmentar tiendas mediante clustering y etiquetar los grupos}
+
+\begin{enumerate}
+\item Carga \path{tiendas.csv} en \textbf{Administración $\rightarrow$ Ingesta}. En \textbf{Preprocesamiento} elige \textbf{Agrupamiento}, conserva \textbf{visitas} y \textbf{compras}, escribe \textbf{Tiendas-v1} y ejecuta el procesamiento.
+\item En \textbf{Administración $\rightarrow$ Clustering}, selecciona \textbf{Tiendas-v1} y \textbf{K-Means Clustering}. Define tres grupos y 100 iteraciones. Pulsa \textbf{Iniciar Entrenamiento}.
+\item Compara los promedios en \textbf{Interpretación y Etiquetado}. Asigna «Pocas visitas», «Visitas medias» y «Muchas visitas» según los valores, sin asumir un orden de identificadores. Confirma cada nombre.
+\item Pulsa \textbf{Guardar Modelo $\rightarrow$ Nuevo}, escribe \textbf{Tiendas-Practica}, explica que agrupas tiendas por visitas y compras para comparar actividad y pulsa \textbf{Confirmar Guardado}.
+\item En \textbf{Inferencia $\rightarrow$ Clustering}, inicializa la versión guardada. Carga \path{tiendas_nuevas.csv} y pulsa \textbf{Asignar Grupos}. Comprueba las tres filas y sus etiquetas.
+\end{enumerate}
+
+\tema{Cómo entrenar una nueva versión de un modelo existente}
+
+\begin{enumerate}
+\item Con una cuenta de investigador o administrador, comprueba que \textbf{Ocupacion-Practica} existe en el catálogo y anota su versión. Necesitas la preparación \textbf{Camas-v1} con objetivo \textbf{camas\_ocupadas\_planta}.
+\item Abre \textbf{Administración $\rightarrow$ Predicción} y elige \textbf{Camas-v1}. Selecciona \textbf{Ridge Regression}, Alpha igual a 1 y reparto del 80 \%.
+\item Pulsa \textbf{Iniciar Entrenamiento}. Revisa las métricas y elige \textbf{Guardar Modelo $\rightarrow$ Existente}.
+\item Selecciona \textbf{Ocupacion-Practica}, anota el cambio a Ridge y el objetivo de reducir el error, y pulsa \textbf{Confirmar}. En \textbf{Historial de modelos}, busca el nombre y compara las dos versiones, sus fechas y sus métricas.
+\item Para verificar el cambio, aplica cada versión al mismo archivo \path{camas_nuevas.csv} y compara los valores de las mismas filas.
+\end{enumerate}
+
+\pantalla{56}{0bp 0bp 0bp 0bp}{96}{Dos versiones de Ocupacion-Practica en Predicción Numérica.}
+
+\newpage
+\tema{Cómo realizar una inferencia con un modelo ya entrenado}
+
+\begin{enumerate}
+\item Inicia sesión y abre \textbf{Inferencia $\rightarrow$ Todos los modelos}. Para practicar, necesitas una versión de \textbf{Envios-Practica} entrenada con \textbf{peso\_kg} y \textbf{distancia\_km}.
+\item Busca el nombre, confirma la versión y pulsa \textbf{Ejecutar inferencia}.
+\item Selecciona \path{envios_nuevos.csv} y pulsa \textbf{Clasificar}. Para otro modelo, solicita al responsable una tabla compatible antes de ejecutar.
+\item Compara las cuatro filas de entrada con las cuatro respuestas y pulsa \textbf{Descargar Excel}. Para cambiar de versión utiliza \textbf{Volver a modelos}.
+\end{enumerate}
+
+\pantalla{57}{0bp 0bp 0bp 0bp}{96}{Archivo de práctica seleccionado para Envios-Practica.}
+
+\newpage
+\tema{Cómo generar un reporte y recuperar el detalle desde el historial}
+
+\begin{enumerate}
+\item En \textbf{Inferencia $\rightarrow$ Predicción Numérica}, selecciona una versión de \textbf{Ocupacion-Practica} entrenada con las dos columnas de capacidad de \path{camas.csv}.
+\item Pulsa \textbf{Ejecutar inferencia}, carga \path{camas_nuevas.csv} y escribe «Validación del lote de diciembre» en la nota. Pulsa \textbf{Predecir Valor}. Anota la hora y la versión.
+\item En \textbf{Exportar reporte}, pulsa \textbf{Descargar PDF}. Elige \textbf{Guardar como PDF} y conserva el reporte de la muestra.
+\item Abre \textbf{Historial de uso}, busca el modelo y localiza la misma hora y versión. Pulsa \textbf{Ver resultados $\rightarrow$ Descargar CSV}.
+\item Abre el archivo y comprueba que hay 125 registros más la cabecera. El PDF de la vista previa contiene hasta 100 registros.
+\end{enumerate}
+
+\pantalla{58}{0bp 0bp 0bp 0bp}{96}{Última página del detalle de una inferencia de 125 registros.}
+
+\newpage
+\tema{Cómo crear una cuenta de investigador y comprobar sus permisos}
+
+\begin{enumerate}
+\item Inicia sesión como administrador y abre \textbf{Administración $\rightarrow$ Usuarios}. Usa una cuenta de prueba autorizada. Busca el correo para comprobar que no existe.
+\item En \textbf{Nuevo Usuario}, introduce el nombre, correo y una contraseña única. Elige \textbf{Investigador} en \textbf{Rol de Acceso}.
+\item Pulsa \textbf{Guardar Usuario}. Busca el correo completo y verifica que la fila indique Investigador.
+\item Solicita a la persona que acceda con su propia cuenta y compruebe que dispone de \textbf{Inferencia}, \textbf{Ingesta} y \textbf{Preprocesamiento}. El menú \textbf{Usuarios} debe quedar reservado al administrador.
+\item Si el rol es incorrecto, abre \textbf{Editar usuario}, corrígelo y pulsa \textbf{Actualizar Usuario}. Pide que vuelva a iniciar sesión.
+\end{enumerate}
+
+\pantalla{59}{0bp 0bp 0bp 0bp}{96}{Confirmación del alta y comprobación del rol Investigador.}

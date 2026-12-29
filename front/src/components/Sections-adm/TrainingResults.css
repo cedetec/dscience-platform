@@ -1,0 +1,23 @@
+.training-results {
+  color: #1b304b;
+  text-align: left;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.training-results > h5 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 1.1rem 0 .8rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border-top: 1px solid #e1e7ef;
+  padding-top: 1rem;
+}
+.training-results svg {color: #285ccc;}
+.training-results dl > div {display:flex; justify-content:space-between; gap:.75rem; padding:.4rem 0; font-size:.88rem; border-bottom:1px solid #edf0f4;}
+.training-results dt {font-weight:400; color:#53657d;}
+.training-results dd {text-align:right; font-weight:600; margin:0;}
+.training-results summary {font-size:.86rem; color:#2854a5; padding:.45rem 0;}
+.training-results pre {max-height:18rem; background:#f5f7fa; padding:1rem; font-size:.78rem;}

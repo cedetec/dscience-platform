@@ -1347,3 +1347,10 @@
     grid-template-columns: 1fr; /* 1 columna en móviles */
   }
 }
+@media (min-width: 768px) {
+  .admin-menu-panel { width: 280px; }
+}
+@media (max-width: 767.98px) {
+  .admin-workspace { padding-top: 68px; }
+  .admin-workspace .admin-menu-panel { min-height: 0; flex: 1; }
+}

@@ -1,3 +1,4 @@
+import InferenceNote from "./InferenceNote";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -8,10 +9,12 @@ import {
   FileText,
   ChevronDown,
 } from "lucide-react";
+import { inferenceFailure } from "../../../services/executionMessages";
 import { inferirModelo } from "../../../services/ModelosService";
 import * as XLSX from "xlsx";
 
 export default function InferenceClustering({ model, onBack }) {
+  const [note, setNote] = useState("");
   const [file, setFile] = useState(null);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -23,7 +26,7 @@ export default function InferenceClustering({ model, onBack }) {
 
   const safeModelName = useMemo(() => {
     const base = (model?.nombre_modelo ?? "modelo").toString().trim();
-    return base.replace(/[^\w\-]+/g, "_").slice(0, 80);
+    return base.replace(/[^\w-]+/g, "_").slice(0, 80);
   }, [model]);
 
   const validateFile = (f) => {
@@ -54,13 +57,14 @@ export default function InferenceClustering({ model, onBack }) {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("execution_note", note.trim());
       formData.append("version_id", model.id);
       const userStr = localStorage.getItem("user");
       if (userStr) {
         const currentUser = JSON.parse(userStr);
         formData.append("usuario_id", currentUser.id);
       } else {
-        alert("Tu sesión ha expirado, por favor inicia sesión nuevamente.");
+        setError("Vuelve a iniciar sesión para ejecutar la segmentación.");
         return;
       }
       const res = await inferirModelo(formData);
@@ -69,14 +73,14 @@ export default function InferenceClustering({ model, onBack }) {
       if (!Array.isArray(preview) || preview.length === 0) {
         setResults([]);
         setInfo(null);
-        setError("La inferencia se ejecutó, pero no se recibió una vista previa (preview).");
+        setError("No hay resultados para mostrar. Revisa que el archivo tenga filas debajo de los encabezados.");
         return;
       }
 
       if (!Object.prototype.hasOwnProperty.call(preview[0], "Predicción")) {
         setResults(preview);
         setInfo(null);
-        setError("El resultado no contiene la columna 'Predicción'. Revisa el formato devuelto por el backend.");
+        setError("No pudimos mostrar los grupos asignados. Comprueba la versión del modelo y, si el problema continúa, contacta a soporte.");
         return;
       }
 
@@ -84,7 +88,7 @@ export default function InferenceClustering({ model, onBack }) {
       setInfo("Inferencia completada correctamente.");
     } catch (e) {
       setInfo(null);
-      setError("Error en clustering: " + (e?.message ?? "desconocido"));
+      setError(inferenceFailure(e));
     } finally {
       setLoading(false);
     }
@@ -230,7 +234,7 @@ export default function InferenceClustering({ model, onBack }) {
         onClick={onBack}
         className="btn btn-link text-decoration-none mb-3 p-0 text-muted d-flex align-items-center gap-2"
       >
-        <ArrowLeft size={18} /> Volver a mis modelos
+        <ArrowLeft size={18} /> Volver a modelos
       </button>
 
       {/* Mensajes UI */}
@@ -262,15 +266,17 @@ export default function InferenceClustering({ model, onBack }) {
           <span className="badge bg-light text-muted border">{model.version}</span>
         </div>
 
-        <div className="d-flex gap-3 align-items-end mt-4">
+        <div className="d-flex flex-column flex-sm-row gap-3 align-items-stretch align-items-sm-end mt-4">
           <div className="flex-grow-1">
             <label className="form-label small fw-bold text-muted">
-              Archivo de Nuevos Clientes/Datos (CSV/Excel)
+              Archivo de entrada (CSV o XLSX)
             </label>
             <input
               type="file"
+              aria-label="Archivo de entrada"
+              disabled={loading}
               className="form-control"
-              onChange={(e) => setFile(e.target.files[0])}
+              onChange={(e) => { setFile(e.target.files[0]); setError(null); setInfo(null); setResults(null); }}
               accept=".csv,.xlsx"
             />
           </div>
@@ -286,6 +292,7 @@ export default function InferenceClustering({ model, onBack }) {
             )}
           </button>
         </div>
+        <InferenceNote note={note} onChange={setNote} disabled={loading} />
       </div>
 
       {results && (

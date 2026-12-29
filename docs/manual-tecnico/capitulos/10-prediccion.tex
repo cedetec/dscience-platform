@@ -1,0 +1,29 @@
+\capitulo{Microservicio de predicción numérica}\setcounter{figure}{1}
+
+\apartado{Entradas y selección de variables}
+
+\path{POST} \path{/api/train-stream} admite \path{datasetId} o la referencia alternativa \path{filename}. Resuelve el documento en \path{processed_data}, reconstruye el DataFrame y toma \path{target_data} si contiene valores. La ruta interactiva puede extraer la columna objetivo del DataFrame si el vector no está disponible. Antes del ajuste se seleccionan variables numéricas.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Algoritmo} & \textbf{Construcción del estimador}\\\midrule
+
+\path{lr} & LinearRegression calcula la respuesta continua mediante ajuste lineal. Es la rama de regresión cuando no se selecciona bosque ni Ridge.\\[3pt]
+
+\path{ridge} & Ridge recibe \path{alpha} como número real. El valor predeterminado es 1. Registrar el valor junto al escalador para comparar ejecuciones.\\[3pt]
+
+\path{rf} & RandomForestRegressor recibe \path{n_estimators} y semilla 42. Si se omite el parámetro se construyen 100 árboles.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Evaluación y resultado del monitor}
+
+El monitor ajusta StandardScaler con todas las filas antes de la partición. Usa \path{train_test_split} con semilla 42 y reserva por defecto el 20 \% de las filas. El resultado final incluye tiempo, MSE, MAE y R$^2$. \path{scatter_data} contiene como máximo 200 pares de prueba redondeados a dos decimales. Las métricas se calculan sobre la partición completa de prueba.
+
+\[\mathrm{MSE}=\frac{1}{n}\sum_i(y_i-\hat y_i)^2,\qquad \mathrm{MAE}=\frac{1}{n}\sum_i|y_i-\hat y_i|.\]
+
+El MAE conserva las unidades del objetivo. El MSE amplifica los errores grandes. Un R$^2$ negativo indica que el ajuste rinde peor que predecir la media del conjunto evaluado cuando el objetivo varía.
+
+\apartado{Evaluación de guardado y archivo final}
+
+\path{POST} \path{/save_model} separa los datos antes de ajustar el escalador de evaluación. Después calcula las métricas, reajusta escalador y estimador con todas las filas y escribe \path{pred_<uuid>.joblib}. Conserva \path{model}, \path{scaler}, \path{feature_names} y \path{mappings}. El artefacto final incorpora las filas que se habían reservado para evaluar. Utilizar datos externos para una comprobación independiente.
+
+\fuente{\path{microservices/prediction/main.py}, funciones \path{training_generator} y \path{save_model_endpoint}.}

@@ -1,0 +1,20 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+
+\node[box] (web) at (0,0) {Navegador};
+\node[box] (fr) at (-4.8,-1.7) {Nginx :80};
+\node[box] (back) at (1,-1.7) {Express :3000};
+\node[box] (oll) at (5.5,-1.7) {Ollama\\GPU};
+\node[box] (fast) at (1,-3.45) {6 servicios FastAPI};
+\node[db] (mongo) at (5.5,-5.25) {MongoDB};
+\node[db] (pg) at (-4.8,-3.45) {PostgreSQL};
+\node[db] (vol) at (1,-5.25) {models\_storage};
+\draw[a](web)--(fr);
+\draw[a](fr)--node[lab]{/api/}(back);
+\draw[a](back)--(oll);
+\draw[a](back)--(fast);
+\draw[a](back)--(pg);
+\draw[a](fast)--(vol);
+\draw[a](fast)--(mongo);
+\draw[a](back.south east)--(4.3,-2.7)--(mongo.north);
+
+\end{tikzpicture}

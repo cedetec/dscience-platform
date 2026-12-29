@@ -1,9 +1,12 @@
+import InferenceNote from "./InferenceNote";
 import React, { useMemo, useState } from "react";
 import { ArrowLeft, Download, FileText, ChevronDown, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { inferenceFailure } from "../../../services/executionMessages";
 import { inferirModelo } from "../../../services/ModelosService";
 import * as XLSX from "xlsx";
 
 export default function InferencePrediction({ model, onBack }) {
+  const [note, setNote] = useState("");
   const [file, setFile] = useState(null);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -12,7 +15,7 @@ export default function InferencePrediction({ model, onBack }) {
 
   const safeModelName = useMemo(() => {
     const base = model?.nombre_modelo ?? "modelo";
-    return base.replace(/[^\w\-]+/g, "_");
+    return base.replace(/[^\w-]+/g, "_");
   }, [model]);
 
   const expectedColumns = useMemo(() => {
@@ -138,13 +141,14 @@ export default function InferencePrediction({ model, onBack }) {
 
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("execution_note", note.trim());
       formData.append("version_id", model.id);
       const userStr = localStorage.getItem("user");
       if (userStr) {
         const currentUser = JSON.parse(userStr);
         formData.append("usuario_id", currentUser.id);
       } else {
-        alert("Tu sesión ha expirado, por favor inicia sesión nuevamente.");
+        setErr("Sesión expirada", "Vuelve a iniciar sesión para ejecutar la predicción.");
         return;
       }
 
@@ -154,7 +158,7 @@ export default function InferencePrediction({ model, onBack }) {
       if (!preview || !Array.isArray(preview) || preview.length === 0) {
         setWarn(
           "Inferencia sin resultados",
-          "La inferencia se ejecutó, pero el backend no devolvió una vista previa. Revisa el archivo o la configuración del modelo."
+          "No hay resultados para mostrar. Revisa que el archivo tenga filas debajo de los encabezados."
         );
         return;
       }
@@ -162,13 +166,7 @@ export default function InferencePrediction({ model, onBack }) {
       setResults(preview);
       setOk("Inferencia completada", `Se procesó el archivo correctamente. Filas en vista previa: ${preview.length}.`);
     } catch (e) {
-      const backendMsg =
-        e?.response?.data?.detail ||
-        e?.response?.data?.message ||
-        e?.message ||
-        "Ocurrió un error desconocido.";
-
-      setErr("No se pudo ejecutar la inferencia", backendMsg);
+      setErr("No se pudo ejecutar la inferencia", inferenceFailure(e));
     } finally {
       setLoading(false);
     }
@@ -300,7 +298,7 @@ export default function InferencePrediction({ model, onBack }) {
   return (
     <div className="container-fluid py-4" style={{ maxWidth: "1200px" }}>
       <button onClick={onBack} className="btn btn-link text-decoration-none mb-3 p-0 text-muted">
-        <ArrowLeft size={18} className="me-1" /> Volver a mis modelos
+        <ArrowLeft size={18} className="me-1" /> Volver a modelos
       </button>
 
       {/* ALERTS */}
@@ -319,16 +317,18 @@ export default function InferencePrediction({ model, onBack }) {
       )}
 
       <div className="card border-0 shadow-sm p-4 mb-4">
-        <h3 className="fw-bold text-primary mb-1">Predicción: {model.nombre_modelo}</h3>
+        <h3 className="fw-bold text-primary mb-1">Predicción · {model.nombre_modelo} <span className="badge algorithm-label">{model.version}</span></h3>
         <p className="text-muted mb-0">
           Sube un archivo CSV/Excel con las mismas columnas usadas en el entrenamiento.
         </p>
 
-        <div className="d-flex gap-3 align-items-end mt-3">
+        <div className="d-flex flex-column flex-sm-row gap-3 align-items-stretch align-items-sm-end mt-3">
           <div className="flex-grow-1">
             <label className="form-label small fw-bold">Archivo de Entrada</label>
             <input
               type="file"
+              aria-label="Archivo de entrada"
+              disabled={loading}
               className="form-control"
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
@@ -353,6 +353,7 @@ export default function InferencePrediction({ model, onBack }) {
             {loading ? "Validando y procesando..." : "Predecir Valor"}
           </button>
         </div>
+        <InferenceNote note={note} onChange={setNote} disabled={loading} />
       </div>
 
       {results && results.length > 0 && (

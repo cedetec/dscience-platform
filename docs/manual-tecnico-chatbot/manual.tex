@@ -1,0 +1,133 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage{lmodern,graphicx,microtype,geometry,xcolor,tikz,booktabs,tabularx,enumitem,fancyhdr,hyperref}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\geometry{margin=22mm,headheight=15pt}
+\definecolor{ink}{HTML}{182642}
+\definecolor{accent}{HTML}{5040C9}
+\definecolor{pale}{HTML}{F1EFFF}
+\definecolor{line}{HTML}{D7DDF0}
+\color{ink}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{fancy}
+\fancyhf{}\fancyhead[L]{D-Science}\fancyhead[R]{Manual técnico del chatbot}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist[itemize]{leftmargin=*,nosep}
+\hypersetup{hidelinks,pdftitle={D-Science | Manual técnico del chatbot}}
+\tikzset{component/.style={draw=line,fill=pale,rounded corners=4pt,align=center,minimum height=11mm,font=\small},
+         arrow/.style={-{Stealth[length=2.4mm]},thick,draw=accent},
+         note/.style={fill=white,inner sep=2pt,font=\scriptsize,align=center},
+         decision/.style={component,draw=accent}}
+\begin{document}
+{\color{accent}\Large D-Science}\par
+{\LARGE\bfseries Manual técnico del chatbot}\par
+{\large Arquitectura, enrutamiento y operación}
+\vspace{3mm}
+
+\section{Arquitectura y responsabilidades}
+
+El asistente responde preguntas sobre el uso de D-Science a partir del Manual de Usuario. Express mantiene la API pública y verifica el propietario del chat. El microservicio RAG se ejecuta en la red interna de Docker y coordina recuperación y generación.
+
+\begin{center}
+\begin{tikzpicture}
+\node[component,minimum width=31mm] (web) at (0,0) {React\\Chat y citas};
+\node[component,minimum width=29mm] (api) at (4,0) {Express\\API pública};
+\node[component,minimum width=33mm] (rag) at (8.15,0) {RAG Python\\Enrutamiento};
+\node[component,minimum width=31mm] (llm) at (12.4,0) {Ollama\\Gemma + embeddings};
+\node[component,minimum width=29mm] (mongo) at (4,-1.65) {MongoDB\\Chats y mensajes};
+\node[component,minimum width=33mm] (chroma) at (8.15,-1.65) {Chroma\\Índice del manual};
+\draw[arrow] (web) -- node[note,above]{HTTP} (api);
+\draw[arrow] (api) -- node[note,above]{Red interna} (rag);
+\draw[arrow] (rag) -- node[note,above]{API Ollama} (llm);
+\draw[arrow] (api) -- (mongo);
+\draw[arrow] (rag) -- (chroma);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Corpus e indexación.} El servicio extrae los apartados \texttt{Uxx.xx} de \texttt{D-Science-RAG.md}. EmbeddingGemma genera los vectores de los fragmentos. Chroma persiste una colección por revisión. La recuperación combina vecinos según coseno y una señal léxica FTS5 en memoria. La revisión deriva del contenido, del modelo de embeddings y de su digest.
+
+\textbf{Modelos.} Gemma 4 E2B es el generador predeterminado y el clasificador de turno. El selector permite elegir otro modelo generativo instalado. La etiqueta del clasificador se configura de forma independiente. EmbeddingGemma queda fuera del selector de chat.
+
+\textbf{Persistencia.} MongoDB guarda los chats, sus propietarios y los mensajes autenticados. Una respuesta puede guardar modelo, fuentes, revisión del índice y modo de recuperación. El invitado conserva la conversación en la interfaz durante la sesión. Para el siguiente turno se utiliza la última pareja de pregunta y respuesta, con identificadores de fuentes validados contra el índice.
+
+\newpage
+\section{Cómo se decide cada turno}
+
+El clasificador recibe la pregunta actual, la pregunta anterior y, si siguen vigentes, los fragmentos citados en el turno previo. Gemma emite JSON con la ruta, una reformulación opcional y un pasaje de respaldo cuando propone reutilizar. El servidor decide qué acciones ejecutar a partir de esa salida.
+
+\begin{center}
+\resizebox{.97\linewidth}{!}{%
+\begin{tikzpicture}[node distance=11mm]
+\node[component,text width=53mm] (input) {Pregunta actual y contexto autorizado};
+\node[decision,text width=53mm,below=of input] (route) {Gemma clasifica y devuelve JSON};
+\node[component,text width=36mm,below left=of route,xshift=-16mm] (social) {Saludo, agradecimiento\\o redirección};
+\node[component,text width=40mm,below=of route] (reuse) {Verificar pasaje literal\\y revisión vigente};
+\node[component,text width=36mm,below right=of route,xshift=16mm] (search) {Buscar fragmentos\\en Chroma};
+\node[component,text width=53mm,below=of reuse,yshift=-8mm] (gen) {Responder con evidencia\\y validar citas};
+\draw[arrow] (input) -- (route);
+\draw[arrow] (route) -- (social);
+\draw[arrow] (route) -- node[note,right]{reutilizar} (reuse);
+\draw[arrow] (route) -- node[note,above right]{buscar} (search);
+\draw[arrow] (reuse.east) -- node[note,above]{respaldo inválido} (search.west);
+\draw[arrow] (reuse) -- node[note,left]{válido} (gen);
+\draw[arrow] (search.south) |- (gen.east);
+\end{tikzpicture}
+}
+\end{center}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Ruta} & \textbf{Comportamiento}\\
+\midrule
+\texttt{welcome}, \texttt{thanks} & Devuelve texto institucional breve sin consultar el manual. La bienvenida inicial se muestra al abrir un chat nuevo.\\
+\texttt{off\_topic} & Redirige al uso de D-Science sin recuperación ni generación abierta.\\
+\texttt{reuse} & Usa fuentes de la última respuesta si los identificadores existen en la revisión activa y el pasaje literal de al menos cinco palabras aparece en el fragmento.\\
+\texttt{search} & Calcula el vector de consulta o usa la caché de consultas idénticas, busca y ordena los candidatos, y entrega evidencia al generador.\\
+\bottomrule
+\end{tabularx}
+
+La generación usa un prompt de sistema orientado a principiantes. Pide empezar por la acción, responder en español y usar unas 60 palabras y hasta tres pasos. El formato de salida restringe los identificadores de citas a las fuentes entregadas. Si una reutilización termina sin respuesta respaldada, se intenta una búsqueda nueva. Si la evidencia es insuficiente, el servicio se abstiene. Si el formato de generación no es válido tras una búsqueda, puede mostrar un extracto del manual.
+
+Una pregunta general como «¿Cómo se usa la plataforma?» ofrece una orientación breve sustentada en U01.01 y U01.06. Esta consulta se resuelve por identificador antes del enrutamiento. Un identificador válido permite consultar la fuente y la fidelidad del texto requiere evaluar sus afirmaciones.
+
+\newpage
+\section{Flujo de una consulta y operación}
+
+\begin{center}
+\begin{tikzpicture}
+\node[component,minimum width=24mm] (web) at (0,0) {React};
+\node[component,minimum width=24mm] (api) at (4.1,0) {Express};
+\node[component,minimum width=24mm] (rag) at (8.2,0) {RAG};
+\node[component,minimum width=24mm] (llm) at (12.3,0) {Ollama};
+\foreach \x in {0,4.1,8.2,12.3}{\draw[dashed,draw=line] (\x,-.55) -- (\x,-4.4);}
+\draw[arrow] (0,-.9) -- node[note,above]{Mensaje y modelo} (4.1,-.9);
+\draw[arrow] (4.1,-1.55) -- node[note,above]{Turno y contexto autorizado} (8.2,-1.55);
+\draw[arrow] (8.2,-2.2) -- node[note,above]{Decisión de ruta} (12.3,-2.2);
+\draw[arrow] (8.2,-2.85) -- node[note,above]{Generación con evidencia, si aplica} (12.3,-2.85);
+\draw[arrow] (8.2,-3.5) -- node[note,above]{Respuesta, fuentes y revisión} (4.1,-3.5);
+\draw[arrow] (4.1,-4.15) -- node[note,above]{Respuesta y citas desplegables} (0,-4.15);
+\end{tikzpicture}
+\end{center}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Interfaz} & \textbf{Responsabilidad}\\
+\midrule
+\texttt{GET /api/assistant/models} & Entrega al selector los modelos de chat disponibles en Ollama.\\
+\texttt{POST /api/assistant/chat} & Recibe mensaje, modelo e identificador de conversación cuando corresponde. Devuelve respuesta, fuentes y modo de recuperación. Express registra el intercambio autenticado.\\
+\texttt{POST /internal/answer} & Recibe la pregunta y los metadatos del turno previo. Incluye en la respuesta interna la ruta y la revisión del índice.\\
+\texttt{GET /health}, \texttt{/ready} & Comprueban el proceso y la disponibilidad del índice interno, respectivamente.\\
+\bottomrule
+\end{tabularx}
+
+\textbf{Configuración.} \texttt{RAG\_ROUTING=gemma} activa el clasificador contextual. El valor \texttt{rule} selecciona la política anterior para comparación. \texttt{RAG\_ROUTER\_MODEL} fija el clasificador y \texttt{RAG\_DEFAULT\_MODEL} el generador predeterminado. \texttt{RAG\_KEEP\_ALIVE=-1} solicita residencia indefinida en Ollama mientras los modelos quepan. Si cambia el corpus o el modelo de embeddings, reinicia el microservicio para construir la revisión nueva.
+
+\textbf{Archivos principales.}\par
+\path{microservices/rag/app.py} implementa enrutamiento y generación.\par
+\path{microservices/rag/index_store.py} gestiona Chroma y FTS5.\par
+\path{back/src/routes/assistant.js} mantiene la API y el historial.\par
+\path{front/src/components/Assistant/} renderiza el chat y las citas.
+
+\end{document}

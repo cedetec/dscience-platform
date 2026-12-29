@@ -3,6 +3,8 @@ services:
     build:
       context: ./front
       dockerfile: Dockerfile
+      args:
+        REACT_APP_SHOW_RAG_SOURCES: ${REACT_APP_SHOW_RAG_SOURCES:-false}
     container_name: dscience-front-prod
     restart: unless-stopped
     depends_on:
@@ -25,7 +27,6 @@ services:
       - "3000:3000"
     volumes:
       - models_storage:/app/models_storage
-      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       postgres:
         condition: service_healthy
@@ -33,6 +34,25 @@ services:
         condition: service_started
       ollama:
         condition: service_started
+    networks:
+      - dscience-net
+
+  rag:
+    build: ./microservices/rag
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-embeddinggemma}
+      RAG_DEFAULT_MODEL: ${RAG_DEFAULT_MODEL:-gemma4:e2b}
+      RAG_KEEP_ALIVE: "${RAG_KEEP_ALIVE:--1}"
+      RAG_ROUTING: ${RAG_ROUTING:-gemma}
+      RAG_ROUTER_MODEL: ${RAG_ROUTER_MODEL:-gemma4:e2b}
+      RAG_CHAT_MODELS: ${RAG_CHAT_MODELS:-}
+    volumes:
+      - ./docs/D-Science-RAG.md:/docs/D-Science-RAG.md:ro
+      - rag_index:/data
+    depends_on:
+      - ollama
     networks:
       - dscience-net
 
@@ -108,7 +128,8 @@ services:
 
   prediction_service:
     build:
-      context: ./microservices/prediction
+      context: ./microservices
+      dockerfile: prediction/Dockerfile
     container_name: dscience-prediction
     restart: unless-stopped
     environment:
@@ -123,7 +144,8 @@ services:
 
   clustering_service:
     build:
-      context: ./microservices/clustering
+      context: ./microservices
+      dockerfile: clustering/Dockerfile
     container_name: dscience-clustering
     restart: unless-stopped
     environment:
@@ -138,7 +160,8 @@ services:
 
   clasification_service:
     build:
-      context: ./microservices/clasificacion
+      context: ./microservices
+      dockerfile: clasificacion/Dockerfile
     container_name: dscience-clasification
     restart: unless-stopped
     environment:
@@ -179,3 +202,4 @@ volumes:
   mongo_data:
   models_storage:
   ollama_data:
+  rag_index:

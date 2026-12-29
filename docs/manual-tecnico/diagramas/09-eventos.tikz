@@ -1,0 +1,16 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+\node[box] (n0) at (0.00,0) {React};\draw[tinta!50,dashed] (n0.south) -- ++(0,-7.08);
+\node[box] (n1) at (4.33,0) {Express};\draw[tinta!50,dashed] (n1.south) -- ++(0,-7.08);
+\node[box] (n2) at (8.67,0) {FastAPI};\draw[tinta!50,dashed] (n2.south) -- ++(0,-7.08);
+\node[box] (n3) at (13.00,0) {MongoDB};\draw[tinta!50,dashed] (n3.south) -- ++(0,-7.08);
+\draw[a] (0.00,-1.20) -- node[midway,above,lab]{POST con JSON} (4.33,-1.20);
+\draw[a] (4.33,-1.94) -- node[midway,above,lab]{Abrir flujo} (8.67,-1.94);
+\draw[a] (8.67,-2.68) -- node[midway,above,lab]{Buscar matriz} (13.00,-2.68);
+\draw[b] (13.00,-3.42) -- node[midway,above,lab]{Datos} (8.67,-3.42);
+\draw[b] (8.67,-4.16) -- node[midway,above,lab]{Eventos training} (4.33,-4.16);
+\draw[b] (4.33,-4.90) -- node[midway,above,lab]{Progreso} (0.00,-4.90);
+\draw[a] (8.67,-5.64) -- node[midway,above,lab]{analysis\_results} (13.00,-5.64);
+\draw[b] (8.67,-6.38) -- node[midway,above,lab]{completed o error} (4.33,-6.38);
+\draw[b] (4.33,-7.12) -- node[midway,above,lab]{Evento terminal} (0.00,-7.12);
+
+\end{tikzpicture}

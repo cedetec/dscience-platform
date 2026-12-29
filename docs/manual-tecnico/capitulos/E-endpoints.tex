@@ -1,0 +1,95 @@
+\capitulo{Matriz de endpoints y autenticación}\setcounter{figure}{1}
+
+\apartado{Sesión, administración y preparación}
+
+P indica operación pública. J exige JWT válido. O admite autenticación opcional. M identifica el montaje independiente de modelos sin el middleware general. I identifica rutas de ese montaje que solicitan identidad y rol declarados por el cliente. La columna describe el comportamiento implementado.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Método y ruta bajo /api/} & \textbf{Acceso} & \textbf{Entrada o respuesta principal}\\\midrule
+
+GET \path{health} & P & Disponibilidad de Express.\\[3pt]
+
+POST \path{auth/login} & P & email, password $\rightarrow$ token y user.\\[3pt]
+
+GET \path{usuarios} & J & Usuarios y rol asociado.\\[3pt]
+
+POST \path{usuarios} & J & nombre, email, rol, password $\rightarrow$ usuario.\\[3pt]
+
+PUT \path{usuarios/:id} & J & Perfil y rol. Contraseña opcional.\\[3pt]
+
+DELETE \path{usuarios/:id} & J & Elimina la cuenta. Respuesta 204.\\[3pt]
+
+GET \path{usuarios/roles} & J & Catálogo de roles.\\[3pt]
+
+GET \path{infra/docker-stats} & J & Inventario y estadísticas de Docker.\\[3pt]
+
+POST \path{ingesta/upload} & J & Multipart file, usuario\_id $\rightarrow$ documento y detalles.\\[3pt]
+
+GET \path{ingesta/documentos} & J & Lista de originales.\\[3pt]
+
+GET \path{ingesta/documentosprocesados} & J & Configuraciones, columnas objetivo y referencias.\\[3pt]
+
+GET \path{ingesta/stats} & J & Totales de originales y procesados.\\[3pt]
+
+GET \path{ingesta/documentos/:id/columnas} & J & Vector de nombres.\\[3pt]
+
+GET \path{ingesta/documentos/:id/preview} & J & Filas originales sin claves internas.\\[3pt]
+
+GET \path{ingesta/documentos/:id/download} & J & Archivo CSV reconstruido.\\[3pt]
+
+GET \path{ingesta/documentosprocesados/:id/download} & J & Documento JSON o CSV con format=csv.\\[3pt]
+
+DELETE \path{ingesta/documentos/:id} & J & Baja del original y sus filas.\\[3pt]
+
+DELETE \path{ingesta/documentosprocesados/:id} & J & Baja SQL. Revisar colección según capítulo 7.\\[3pt]
+
+POST \path{preprocessing/procesar} & J & documento\_id, config\_name, target, drop\_cols y task\_type $\rightarrow$ id\_procesado y detalles.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\newpage
+
+\apartado{Modelos, inferencias y asistente}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Método y ruta bajo /api/} & \textbf{Acceso} & \textbf{Entrada o respuesta principal}\\\midrule
+
+POST \path{modelos/prediction} & M & Ajuste supervisado de regresión. Flujo de eventos.\\[3pt]
+
+POST \path{modelos/classification} & M & Ajuste supervisado de clasificación. Eventos.\\[3pt]
+
+POST \path{modelos/clustering} & M & Agrupamiento y proyección. Eventos.\\[3pt]
+
+POST \path{modelos/guardar} & M & task\_type, nombreModelo, datasetId, config, usuario\_id y clusterNames opcional $\rightarrow$ versión y run\_id.\\[3pt]
+
+GET \path{modelos/disponibles} & M & Filtro tipo opcional. Una fila por versión.\\[3pt]
+
+GET \path{modelos/stats} & M & Total de versiones.\\[3pt]
+
+POST \path{modelos/inferir} & M & Multipart file, version\_id y usuario\_id $\rightarrow$ preview, total\_rows y mongo\_id.\\[3pt]
+
+GET \path{modelos/training-runs} & M & algoritmo, status, from, to, q, limit y offset.\\[3pt]
+
+GET \path{modelos/training-runs/:run_id} & M & Detalle, configuración, métricas y estado.\\[3pt]
+
+GET \path{modelos/inferencias} & I & usuario\_id, rol\_id, limit y offset $\rightarrow$ historial.\\[3pt]
+
+GET \path{modelos/inferencias/:id/detalle} & I & usuario\_id, rol\_id $\rightarrow$ detalle de MongoDB.\\[3pt]
+
+GET \path{assistant/models} & P & Modelos disponibles en Ollama.\\[3pt]
+
+POST \path{assistant/chat} & O & message, model, history y chatId opcional $\rightarrow$ reply y chatId.\\[3pt]
+
+GET \path{assistant/chats} & J & Conversaciones del usuario.\\[3pt]
+
+POST \path{assistant/chats} & J & title $\rightarrow$ conversación nueva.\\[3pt]
+
+PATCH \path{assistant/chats/:chatId} & J & title $\rightarrow$ conversación renombrada.\\[3pt]
+
+GET \path{assistant/messages/:chatId} & J & Mensajes de una conversación propia.\\[3pt]\bottomrule\end{tabularx}\par}
+
+Para las rutas I, la identidad también puede viajar en \path{x-usuario-id} y \path{x-rol-id}. El rol 1 obtiene una vista global. Las demás consultas se filtran por autor. Sustituir esta confianza en datos del cliente por identidad validada en el servidor.
+
+Los historiales usan por defecto 50 registros y desplazamiento cero. En el catálogo y en inferencia, el identificador operativo corresponde a la versión. El contrato de servicios internos se detalla en el capítulo 16.
+
+\fuente{\path{back/server.js} y enrutadores de \path{back/src/routes/}.}

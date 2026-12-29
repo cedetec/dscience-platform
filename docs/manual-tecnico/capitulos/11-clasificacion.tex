@@ -1,0 +1,31 @@
+\capitulo{Microservicio de clasificación}\setcounter{figure}{1}
+
+\apartado{Preparación de predictores y clases}
+
+\path{POST} \path{/api/classify-stream} lee \path{features_data} y \path{target_data}. El generador descarta nombres que contienen «id» o «código» si queda al menos una columna. La coincidencia opera por subcadena y puede afectar a variables legítimas. Revisar la lista efectiva incluso si el usuario ya excluyó los identificadores.
+
+Se estandariza la matriz completa y se codifican las etiquetas con LabelEncoder. La partición interactiva utiliza semilla 42. Al guardar, el servicio convierte las clases a cadenas y estratifica cuando hay varias clases. Una clase con una sola observación o un conjunto de prueba demasiado pequeño puede impedir el guardado.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Clave} & \textbf{Configuración del clasificador}\\\midrule
+
+\path{rf} & RandomForestClassifier admite cantidad de árboles y profundidad máxima. Usar un valor nulo para dejar la profundidad sin límite.\\[3pt]
+
+\path{svm} & SVC activa probabilidades y acepta \path{C} y \path{kernel}. La interfaz ofrece \path{linear}, \path{rbf} y \path{poly}.\\[3pt]
+
+\path{knn} & KNeighborsClassifier usa \path{n_neighbors}. La cantidad de vecinos debe ser compatible con las filas disponibles para el ajuste.\\[3pt]
+
+\path{lr} & LogisticRegression recibe \path{max_iter} y \path{C}. En clasificación la clave \path{lr} selecciona regresión logística.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Métricas y matriz de confusión}
+
+La exactitud es la fracción de aciertos. La matriz cruza clases verdaderas por fila y predicciones por columna. Su diagonal contiene aciertos. La precisión mide aciertos entre las predicciones de una clase y la sensibilidad entre los casos reales de esa clase. F1 calcula su media armónica.
+
+El monitor pondera precisión, sensibilidad y F1 por frecuencia de clase. El guardado usa promedios macro, con el mismo peso para cada clase. Las dos salidas pueden diferir aun con idénticas predicciones.
+
+\apartado{Persistencia y decodificación}
+
+El archivo \path{clf_<uuid>.joblib} incluye \path{label_encoder} y \path{feature_names_in}. El codificador aprende las etiquetas presentes en el vector procesado. Si esas etiquetas eran códigos de preprocesamiento, la transformación inversa puede devolver códigos. Consultar \path{target_mapping} para recuperar las categorías originales.
+
+\fuente{\path{microservices/clasificacion/main.py} y \path{microservices/inferencia/main.py}.}

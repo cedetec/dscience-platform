@@ -1,10 +1,11 @@
 import express from "express";
 import pool from "../db/postgres.js";
 import bcrypt from "bcrypt";
+import { requireRole } from "./middlewares/auth.js";
 
 const router = express.Router();
 
-router.get("/", async (req, res) => {
+router.get("/", requireRole(1, 2), async (req, res) => {
   try {
     const result = await pool.query(
       "SELECT usuario.id, usuario.nombre, email, created_at, rol.nombre AS rol, usuario.rol_id FROM usuario JOIN rol ON usuario.rol_id = rol.id ORDER BY id ASC;"
@@ -16,11 +17,15 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.use(requireRole(1));
+
 router.post("/", async (req, res) => {
   const { nombre, email, rol, password } = req.body;
   try {
-    const passToHash = password ? password : "1234";
-    const hashedPassword = await bcrypt.hash(passToHash, 10);
+    if (typeof password !== "string" || !password.trim()) {
+      return res.status(400).json({error:"Indica una contraseña para la nueva cuenta."});
+    }
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
       "INSERT INTO usuario (nombre, email, rol_id, password) VALUES ($1, $2, $3, $4) RETURNING id, nombre, email, rol_id, created_at",

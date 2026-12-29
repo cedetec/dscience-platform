@@ -1,11 +1,9 @@
+import SaveModelDialog from "./SaveModelDialog";
+import ExistingModelSelect from "./ExistingModelSelect";
+import VersionNotes from "./VersionNotes";
 import React, { useState, useEffect } from 'react';
-import { 
-  Play, Save, Settings, Database, 
-  Cpu, RefreshCw, MessageSquare, CheckCircle, Activity, BarChart2, X, PlusCircle, List
-} from 'lucide-react';
-import { 
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, ScatterChart, Scatter
-} from 'recharts';
+import { Play, Save, Settings, Database, Cpu, RefreshCw, MessageSquare, CheckCircle, PlusCircle, List } from 'lucide-react';
+import EvaluationPanel from "./EvaluationPanel";
 import { runPredictionStream, saveTrainedModel, getModelos } from '../../services/ModelosService'; 
 import { getDocumentosProcesados } from '../../services/datasetService';
 
@@ -32,7 +30,7 @@ const MODEL_TYPES = [
   { id: 'ridge', name: 'Ridge Regression', type: 'Regularizado' },
 ];
 
-export default function PredictionView() {
+export default function PredictionView({ initialDatasetId }) {
   const [datasets, setDatasets] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
   const [selectedDataset, setSelectedDataset] = useState("");
@@ -45,17 +43,17 @@ export default function PredictionView() {
   const [ridgeAlpha, setRidgeAlpha] = useState(1.0);
   
   const [status, setStatus] = useState('idle'); 
-  const [progress, setProgress] = useState(0);
-  const [trainingLogs, setTrainingLogs] = useState([]);
+  const [result, setResult] = useState(null);
+  const [saved, setSaved] = useState(null);
   const [currentStep, setCurrentStep] = useState('');
-  const [finalMetrics, setFinalMetrics] = useState(null);
-  const [scatterData, setScatterData] = useState([]);
 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [existingModels, setExistingModels] = useState([]);
+  const [changes, setChanges] = useState("");
+  const [reason, setReason] = useState("");
   const [saveMode, setSaveMode] = useState('new');
   const [newModelName, setNewModelName] = useState('');
-  const [selectedExistingModelName, setSelectedExistingModelName] = useState('');
+  const [selectedExistingModelId, setSelectedExistingModelId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
@@ -75,7 +73,9 @@ export default function PredictionView() {
             target: doc.target_column 
           }));
           setDatasets(formatted);
-          if (formatted.length > 0) handleSelectDataset(formatted[0]);
+          const initial = initialDatasetId == null ? formatted[0]
+            : formatted.find(item => String(item.sqlId) === String(initialDatasetId));
+          if (initial) handleSelectDataset(initial);
 
           const modelos = await getModelos('prediction');
           setExistingModels(modelos);
@@ -86,7 +86,7 @@ export default function PredictionView() {
         }
       };    
     fetchData();
-  }, []);
+  }, [initialDatasetId]);
 
   const handleSelectDataset = async (ds) => {
       setSelectedDataset(ds.id);
@@ -122,11 +122,9 @@ export default function PredictionView() {
     if (!targetColumn) return alert("Falta columna objetivo");
 
     setStatus('training');
-    setProgress(0);
-    setTrainingLogs([]);
-    setFinalMetrics(null);
-    setCurrentStep('Iniciando...');
-
+    setCurrentStep("Iniciando…");
+    setResult(null);
+    setSaved(null);
     const config = {
         datasetId: selectedDataset,
         algorithm: modelType,
@@ -136,30 +134,14 @@ export default function PredictionView() {
     };
 
     runPredictionStream(config, (data) => {
-        if (data.status === "training") {
-            setTrainingLogs(prev => [...prev, { epoch: data.epoch, loss: data.train_loss, val_loss: data.val_loss }]);
-            const pct = Math.min((data.epoch / 20) * 100, 95);
-            setProgress(pct);
-            if(data.message) setCurrentStep(data.message);
-            else setCurrentStep(`Optimizando iteración ${data.epoch}`);
-
-        } else if (data.status === "completed") {
-            setFinalMetrics({
-                r2: data.metrics.r2_score,
-                mae: data.metrics.mae,
-                mse: data.metrics.mse,
-                trainingTime: data.metrics.time 
-            });
-            const scatter = data.scatter_data.map(pt => ({ x: pt.real, y: pt.pred }));
-            setScatterData(scatter);
-
-            setStatus('completed');
-            setProgress(100);
-            setCurrentStep('Entrenamiento finalizado.');
-        }
-    }, (err) => {
-        setCurrentStep(`Error: ${err.message}`);
-        setStatus('idle');
+      if (data.status === "training") setCurrentStep(data.message);
+      if (data.status === "completed") {
+        setResult(data);
+        setStatus("completed");
+      }
+    }, error => {
+      setCurrentStep(error.message);
+      setStatus("idle");
     });
   };
 
@@ -169,31 +151,35 @@ export default function PredictionView() {
       setNewModelName('');
       if(existingModels.length > 0) { 
           setSaveMode('new'); 
-          setSelectedExistingModelName(existingModels[0].nombre_modelo); 
+          setSelectedExistingModelId(String(existingModels[0].modelo_id ?? ""));
       } else { 
           setSaveMode('new'); 
       }
   };
 
   const confirmSaveModel = async () => {
-      let finalName = saveMode === 'new' ? newModelName : selectedExistingModelName;
+      if (isSaving || !changes.trim() || !reason.trim()) return;
+      const existing = existingModels.find(model => String(model.modelo_id) === selectedExistingModelId);
+      const finalName = saveMode === 'new' ? newModelName : existing?.nombre_modelo;
       if(!finalName) return;
       setIsSaving(true);
       try {
           const payload = {
               task_type: 'prediction', 
               nombreModelo: finalName,
+              model_id: saveMode === "existing" ? existing.modelo_id : null,
+              version_changes: changes.trim(),
+              version_reason: reason.trim(),
               datasetId: selectedDataset,
-              config: { 
-                  algorithm: modelType, 
-                  targetColumn: targetColumn,
-                  testSize: (100 - splitRatio) / 100,
-                  ...buildDynamicConfig()
-              }
+              training_id: result.training_id,
+              config: result.config
           };
 
           const res = await saveTrainedModel(payload);
-          setSaveMessage({ type: 'success', text: `Modelo guardado (v.${res.version.version})` });
+          setSaved({ run_id: res.run_id, version_id: res.version.id, version: res.version.version, nombre_modelo: finalName });
+          setChanges("");
+          setReason("");
+          setSaveMessage({ type: 'success', text: `Modelo guardado (${res.version.version})` });
           const updated = await getModelos('prediction');
           setExistingModels(updated);
           setTimeout(() => setShowSaveModal(false), 2000);
@@ -222,7 +208,7 @@ export default function PredictionView() {
               disabled={status !== 'completed'}
               onClick={openSaveModal}
               className={`btn d-flex align-items-center gap-2 text-white border-0 ${status === 'completed' ? '' : 'disabled'}`}
-              style={{ backgroundColor: status === 'completed' ? '#0d6efd' : '#cbd5e1' }}
+              style={{ backgroundColor: status === 'completed' ? '#304d9a' : '#cbd5e1' }}
             >
               <Save size={16} /> Guardar Modelo
             </button>
@@ -235,7 +221,7 @@ export default function PredictionView() {
             <div className="d-flex flex-column gap-4">
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
-                  <Database style={{ color: '#0d6efd' }} size={20} />
+                  <Database style={{ color: 'var(--accent)' }} size={20} />
                   <h5 className="mb-0 fw-bold">1. Dataset</h5>
                 </div>
                 
@@ -249,18 +235,18 @@ export default function PredictionView() {
                             onClick={() => status === 'idle' && handleSelectDataset(ds)}
                             className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all`}
                             style={{ 
-                              borderColor: selectedDataset === ds.id ? '#0d6efd' : '#dee2e6',
-                              backgroundColor: selectedDataset === ds.id ? '#eff6ff' : '#fff'
+                              borderColor: selectedDataset === ds.id ? '#304d9a' : '#dee2e6',
+                              backgroundColor: selectedDataset === ds.id ? 'var(--tint)' : 'var(--surface)'
                             }}
                           >
                             <div className="d-flex align-items-center gap-3 overflow-hidden">
-                              <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#0d6efd' : '#94a3b8' }} />
+                              <MessageSquare size={18} style={{ color: selectedDataset === ds.id ? '#304d9a' : '#94a3b8' }} />
                               <div className="text-truncate">
                                 <p className="mb-0 fw-medium text-truncate text-dark" style={{ fontSize: '0.9rem' }}>{ds.name}</p>
                                 <small className="text-muted">{ds.size}</small>
                               </div>
                             </div>
-                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: '#0d6efd' }} />}
+                            {selectedDataset === ds.id && <CheckCircle size={16} style={{ color: 'var(--accent)' }} />}
                           </div>
                         ))}
                     </div>
@@ -282,7 +268,7 @@ export default function PredictionView() {
 
               <Card>
                 <div className="d-flex align-items-center gap-2 mb-3">
-                  <Settings style={{ color: '#0d6efd' }} size={20} />
+                  <Settings style={{ color: 'var(--accent)' }} size={20} />
                   <h5 className="mb-0 fw-bold">2. Configuración</h5>
                 </div>
                 <div className="d-flex flex-column gap-3">
@@ -317,7 +303,7 @@ export default function PredictionView() {
                         <input 
                           type="range" className="form-range" min="50" max="90" 
                           value={splitRatio} onChange={(e) => setSplitRatio(e.target.value)} 
-                          disabled={status !== 'idle'} style={{ accentColor: '#0d6efd' }}
+                          disabled={status !== 'idle'} style={{ accentColor: '#304d9a' }}
                         />
                         <span className="fw-bold" style={{ width: '40px' }}>{splitRatio}%</span>
                       </div>
@@ -325,9 +311,9 @@ export default function PredictionView() {
 
                   {status === 'completed' ? (
                     <button 
-                      onClick={startTraining}
+                      onClick={() => { setResult(null); setSaved(null); setCurrentStep(""); setStatus("idle"); }}
                       className="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2"
-                      style={{ borderColor: '#0d6efd', color: '#0d6efd' }}
+                      style={{ borderColor: '#304d9a', color: 'var(--accent)' }}
                     >
                       <RefreshCw size={20} /> Nuevo Entrenamiento
                     </button>
@@ -337,7 +323,7 @@ export default function PredictionView() {
                       disabled={status === 'training' || !selectedDataset}
                       className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-bold mt-2 py-2 text-white border-0 transition-all"
                       style={{ 
-                        backgroundColor: status === 'training' ? '#cbd5e1' : '#0d6efd',
+                        backgroundColor: status === 'training' ? '#cbd5e1' : '#304d9a',
                         cursor: status === 'training' ? 'not-allowed' : 'pointer'
                       }}
                     >
@@ -355,120 +341,43 @@ export default function PredictionView() {
 
           {/* VISUALIZACIÓN */}
           <div className="col-lg-8">
-             <Card className="mb-4 position-relative overflow-hidden">
-                 {status === 'training' && <div className="position-absolute top-0 start-0 bg-primary" style={{ height: '4px', width: `${progress}%`, transition: 'width 0.3s ease' }}></div>}
-                 
-                 <div className="d-flex justify-content-between align-items-start mb-4">
-                   <h4 className="fw-bold mb-1">Monitor de Entrenamiento</h4>
-                   <div className="text-end">
-                      <div className="h2 fw-light font-monospace mb-0 text-primary">
-                        {trainingLogs.length > 0 ? (trainingLogs[trainingLogs.length - 1].loss || 0).toFixed(4) : '0.0000'}
-                      </div>
-                      <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.7rem' }}>MSE Actual</div>
-                   </div>
-                 </div>
-
-                 <div className="bg-light rounded border p-2 position-relative" style={{ height: '300px' }}>
-                   {trainingLogs.length === 0 ? (
-                     <div className="position-absolute top-50 start-50 translate-middle text-center text-muted">
-                       <Activity size={48} className="mb-2 opacity-50" />
-                       <p className="fw-medium mb-0">Esperando datos...</p>
-                     </div>
-                   ) : (
-                     <ResponsiveContainer width="100%" height="100%">
-                       <AreaChart data={trainingLogs}>
-                         <defs>
-                           <linearGradient id="colorLoss" x1="0" y1="0" x2="0" y2="1">
-                             <stop offset="5%" stopColor="#0d6efd" stopOpacity={0.1}/>
-                             <stop offset="95%" stopColor="#0d6efd" stopOpacity={0}/>
-                           </linearGradient>
-                         </defs>
-                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dee2e6" />
-                         <XAxis dataKey="epoch" hide />
-                         <YAxis hide domain={['auto', 'auto']} />
-                         <Tooltip />
-                         <Area type="monotone" dataKey="loss" stroke="#0d6efd" strokeWidth={2} fillOpacity={1} fill="url(#colorLoss)" isAnimationActive={false} />
-                         <Area type="monotone" dataKey="val_loss" stroke="#ffc107" strokeWidth={2} fillOpacity={0} strokeDasharray="5 5" isAnimationActive={false} />
-                       </AreaChart>
-                     </ResponsiveContainer>
-                   )}
-                 </div>
-             </Card>
-
-             {status === 'completed' && finalMetrics && (
-               <div className="row g-4">
-                 <div className="col-md-6">
-                   <Card className="h-100">
-                     <h5 className="fw-bold mb-4 d-flex align-items-center gap-2"><CheckCircle size={18} className="text-success" /> Métricas</h5>
-                     <div className="row g-3">
-                       <div className="col-6"><div className="p-3 bg-light rounded border"><div className="h4 fw-bold text-primary mb-0">{finalMetrics.r2}</div><div className="text-muted small fw-bold">R² Score</div></div></div>
-                       <div className="col-6"><div className="p-3 bg-light rounded border"><div className="h4 fw-bold text-dark mb-0">{finalMetrics.mae}</div><div className="text-muted small fw-bold">MAE</div></div></div>
-                       <div className="col-12"><div className="p-3 bg-light rounded border"><div className="h5 fw-bold text-dark mb-0">{finalMetrics.mse}</div><div className="text-muted small fw-bold">MSE</div></div></div>
-                     </div>
-                   </Card>
-                 </div>
-
-                 <div className="col-md-6">
-                   <Card className="h-100">
-                       <h5 className="fw-bold mb-4 d-flex align-items-center gap-2"><BarChart2 size={18} className="text-secondary" /> Real vs Predicción</h5>
-                       <div style={{ height: '200px' }}>
-                           <ResponsiveContainer width="100%" height="100%">
-                               <ScatterChart margin={{ top: 10, right: 10, bottom: 10, left: -10 }}>
-                                   <CartesianGrid strokeDasharray="3 3" />
-                                   <XAxis type="number" dataKey="x" name="Real" fontSize={10} tickLine={false} axisLine={false} />
-                                   <YAxis type="number" dataKey="y" name="Pred" fontSize={10} tickLine={false} axisLine={false} />
-                                   <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                                   <Scatter name="Resultados" data={scatterData} fill="#0d6efd" shape="circle" />
-                               </ScatterChart>
-                           </ResponsiveContainer>
-                       </div>
-                   </Card>
-                 </div>
-               </div>
-             )}
+            <div className="d-grid gap-3" style={{gridTemplateColumns:"minmax(0,1fr)"}}>
+              <EvaluationPanel task="prediction" status={status} message={currentStep} result={result} saved={saved}/>
+              </div>
           </div>
         </div>
-
         {/* MODAL DE GUARDADO */}
         {showSaveModal && (
-            <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050 }}>
-                <div className="card shadow-lg border-0" style={{ width: '500px' }}>
-                    <div className="card-header bg-white d-flex justify-content-between align-items-center">
-                        <h5 className="mb-0 fw-bold">Guardar Modelo</h5>
-                        <button className="btn btn-link text-muted p-0" onClick={() => setShowSaveModal(false)}><X size={24}/></button>
-                    </div>
-                    <div className="card-body">
-                        {saveMessage ? (
-                            <div className={`alert ${saveMessage.type === 'success' ? 'alert-success' : 'alert-danger'} d-flex align-items-center gap-2`}>
-                                {saveMessage.type === 'success' && <CheckCircle size={18}/>}
-                                {saveMessage.text}
-                            </div>
-                        ) : (
-                            <>
-                                <div className="mb-3">
-                                    <div className="btn-group w-100">
-                                        <input type="radio" className="btn-check" id="new" checked={saveMode === 'new'} onChange={() => setSaveMode('new')}/>
-                                        <label className="btn btn-outline-primary" htmlFor="new"><PlusCircle size={16} className="me-2"/>Nuevo</label>
-                                        <input type="radio" className="btn-check" id="exist" checked={saveMode === 'existing'} onChange={() => setSaveMode('existing')} disabled={existingModels.length === 0}/>
-                                        <label className="btn btn-outline-primary" htmlFor="exist"><List size={16} className="me-2"/>Existente</label>
-                                    </div>
-                                </div>
-                                {saveMode === 'new' ? (
-                                    <input className="form-control mb-3" placeholder="Nombre (Ej: Predicción Ventas 2024)" value={newModelName} onChange={e => setNewModelName(e.target.value)} autoFocus />
-                                ) : (
-                                    <select className="form-select mb-3" value={selectedExistingModelName} onChange={e => setSelectedExistingModelName(e.target.value)}>
-                                        <option value="">Selecciona...</option>
-                                        {existingModels.map(m => <option key={m.id} value={m.nombre_modelo}>{m.nombre_modelo} (v.{m.version})</option>)}
-                                    </select>
-                                )}
-                                <button className="btn btn-primary w-100" onClick={confirmSaveModel} disabled={isSaving}>
-                                    {isSaving ? "Guardando..." : "Confirmar"}
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
+            <SaveModelDialog saving={isSaving} onDismiss={() => setShowSaveModal(false)}>
+              {saveMessage ? (
+                  <div className={`alert ${saveMessage.type === 'success' ? 'alert-success' : 'alert-danger'} d-flex align-items-center gap-2`}>
+                      {saveMessage.type === 'success' && <CheckCircle size={18}/>}
+                      {saveMessage.text}
+                  </div>
+              ) : (
+                  <>
+                      <div className="mb-3">
+                          <div className="btn-group w-100">
+                              <input type="radio" name="saveMode" className="btn-check" id="new" checked={saveMode === 'new'} onChange={() => setSaveMode('new')}/>
+                              <label className="btn btn-outline-primary" htmlFor="new"><PlusCircle size={16} className="me-2"/>Nuevo</label>
+                              <input type="radio" name="saveMode" className="btn-check" id="exist" checked={saveMode === 'existing'} onChange={() => setSaveMode('existing')} disabled={existingModels.length === 0}/>
+                              <label className="btn btn-outline-primary" htmlFor="exist"><List size={16} className="me-2"/>Existente</label>
+                          </div>
+                      </div>
+                      {saveMode === 'new' ? (
+                          <input className="form-control mb-3" aria-label="Nombre del modelo" placeholder="Nombre del modelo" value={newModelName} onChange={e => setNewModelName(e.target.value)} autoFocus />
+                      ) : (
+                          <ExistingModelSelect versions={existingModels} selectedId={selectedExistingModelId}
+                              onSelect={setSelectedExistingModelId} />
+                      )}
+                      <VersionNotes changes={changes} reason={reason} setChanges={setChanges}
+                          setReason={setReason} saving={isSaving} firstVersion={saveMode === 'new'} />
+                      <button className="btn btn-primary w-100" onClick={confirmSaveModel} disabled={isSaving || !changes.trim() || !reason.trim()}>
+                          {isSaving ? "Guardando..." : "Confirmar"}
+                      </button>
+                  </>
+              )}
+            </SaveModelDialog>
         )}
 
       </div>

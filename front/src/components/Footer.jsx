@@ -24,8 +24,8 @@ function Footer() {
         {/* Columna 1: Marca y Descripción */}
         <div className="footer-brand">
           <div className="footer-logo-row">
-            <div className="f-logo-box">ds</div>
-            <span className="f-logo-text">dscience</span>
+            <img className="dscience-footer-mark" src={process.env.PUBLIC_URL + "/dscience-mark.svg"} alt="" />
+            <span className="f-logo-text">D-Science</span>
           </div>
           <p className="footer-desc">
             Plataforma experimental para la gestión oportuna y 

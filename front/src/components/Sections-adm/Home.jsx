@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import { clearDscienceAuth } from "../../services/dscienceAuthBridge";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
   Users, Box, FileText, Activity, Server, Clock, 
-  PlayCircle, StopCircle, RefreshCw, Terminal, Shield
+  PlayCircle, StopCircle, RefreshCw, Shield
 } from 'lucide-react';
 
 // ==========================================
@@ -24,15 +25,17 @@ const StatusBadge = ({ status }) => {
   return (
     <span className={`badge rounded-pill fw-medium px-2 py-1 d-flex align-items-center gap-1 fit-content ${isRunning ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary'}`} style={{ width: 'fit-content' }}>
       {isRunning ? <PlayCircle size={10} /> : <StopCircle size={10} />}
-      {s.toUpperCase()}
+      {isRunning ? "Activo" : s === "exited" ? "Detenido" : s}
     </span>
   );
 };
 
-function Admin() {
+function Admin({ onUsers }) {
   const [usuarios, setUsuarios] = useState([]);
   const [dockerContainers, setDockerContainers] = useState([]); 
   const [loading, setLoading] = useState(false); 
+  const [dockerError, setDockerError] = useState(false);
+  const [sampleTime, setSampleTime] = useState(null);
   const [dockerLoading, setDockerLoading] = useState(false); 
 
   const [estadisticas, setEstadisticas] = useState({
@@ -46,7 +49,7 @@ function Admin() {
   });
 
 
-  const authFetch = async (url, options = {}) => {
+  const authFetch = useCallback(async (url, options = {}) => {
     const token = localStorage.getItem("token");
 
     const res = await fetch(url, {
@@ -60,12 +63,12 @@ function Admin() {
 
     if (res.status === 401) {
       console.error("No autenticado o token expirado");
-      localStorage.removeItem("token");
+      clearDscienceAuth();
       window.location.href = "/login";
     }
 
     return res;
-  };
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -89,7 +92,7 @@ function Admin() {
     };
 
     fetchData();
-  }, []);
+  }, [authFetch]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -111,7 +114,7 @@ function Admin() {
     };
 
     fetchStats();
-  }, []);
+  }, [authFetch]);
 
   useEffect(() => {
     const fetchModelStats = async () => {
@@ -137,67 +140,47 @@ function Admin() {
     };
 
     fetchModelStats();
-  }, []);
+  }, [authFetch]);
 
-  const fetchDockerStats = async () => {
+  const fetchDockerStats = useCallback(async () => {
     setDockerLoading(true);
     try {
       const res = await authFetch(`${API_BASE_URL}/infra/docker-stats`);
-
-      if (!res.ok) {
-        console.error("Error al obtener docker stats:", res.status);
-        return;
-      }
-
-      const data = await res.json();
-      if (data.ok) {
-        const filteredData = data.data.filter(c => c.name.includes('dscience-'));
-        setDockerContainers(filteredData);
-      }
-    } catch (error) {
-      console.error("Error cargando Docker stats", error);
+      if (!res.ok) throw new Error("Monitor no disponible");
+      const result = await res.json();
+      if (!result.ok || !Array.isArray(result.data)) throw new Error("Respuesta incompleta");
+      setDockerContainers(result.data);
+      setSampleTime(new Date(result.timestamp).toLocaleTimeString("es-CL"));
+      setDockerError(false);
+    } catch {
+      setDockerContainers([]);
+      setSampleTime(null);
+      setDockerError(true);
     } finally {
       setDockerLoading(false);
     }
-  };
+  }, [authFetch]);
 
   useEffect(() => {
-      fetchDockerStats();
-      const interval = setInterval(fetchDockerStats, 10000); 
-      return () => clearInterval(interval);
-  }, []);
+    fetchDockerStats();
+    const interval = setInterval(fetchDockerStats, 10000);
+    return () => clearInterval(interval);
+  }, [fetchDockerStats]);
 
   const runningCount = dockerContainers.filter(c => c.status === 'running').length;
   const stoppedCount = dockerContainers.filter(c => c.status !== 'running').length;
+  const monitored = sampleTime && dockerContainers.length > 0;
+  const healthy = monitored && stoppedCount === 0;
 
   return (
     <div className="bg-light min-vh-100 py-4 font-sans text-dark">
       <div className="container-fluid" style={{ maxWidth: '1600px' }}>
         
-        {/* Header & Welcome Banner */}
-        <div className="row mb-5">
-            <div className="col-12">
-                <div className="d-flex justify-content-between align-items-end mb-3">
-                    <h2 className="fw-bold text-dark mb-0"> </h2>
-                    <span className="text-muted small d-flex align-items-center gap-1">
-                        <Clock size={14} /> Última actualización: {new Date().toLocaleTimeString()}
-                    </span>
-                </div>
-
-                <div className="p-5 rounded-4 shadow-sm text-white position-relative overflow-hidden" style={{ backgroundColor: '#112240' }}>
-                    <div className="position-absolute end-0 top-0 h-100 w-50 opacity-10" style={{background: 'radial-gradient(circle, rgba(100,255,218,0.4) 0%, rgba(17,34,64,0) 70%)', transform: 'translate(30%, -30%)'}}></div>
-                    
-                    <div className="position-relative z-1">
-                        <h1 className="fw-bold mb-2 d-flex align-items-center gap-3">
-                            <Terminal size={32} className="text-success" /> 
-                            Laboratorio Virtual v2.0
-                        </h1>
-                        <p className="mb-4 text-light opacity-75 fs-5" style={{ maxWidth: '700px' }}>
-                            Monitoreo en tiempo real de microservicios, gestión de usuarios y estado de la infraestructura de IA.
-                        </p>  
-                    </div>
-                </div>
-            </div>
+        <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-4">
+          <h1 className="h2 fw-bold mb-0">Resumen de investigación</h1>
+          <span className="text-muted small d-flex align-items-center gap-1">
+            <Clock size={14} /> Docker · {sampleTime || "Sin lectura"}
+          </span>
         </div>
 
         {/* Tarjetas de Estadísticas */}
@@ -240,7 +223,7 @@ function Admin() {
                 <Card className="h-100 border-start border-4 border-warning">
                     <div className="d-flex justify-content-between align-items-start">
                         <div>
-                            <p className="text-uppercase text-muted small fw-bold mb-1">Data Ingestada</p>
+                            <p className="text-uppercase text-muted small fw-bold mb-1">Archivos cargados</p>
                             <h2 className="fw-bold text-dark mb-0">{stats.total}</h2>
                         </div>
                         <div className="p-2 bg-warning bg-opacity-10 rounded text-warning">
@@ -257,10 +240,10 @@ function Admin() {
                  <Card className="h-100 border-start border-4 border-danger">
                     <div className="d-flex justify-content-between align-items-start">
                         <div>
-                            <p className="text-uppercase text-muted small fw-bold mb-1">Estado Sistema</p>
-                            <h2 className="fw-bold text-dark mb-0">{estadisticas.errores === 0 ? 'Óptimo' : 'Atención'}</h2>
+                            <p className="text-uppercase text-muted small fw-bold mb-1">Estado del sistema</p>
+                            <h2 className="fw-bold text-dark mb-0">{!monitored ? 'Sin datos' : healthy ? 'Activo' : 'Atención'}</h2>
                         </div>
-                        <div className={`p-2 rounded ${estadisticas.errores === 0 ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'}`}>
+                        <div className={`p-2 rounded ${healthy ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary'}`}>
                             <Activity size={24} />
                         </div>
                     </div>
@@ -275,21 +258,21 @@ function Admin() {
             {/* DOCKER STATUS SECTION */}
             <div className="col-xl-8">
                 <div className="card h-100 border-0 shadow-sm rounded-4">
-                    <div className="p-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div className="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <h5 className="fw-bold m-0 d-flex align-items-center gap-2">
                             <Server size={20} className="text-primary" />
                             Infraestructura Docker
                         </h5>
-                        <div className="d-flex gap-2">
+                        {sampleTime && <div className="d-flex gap-2">
                             <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
                                 <div className="rounded-circle bg-success" style={{width: 8, height: 8}}></div> 
-                                {runningCount} Running
+                                {runningCount} activos
                             </span>
                             <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
                                 <div className="rounded-circle bg-danger" style={{width: 8, height: 8}}></div> 
-                                {stoppedCount} Stopped
+                                {stoppedCount} inactivos
                             </span>
-                        </div>
+                        </div>}
                     </div>
                     
                     <div className="table-responsive">
@@ -329,14 +312,15 @@ function Admin() {
                                                     <div className="d-flex flex-column" style={{width: '100px'}}>
                                                         <div className="d-flex justify-content-between small text-muted mb-1">
                                                             <span>CPU</span>
-                                                            <span>{c.cpu}</span>
+                                                            <span>{c.cpu || "—"}</span>
                                                         </div>
                                                         <div className="progress" style={{height: '4px'}}>
                                                             <div 
                                                                 className="progress-bar bg-info" 
-                                                                style={{width: `${Math.min(parseFloat(c.cpu) * 5, 100)}%`}}
+                                                                style={{width: `${Math.min(parseFloat(c.cpu) || 0, 100)}%`}}
                                                             ></div>
                                                         </div>
+                                                        <small className="text-muted">RAM {c.mem || "—"}</small>
                                                     </div>
                                                 ) : <span className="text-muted small">-</span>}
                                             </td>
@@ -345,7 +329,7 @@ function Admin() {
                                 ) : (
                                     <tr>
                                         <td colSpan="5" className="text-center py-4 text-muted">
-                                            {dockerLoading ? 'Cargando contenedores...' : 'No hay contenedores activos o backend no disponible.'}
+                                            {dockerError ? 'No se pudo consultar el monitor. Vuelve a intentarlo en unos segundos.' : dockerLoading ? 'Consultando servicios…' : 'No hay servicios de D-Science registrados.'}
                                         </td>
                                     </tr>
                                 )}
@@ -373,7 +357,7 @@ function Admin() {
                             <Shield size={20} className="text-success" />
                             Últimos Usuarios
                         </h5>
-                        <button className="btn btn-sm btn-outline-primary">Ver todos</button>
+                        {onUsers && <button className="btn btn-sm btn-outline-primary" onClick={onUsers}>Ver todos</button>}
                     </div>
 
                     <div className="d-flex flex-column gap-3">

@@ -1,0 +1,36 @@
+.research-cover, .research-tools {
+  width: min(1240px, 90%);
+  margin: auto;
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+.research-cover {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 5%;
+  align-items: center;
+}
+.research-architecture { width: 100%; border-radius: 24px; }
+.research-cover h1 { font-size: clamp(2.4rem, 4.2vw, 3.85rem); line-height: 1.05; font-weight: 720; letter-spacing: -.05em; }
+.research-cover h1 span, .research-tools svg { color: var(--accent); }
+.research p:not(footer p) { color: var(--muted); line-height: 1.6; }
+.research-cover p { margin: 1.4rem 0 2rem; font-size: 1.16rem; }
+.research-tools { border-top: 1px solid var(--edge); padding-top: 2.5rem; }
+.research-tools h2 { font-weight: 670; font-size: 1.65rem; margin-bottom: 2rem; }
+.research-tools > div { display: grid; gap: 2rem; grid-template-columns: repeat(4, 1fr); }
+.research-tools h3 { font-size: 1.17rem; font-weight: 670; margin: .85rem 0 .5rem; }
+.research .footer-container { background: #142343; font-family: inherit; }
+.research .usach-logo { max-width: 100%; height: auto; }
+@media (max-width: 850px) {
+  .research-cover { grid-template-columns: 1fr; gap: 2rem; }
+  .research-cover img { order: 2; }
+  .research-tools > div { grid-template-columns: 1fr 1fr; gap: 1rem; }
+}
+@media (max-width: 480px) {
+  .research-tools > div { grid-template-columns: 1fr; }
+}
+.research footer :is(.footer-heading,.f-logo-text) { color: #fff; }
+.research footer :is(.footer-desc,.project-quote,.degree-info,.team-item,.footer-bottom) { color: #d9e3f5; }
+.research footer svg { color: #aec6ff; flex-shrink: 0; }
+.research footer .usach-logo { padding: .7rem; border-radius: 10px; background: white; }
+.research .footer-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); }
+.research-architecture { filter: hue-rotate(-22deg) saturate(.8); }

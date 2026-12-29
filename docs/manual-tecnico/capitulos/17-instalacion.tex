@@ -1,0 +1,63 @@
+\capitulo{Instalación y configuración del entorno}\setcounter{figure}{1}
+
+\apartado{Requisitos y preparación del host}
+
+Usar un host con Docker Engine, complemento Compose, acceso a los registros y almacenamiento persistente. Los manifiestos solicitan GPU para Ollama. Desarrollo reserva dispositivos NVIDIA y producción declara \path{gpus:} \path{all}. Verificar que Docker puede asignarlos. Para CPU se requiere una variante de Compose que retire la solicitud de GPU.
+
+El repositorio carece de mínimos medidos de RAM y almacenamiento. Dimensionar el host con el tamaño de los archivos, las copias en memoria, las matrices procesadas, los trabajadores Python concurrentes y el modelo de lenguaje elegido. Para un despliegue en contenedores no hace falta instalar Node.js ni Python en el host.
+
+Desde la carpeta que contiene el repositorio, comprobar revisión y validación de los manifiestos. Si se parte de otra copia, sustituir la ruta por su ubicación real.
+
+\begin{verbatim}
+cd dscience-platform
+git rev-parse --short HEAD
+docker version
+docker compose version
+docker compose -f docker-compose.dev.yml config -q
+docker compose -f docker-compose.yml config -q
+\end{verbatim}
+
+\apartado{Preparación de configuración y credenciales}
+
+1. Preparar copias privadas de \path{.env.dev} y \path{.env.prod} en el entorno de instalación. Sustituir los secretos distribuidos, restringir permisos y evitar incorporar los valores a informes o commits. Revisar las claves efectivamente leídas en el anexo B.
+
+2. Mantener \path{POSTGRES_HOST=postgres} dentro de la red y configurar base, usuario y contraseña de forma coherente para PostgreSQL y Express. Confirmar el destino de \path{MONGO_URI} y la base del asistente.
+
+3. Configurar \path{JWT_ACCESS_SECRET} y, si procede, \path{JWT_ACCESS_TTL}. Revisar \path{OLLAMA_URL} y el origen público. El navegador necesita una URL alcanzable desde el equipo cliente.
+
+4. Revisar los archivos de React antes de construir. En producción \path{front/Dockerfile} copia \path{.env.production} durante la compilación. Un cambio posterior de variables en el contenedor Nginx no recompila el paquete.
+
+\newpage
+
+\apartado{Inicialización controlada de desarrollo}
+
+Ejecutar en un host aislado con puertos restringidos. Mantener el mismo nombre de proyecto Compose durante toda la operación para reutilizar los volúmenes. Los comandos siguientes usan la variable de entorno estándar de Compose para seleccionar el manifiesto.
+
+\begin{verbatim}
+export COMPOSE_FILE=docker-compose.dev.yml
+docker compose build
+docker compose up -d postgres mongo ollama
+docker compose exec postgres sh -c \
+  'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose exec mongo mongosh --quiet --eval 'db.runCommand({ping:1})'
+docker compose exec ollama ollama pull llama3.2:latest
+docker compose exec ollama ollama list
+\end{verbatim}
+
+Esperar a que PostgreSQL acepte conexiones. El archivo \path{init.sql} crea la extensión, tablas, roles y cuenta inicial al inicializar un directorio de datos vacío. Con volúmenes existentes, revisar el esquema y aplicar migraciones controladas. Recrear el contenedor no vuelve a ejecutar la inicialización.
+
+\apartado{Cuenta inicial y verificación}
+
+Antes de habilitar acceso externo, reemplazar la contraseña inicial desde una sesión administrativa aislada. La edición con nueva contraseña genera un hash. En instalaciones heredadas respaldar la base antes de migrar claves con \path{node} \path{src/scripts/hash_passwords.js} en el backend. La migración conserva la clave original y por sí sola no corrige una contraseña conocida.
+
+\begin{verbatim}
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost:3000/api/health
+curl -fsS http://localhost:8010/health
+curl -fsS http://localhost:3000/api/assistant/models
+\end{verbatim}
+
+Abrir \path{http://localhost:8081}. Verificar inicio de sesión, respuesta del catálogo, carga de un CSV de prueba, creación de una versión e inferencia. Confirmar que el identificador del modelo persiste tras reiniciar el servicio de inferencia. Los comandos de comprobación requieren curl y un servicio listo.
+
+\fuente{\path{docker-compose.dev.yml}, \path{back/src/db/init.sql}, \path{front/Dockerfile} y \path{back/src/scripts/hash_passwords.js}.}

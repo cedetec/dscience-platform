@@ -1,0 +1,94 @@
+\clearpage
+\capitulo{Uso del asistente conversacional}
+
+\tema{Cómo abrir y cerrar el asistente}
+
+\begin{enumerate}
+\item Pulsa \textbf{Asistente} en la barra superior de D-Science.
+\item Localiza el encabezado \textbf{Asistente}. Para ocultar la ventana, pulsa la cruz \textbf{Cerrar}. Cerrar la ventana no equivale a cerrar la sesión de D-Science.
+\end{enumerate}
+
+\tema{Cómo consultar al asistente en modo invitado}
+
+\begin{enumerate}
+\item Desde la portada, abre el chat y comprueba que indique «No has iniciado sesión».
+\item Escribe una pregunta y envíala. Copia cualquier respuesta que necesites antes de recargar o iniciar sesión. El historial de invitado es temporal.
+\end{enumerate}
+
+\pantalla{51}{0bp 0bp 0bp 0bp}{122}{Asistente abierto sin sesión y aviso de conversación temporal.}
+
+\tema{Cómo utilizar el asistente con una cuenta}
+
+\begin{enumerate}
+\item Pulsa \textbf{Ingresar} en el chat o inicia sesión desde D-Science.
+\item Abre el asistente de nuevo y comprueba que diga «Conectado como» con tu nombre. Pulsa el icono \textbf{Conversaciones} y revisa \textbf{Mis conversaciones} antes de empezar.
+\end{enumerate}
+
+\newpage
+\tema{Cómo seleccionar un modelo de lenguaje}
+
+\begin{enumerate}
+\item En la parte inferior del asistente, despliega \textbf{Modelo}.
+\item El modelo predeterminado es Gemma 4 E2B (\texttt{gemma4:e2b}) cuando está disponible. Elige entre los modelos que ofrece Ollama. Si uno no responde, prueba otro disponible. Este selector es independiente del catálogo de Inferencia.
+\end{enumerate}
+
+\tema{Cómo enviar una pregunta y leer la respuesta}
+
+\begin{enumerate}
+\item En \textbf{Escribe un mensaje...}, plantea una pregunta concreta. Por ejemplo, «¿Cómo comparo dos errores MAE obtenidos con los mismos datos?».
+\item Pulsa \textbf{Enviar} o Intro. Espera a que termine «Pensando» y revisa la respuesta.
+\item Si falta contexto, formula otra pregunta. Contrasta las indicaciones con las opciones visibles de D-Science antes de cambiar datos o eliminar archivos.
+\end{enumerate}
+
+\pantalla{52}{0bp 0bp 0bp 0bp}{120}{Consulta sobre la comparación de versiones y modelo seleccionado.}
+
+\tema{Cómo iniciar una conversación nueva}
+
+\begin{enumerate}
+\item En el asistente, abre \textbf{Conversaciones} y pulsa \textbf{Nuevo Chat}.
+\item Comprueba que aparece una conversación seleccionada en \textbf{Mis conversaciones}. Escribe la primera pregunta para comenzar el nuevo tema.
+\end{enumerate}
+
+\newpage
+\tema{Cómo consultar conversaciones anteriores}
+
+\begin{enumerate}
+\item Inicia sesión con la cuenta que utilizaste para conversar y abre \textbf{Asistente $\rightarrow$ Conversaciones}.
+\item Selecciona el título correspondiente en \textbf{Mis conversaciones}. Comprueba que aparecen los mensajes esperados antes de enviar una continuación.
+\end{enumerate}
+
+\tema{Cómo cambiar el nombre de una conversación}
+
+\begin{enumerate}
+\item En \textbf{Mis conversaciones}, pulsa el lápiz \textbf{Renombrar} junto al título.
+\item Escribe un nombre breve, por ejemplo «Comparación de modelos». Pulsa Intro para confirmar o Esc para cancelar.
+\item Comprueba que el nuevo nombre aparece en la lista.
+\end{enumerate}
+
+\pantalla{53}{0bp 0bp 0bp 0bp}{89}{Cambio del título de una conversación.}
+
+\tema{Cómo conservar el historial del asistente}
+
+\begin{enumerate}
+\item Antes de escribir mensajes que necesites recuperar, comprueba que aparezca «Conectado como».
+\item Después de recibir la respuesta, vuelve a seleccionar la conversación para verificar su contenido. Al iniciar otra sesión usa la misma cuenta. No presupongas que el chat temporal se transferirá al iniciar sesión.
+\end{enumerate}
+
+\tema{Qué hacer si el asistente no responde}
+
+\begin{enumerate}
+\item Comprueba tu conexión y espera a que termine el indicador de actividad. Copia el texto pendiente antes de recargar.
+\item Vuelve a abrir el asistente, revisa el selector \textbf{Modelo} y prueba una pregunta breve. Si usas el historial, verifica la cuenta activa.
+\item Si falla de nuevo, informa del nombre mostrado del modelo, el mensaje de error y la hora. Evita compartir claves o información privada en el chat o en capturas de soporte.
+\end{enumerate}
+
+\newpage
+\tema{Cómo obtener ayuda del manual en el chat}
+\begin{enumerate}
+\item Indica la pantalla, la acción y el problema. Por ejemplo, «En Inferencia, ¿cómo descargo todas las filas de una clasificación?». El asistente busca instrucciones en el manual de usuario. Las tesis se consultan en Documentación.
+\item Para profundizar, mantén el hilo y pregunta «¿Y cómo guardo una nota en esa ejecución?». El asistente puede aprovechar información anterior o consultar otra sección.
+\item Si cambias de tarea, nombra la nueva pantalla o abre un chat nuevo. Un saludo activa la bienvenida. Las consultas ajenas a D-Science quedan fuera del alcance del asistente.
+\item Si la respuesta resulta insuficiente, precisa tu rol y el texto del aviso sin incluir credenciales. Comprueba las instrucciones en el manual antes de realizar cambios. En algunas instalaciones se pueden desplegar los fragmentos consultados. En producción suelen permanecer ocultos.
+\end{enumerate}
+\tema{Cómo distinguir la ayuda del chat de una inferencia}
+Para calcular resultados sobre un archivo, abre \textbf{Inferencia}, selecciona el modelo entrenado y carga los datos en su formulario. El selector del chat cambia quién responde tus consultas. No cambia la versión que procesa tu archivo.

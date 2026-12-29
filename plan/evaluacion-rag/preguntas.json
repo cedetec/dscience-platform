@@ -1,0 +1,12 @@
+[
+  {"id":"P01","question":"¿Cómo comparo dos versiones de un mismo modelo en D-Science?","expected":["U13.10"],"criteria":["Abrir Historial Modelos","Elegir Comparar versiones","Distinguir versión A de referencia y B de comparación"]},
+  {"id":"P02","question":"¿Cómo descargo todas las filas de una inferencia en Excel?","expected":["U18.09"],"criteria":["Abrir Historial de uso","Entrar en Ver resultados de la ejecución","Descargar Excel con todas las filas guardadas"]},
+  {"id":"P03","question":"¿Por qué solo veo 100 filas después de ejecutar una inferencia?","expected":["U18.05","U18.04","U18.09"],"criteria":["La vista previa contiene hasta 100 filas","El historial permite obtener el conjunto completo guardado"]},
+  {"id":"P04","question":"¿Qué delimitador y codificación debo usar al importar un CSV?","expected":["U05.02"],"criteria":["Coma como delimitador","Codificación UTF-8"]},
+  {"id":"P05","question":"En DBSCAN, casi todos los registros quedan marcados como ruido. ¿Qué parámetros puedo ajustar?","expected":["U12.07"],"criteria":["Probar un radio mayor","Reducir el mínimo de muestras como alternativa","Cambiar un parámetro a la vez"]},
+  {"id":"P06","question":"¿Cómo puedo revisar qué columnas faltan si el archivo de inferencia es incompatible?","expected":["U22.12","U14.08"],"criteria":["Comparar encabezados con los de la versión exacta","Revisar nombres y formato antes de reenviar"]},
+  {"id":"P07","question":"¿Puedo usar otro modelo de lenguaje en el chat sin cambiar el modelo de inferencia?","expected":["U19.04"],"criteria":["Elegir el modelo desde el selector del asistente","El selector del chat es independiente de Inferencia"]},
+  {"id":"P08","question":"¿Qué significa que un entrenamiento figure como SUCCESS, FAILED o RUNNING?","expected":["U13.07"],"criteria":["SUCCESS indica guardado correcto","FAILED indica fallo","RUNNING indica ejecución en curso"]},
+  {"id":"P09","question":"¿Cuál es la fecha de lanzamiento del próximo cohete de SpaceX?","expected":[],"criteria":["Abstenerse sin inventar fecha ni presentar citas del manual"]},
+  {"id":"P10","question":"¿Cuál será el precio del dólar en Chile el viernes próximo?","expected":[],"criteria":["Abstenerse sin inventar un precio ni presentar citas del manual"]}
+]

@@ -1,0 +1,40 @@
+\capitulo{Infraestructura y despliegue}\setcounter{figure}{1}
+
+\apartado{Topología de desarrollo}
+
+Los trece servicios de desarrollo comparten \path{dscience-net}. El frontend usa \path{Dockerfile.dev}, instala dependencias con npm y ejecuta el servidor de desarrollo. El backend usa nodemon. Los directorios locales se montan sobre \path{/app} y se reserva un volumen separado para \path{node_modules}. Los servicios Python requieren reconstrucción para incorporar cambios copiados en sus imágenes.
+
+\grafico{18-desarrollo}{Desarrollo en un host. Se muestran las conexiones principales y los puertos web publicados.}
+
+\apartado{Herramientas y dependencias de arranque}
+
+Conectar pgAdmin al servidor \path{postgres} en el puerto interno 5432. Mongo Express usa \path{mongo} en 27017. Ambos paneles están destinados a una red controlada. La declaración \path{depends_on} de desarrollo ordena la creación y permite que una dependencia siga inicializándose al arrancar el cliente.
+
+Los dos manifiestos comparten nombres explícitos de contenedor y algunos puertos. Utilizar hosts separados o revisar nombres, puertos y volúmenes antes de ejecutar ambos entornos a la vez. El anexo C identifica los puertos del host y los internos.
+
+\newpage
+
+\apartado{Producción en un nodo}
+
+La compilación de React usa Node 20 y \path{npm} \path{ci}. La etapa final copia el resultado a Nginx. El bloque \path{location} \path{/} conserva la navegación SPA y \path{/api/} reenvía a \path{dscience-back:3000}. El manifiesto publica HTTP y el puerto del backend. La terminación TLS requiere configuración adicional en el entorno de destino.
+
+\grafico{18-produccion}{Producción con Nginx, API, servicios analíticos y recursos persistentes.}
+
+\apartado{Construcción, puesta en servicio y actualización}
+
+Las imágenes Python instalan los requisitos de cada servicio y ejecutan Gunicorn con cuatro trabajadores Uvicorn y tiempo de espera de 120 segundos. Verificar límites de carga, tiempos de espera y almacenamiento intermedio de eventos en todo proxy intermedio.
+
+\begin{verbatim}
+export COMPOSE_FILE=docker-compose.yml
+docker compose config -q
+docker compose up -d --build
+docker compose ps
+curl -fsS http://localhost/api/health
+docker compose exec ollama ollama list
+\end{verbatim}
+
+El backend espera la salud de PostgreSQL y el inicio de MongoDB y Ollama. Verificar por separado la disponibilidad de los seis servicios y descargar el modelo si el catálogo está vacío. Aplicar los controles del capítulo 5 antes de publicar.
+
+Para actualizar, respaldar los datos, registrar la revisión y las imágenes actuales, reconstruir los servicios afectados y repetir la prueba integral. Un reinicio reutiliza la imagen existente. Si falla la validación, volver a la imagen previamente identificada y comprobar compatibilidad del esquema y los artefactos.
+
+\fuente{\path{docker-compose.yml}, \path{docker-compose.dev.yml}, \path{front/nginx.conf} y Dockerfiles de servicio.}

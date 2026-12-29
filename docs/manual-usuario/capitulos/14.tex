@@ -1,0 +1,69 @@
+\clearpage
+\capitulo{Catálogo de modelos para inferencia}
+
+\tema{¿Qué es una inferencia y cuándo usarla?}
+
+Una inferencia aplica un modelo guardado a registros nuevos. Úsala cuando ya tengas una versión adecuada y necesites obtener valores, categorías o grupos. No hace falta volver a entrenar ni cargar la tabla nueva en Ingesta.
+
+\tema{Cómo acceder al panel de Inferencia}
+
+\begin{enumerate}
+\item Inicia sesión con una cuenta de D-Science.
+\item En la barra superior, elige \textbf{Inferencia}. Comprueba que aparece \textbf{Inferencia} con la lista de modelos y un buscador.
+\end{enumerate}
+
+\tema{Cómo consultar Todos los modelos}
+
+\begin{enumerate}
+\item En el menú lateral de \textbf{Inferencia}, pulsa \textbf{Todos los modelos}.
+\item Borra el texto de búsqueda y selecciona \textbf{Todos los tipos} en el desplegable para revisar el catálogo completo.
+\end{enumerate}
+
+\tema{Cómo buscar un modelo por nombre}
+
+\begin{enumerate}
+\item En \textbf{Inferencia}, escribe una parte del nombre en \textbf{Buscar modelo...}.
+\item Comprueba los modelos coincidentes. Si no aparecen resultados, pulsa \textbf{Limpiar Filtros} y prueba con un fragmento más corto.
+\end{enumerate}
+
+\newpage
+\tema{Cómo filtrar el catálogo por tipo de problema}
+
+\begin{enumerate}
+\item Desde \textbf{Inferencia}, selecciona \textbf{Predicción Numérica}, \textbf{Clasificación} o \textbf{Clustering} en el menú lateral.
+\item Para filtrar con el desplegable, entra en \textbf{Todos los modelos} y selecciona la tarea en \textbf{Todos los tipos}. Borra cualquier búsqueda que restrinja los resultados.
+\end{enumerate}
+
+\pantalla{38}{0bp 0bp 0bp 0bp}{96}{Catálogo con el filtro de clasificación aplicado.}
+
+\tema{Cómo identificar la versión y el algoritmo de un modelo}
+
+\begin{enumerate}
+\item En \textbf{Inferencia}, selecciona el modelo de la lista y lee la tarea, las versiones y sus fechas.
+\item Para saber si un clasificador usa, por ejemplo, un bosque o vecinos, consulta \textbf{Administración $\rightarrow$ Historial de modelos $\rightarrow$ Ver $\rightarrow$ Hiperparámetros} si tienes acceso. El catálogo identifica la tarea y puede omitir el algoritmo concreto.
+\item Si tu cuenta solo permite inferencia, confirma con el responsable del modelo qué versión y qué columnas debes utilizar.
+\end{enumerate}
+
+\newpage
+\tema{Cómo seleccionar una versión para nuevos datos}
+
+\begin{enumerate}
+\item En \textbf{Todos los modelos}, busca el nombre y comprueba la versión.
+\item Pulsa \textbf{Ejecutar inferencia} junto a la versión elegida. La plataforma abre el formulario propio de la tarea.
+\item Si el nombre o la versión no coinciden, pulsa \textbf{Volver a modelos} antes de cargar el archivo.
+\end{enumerate}
+
+\pantalla{39}{0bp 0bp 0bp 0bp}{96}{Dos versiones del modelo Ocupacion-Practica.}
+
+\tema{Cómo preparar un archivo compatible con un modelo guardado}
+
+\begin{enumerate}
+\item Consigue la lista de variables usadas por la versión seleccionada. Conserva los mismos encabezados, unidades y escritura de categorías.
+\item Prepara una fila por registro nuevo. Omite la columna que el modelo debe estimar y los campos excluidos al entrenar. Guarda como CSV separado por comas o XLSX.
+\item Haz una prueba con pocas filas conocidas. Si aparece un aviso de columnas incompatibles, compara los encabezados con la plantilla de entrenamiento y selecciona la versión correcta. Confirma las unidades y los valores antes de enviar el lote completo.
+\end{enumerate}
+
+\pantalla{40}{0bp 0bp 0bp 0bp}{96}{Formulario de predicción antes de seleccionar el archivo.}
+
+\tema{Cómo documentar una inferencia antes de ejecutarla}
+En predicción, clasificación y clustering, carga el archivo y escribe una nota opcional de hasta 1 000 caracteres. Identifica el lote, su finalidad y el criterio de revisión. Por ejemplo, «Validación del lote de diciembre». La nota acompaña a la ejecución y se puede buscar en \textbf{Historial de uso}. Evita claves y datos sensibles.

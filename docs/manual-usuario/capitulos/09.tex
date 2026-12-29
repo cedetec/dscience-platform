@@ -1,0 +1,59 @@
+\clearpage
+\capitulo{Selección del tipo de modelo y entrenamiento}
+
+\tema{Cuándo elegir predicción numérica}
+
+Selecciona \textbf{Predicción} cuando la respuesta sea una cantidad medible, como el número de camas ocupadas. Necesitas una tabla histórica con la respuesta conocida. El valor estimado puede incluir decimales aunque los ejemplos sean enteros.
+
+\tema{Cuándo elegir clasificación}
+
+Elige \textbf{Clasificación} para asignar una categoría conocida a cada registro. Por ejemplo, si 0 significa envío estándar y 1 envío especial, utiliza clasificación aunque las etiquetas sean números.
+
+\tema{Cuándo elegir clustering}
+
+Usa \textbf{Agrupamiento} al preparar la tabla y \textbf{Clustering} al entrenar para descubrir grupos sin etiquetas previas. Por ejemplo, agrupa tiendas por visitas y compras. No incluyas una columna con el número de grupo que esperas encontrar.
+
+\tema{Cómo seleccionar un conjunto compatible}
+
+\begin{enumerate}
+\item En \textbf{Administración}, abre la tarea deseada y revisa \textbf{Dataset}.
+\item Elige el nombre de la preparación, no el del original. Comprueba la columna objetivo en clasificación o predicción. Para clustering utiliza al menos dos variables de entrada.
+\item Si el nombre no aparece, comprueba en \textbf{Archivos $\rightarrow$ Procesados} con qué tarea se preparó.
+\end{enumerate}
+
+\newpage
+\tema{Qué son los parámetros de entrenamiento}
+
+Los parámetros permiten ajustar cómo aprende cada algoritmo. Por ejemplo, puedes indicar cuántos árboles usar o cuántos grupos buscar. Empieza con los valores propuestos, anótalos y cambia solo uno por comparación. Mantén las mismas variables si quieres comparar algoritmos.
+
+\pantalla{23}{0bp 0bp 0bp 0bp}{96}{Predicción numérica con Random Forest Regressor.}
+
+\newpage
+\tema{Cómo configurar la proporción de entrenamiento y prueba}
+
+\begin{enumerate}
+\item En \textbf{Administración $\rightarrow$ Predicción} o \textbf{Clasificación}, busca \textbf{Split Train/Test}.
+\item Ajusta el porcentaje de entrenamiento. Con el 80 \% de 60 registros se usan 48 para aprender y 12 para evaluar.
+\item En clasificación, verifica que cada categoría tenga ejemplos suficientes para ambas partes. El agrupamiento no requiere esta división.
+\end{enumerate}
+
+\pantalla{24}{0bp 0bp 0bp 0bp}{96}{Reparto de datos con el 80 \% reservado para entrenamiento.}
+
+\tema{Cómo interpretar el Monitor de Entrenamiento}
+
+\begin{enumerate}
+\item En la pantalla de la tarea, pulsa \textbf{Iniciar Entrenamiento}.
+\item Observa el estado, el indicador de progreso y los mensajes. Los pasos del gráfico son una representación visual. No los uses como mediciones independientes de precisión.
+\item Espera a que aparezcan las métricas finales. Si deseas conservar el resultado, guárdalo antes de salir o iniciar otra ejecución.
+\end{enumerate}
+
+\newpage
+\tema{Cómo reconocer un entrenamiento exitoso o fallido}
+
+\begin{enumerate}
+\item Busca las métricas finales y la opción de guardado. En clustering puede aparecer \textbf{Guardar Config}.
+\item Si aparece un error, anota el mensaje y revisa datos y parámetros. No interpretes una barra de progreso detenida como resultado válido.
+\item Para comprobar que la versión quedó registrada, abre \textbf{Historial de modelos} después de confirmar el guardado. Un entrenamiento que solo viste en el monitor puede no estar en el historial.
+\end{enumerate}
+
+\pantalla{25}{0bp 0bp 0bp 0bp}{96}{Entrenamiento finalizado y opción para guardar el modelo.}

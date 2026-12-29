@@ -59,6 +59,7 @@ CREATE TABLE modelos (
     descripcion TEXT,
     tipo_problema VARCHAR(50),  
     owner_id INTEGER REFERENCES usuario(id) ON DELETE SET NULL,
+    version_counter INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -69,10 +70,14 @@ CREATE TABLE versiones_modelos (
     id SERIAL PRIMARY KEY,
     modelo_id INTEGER REFERENCES modelos(id) ON DELETE CASCADE,
     version VARCHAR(50),
+    version_number INTEGER,
+    legacy_version VARCHAR(50),
     modelo_uri TEXT,        
     mongo_ref VARCHAR(255), 
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX versiones_modelos_model_number ON versiones_modelos (modelo_id, version_number);
 
 -- ============================================
 --  Tabla: Entrenamientos
@@ -95,6 +100,7 @@ CREATE TABLE inferencias (
     version_modelo_id INTEGER REFERENCES versiones_modelos(id) ON DELETE CASCADE,
     usuario_id INTEGER REFERENCES usuario(id) ON DELETE CASCADE,
     mongo_detail_ref VARCHAR(255),
+    execution_note VARCHAR(1000),
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -126,16 +132,12 @@ CREATE TABLE training_runs (
   metrics        JSONB,
   request_payload JSONB,
   error_message  TEXT,
-  created_by     TEXT
+  created_by     TEXT,
+  version_changes VARCHAR(1000),
+  version_reason VARCHAR(1000)
 );
 
 -- ============================================
 --  Datos iniciales 
 -- ============================================
 INSERT INTO rol (nombre) VALUES ('Admin'), ('Investigador'), ('Usuario');
-
-INSERT INTO usuario (email, nombre, password, rol_id)
-VALUES ('admin@dscience.cl', 'Admin DScience', '1234' , 1);
-
-INSERT INTO usuario (email, nombre, password, rol_id)
-VALUES ('user@dscience.cl', 'User DScience', '1234' , 3);

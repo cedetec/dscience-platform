@@ -40,3 +40,7 @@ docker-compose.override.yml
 /back/node_modules
 .venv/
 microservices/.venv/
+
+# Caché de Python
+__pycache__/
+*.pyc

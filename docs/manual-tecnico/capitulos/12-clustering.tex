@@ -1,0 +1,27 @@
+\capitulo{Microservicio de clustering}\setcounter{figure}{1}
+
+\apartado{Ajuste y proyección}
+
+El servicio recupera las variables sin utilizar una columna objetivo. StandardScaler produce la matriz de ajuste. El generador calcula PCA con dos componentes para representar los puntos en pantalla. Se necesitan al menos dos observaciones y dos variables para esa proyección. La agrupación utiliza el espacio escalado completo.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Método} & \textbf{Parámetros y resultado}\\\midrule
+
+K-Means & \path{clustersK} fija el número de centroides y \path{maxIter} limita las iteraciones. Usa semilla 42 e inicialización \path{n_init="auto"}. La inercia suma distancias cuadráticas a los centroides.\\[3pt]
+
+DBSCAN & \path{eps} define el radio y \path{minSamples} la densidad mínima. La etiqueta negativa -1 identifica ruido. El campo visual \path{inertia} equivale a cien veces la cantidad de puntos de ruido.\\[3pt]
+
+GMM & GaussianMixture interpreta \path{clustersK} como cantidad de componentes. El campo \path{inertia} contiene el criterio BIC del ajuste.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Evaluación y muestras visuales}
+
+La silueta compara cohesión y separación. Valores mayores indican grupos mejor separados según esta medida. Davies-Bouldin favorece valores menores. El monitor calcula ambas cuando detecta más de un grupo, limita la muestra de silueta a 2 000 observaciones y puede incluir puntos de ruido en el cálculo.
+
+El guardado de DBSCAN excluye el ruido para calcular índices internos y registra \path{n_noise} y \path{noise_ratio}. Cuando la partición lo permite añade Calinski-Harabasz. Un índice ausente puede indicar que la partición no admite su cálculo. Los indicadores llamados \path{inertia} tienen significados distintos entre algoritmos.
+
+\apartado{Etiquetas y reutilización}
+
+\path{scatter_data} contiene hasta 1 000 puntos PCA. La vista etiquetada incluye hasta 200 filas y asocia etiquetas por posición. El guardado conserva \path{cluster_names} y el algoritmo. Para DBSCAN incluye además \path{X_train_dbscan} e \path{y_train_dbscan}. Estos datos forman parte del artefacto y deben incluirse en la política de acceso y respaldo.
+
+\fuente{\path{microservices/clustering/main.py}, \path{clustering_generator} y \path{save_model_endpoint}.}

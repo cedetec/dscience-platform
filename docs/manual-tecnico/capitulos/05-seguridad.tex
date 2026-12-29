@@ -1,0 +1,19 @@
+\capitulo{Autenticación, autorización y seguridad}\setcounter{figure}{1}
+
+\apartado{Identidad, contraseñas y vigencia}
+
+El esquema inicial asigna 1 a Admin, 2 a Investigador y 3 a Usuario. El inicio de sesión busca el correo exacto. Si el valor almacenado empieza por \path{$2}, el controlador aplica bcrypt. Para registros heredados compara texto directamente. El alta y el cambio de clave usan bcrypt con coste 10. El script de migración usa coste 12 y omite claves con ese prefijo.
+
+El JWT incluye \path{sub}, \path{email}, \path{nombre} y \path{rol_id}. \path{JWT_ACCESS_TTL} determina su duración, por defecto 8 horas. El middleware exige \path{Authorization:} \path{Bearer} seguido del token. No existe una ruta de renovación. El cierre de sesión local deja vigente un token ya emitido hasta que expire.
+
+\grafico{05-sesion}{Inicio de sesión y validación de una ruta protegida.}
+
+\apartado{Controles efectivos y medidas antes de publicar}
+
+\tema{Roles}La interfaz restringe Usuarios al administrador y excluye al rol 3 de Administración. El servidor define \path{requireRole}, pero el montaje de usuarios exige solo autenticación. Aplicar la comprobación de rol en las operaciones administrativas y verificarla sobre las rutas reales.
+
+\tema{Propiedad}Modelos se monta antes del control general. El historial usa campos de identidad declarados por el cliente. Proteger las rutas, derivar el identificador de \path{sub} y validar la propiedad de cada registro. Adaptar los clientes que hoy omiten Bearer.
+
+\tema{Configuración}CORS permite localhost en 8081 y 3000 y el origen HTTPS configurado en el servidor. Revisar la lista al cambiar de dominio. Sustituir secretos distribuidos y claves iniciales, restringir acceso al socket y limitar la publicación de puertos.
+
+\fuente{\path{back/src/routes/auth.js}, \path{middlewares/auth.js}, \path{users.js} y \path{back/src/scripts/hash_passwords.js}.}

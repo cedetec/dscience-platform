@@ -1,0 +1,12 @@
+\begin{tikzpicture}[font=\small\sffamily,box/.style={draw=tinta!70,fill=tinta!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=5pt},db/.style={box,draw=verde,fill=verde!6},a/.style={-{Stealth[length=2mm]},tinta,semithick},b/.style={a,dashed,verde},lab/.style={font=\footnotesize,fill=white,inner sep=2pt,align=center}]
+\node[box] (n0) at (0.00,0) {React};\draw[tinta!50,dashed] (n0.south) -- ++(0,-4.86);
+\node[box] (n1) at (6.50,0) {Express};\draw[tinta!50,dashed] (n1.south) -- ++(0,-4.86);
+\node[box] (n2) at (13.00,0) {PostgreSQL};\draw[tinta!50,dashed] (n2.south) -- ++(0,-4.86);
+\draw[a] (0.00,-1.20) -- node[midway,above,lab]{POST /auth/login} (6.50,-1.20);
+\draw[a] (6.50,-1.94) -- node[midway,above,lab]{Buscar usuario por correo} (13.00,-1.94);
+\draw[b] (13.00,-2.68) -- node[midway,above,lab]{Fila y contraseña almacenada} (6.50,-2.68);
+\draw[b] (6.50,-3.42) -- node[midway,above,lab]{JWT y perfil tras verificar la clave} (0.00,-3.42);
+\draw[a] (0.00,-4.16) -- node[midway,above,lab]{Petición protegida con Bearer} (6.50,-4.16);
+\draw[b] (6.50,-4.90) -- node[midway,above,lab]{Recurso o rechazo de sesión} (0.00,-4.90);
+
+\end{tikzpicture}

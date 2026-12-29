@@ -1,0 +1,19 @@
+\capitulo{Arquitectura del entrenamiento de modelos}\setcounter{figure}{1}
+
+\apartado{Ejecución interactiva}
+
+El navegador envía \path{datasetId}, \path{algorithm} y un diccionario \path{config}. Las tareas supervisadas agregan \path{testSize} como fracción reservada para prueba. El selector del 80 \% de entrenamiento produce 0,2. Predicción requiere además \path{targetColumn}. Usar el ObjectId del conjunto procesado para evitar ambigüedad entre configuraciones homónimas.
+
+\grafico{09-eventos}{Flujo normal del monitor. Un error puede interrumpirlo antes de escribir resultados.}
+
+\apartado{Interpretación del progreso}
+
+El estimador se ajusta antes de generar los pasos visuales. Predicción simula una curva de pérdida en 20 pasos. Clasificación interpola cinco valores hasta la exactitud final. Clustering reparte su indicador en ocho pasos. Estos eventos sirven a la animación de la interfaz. Para evaluar el ajuste se utilizan las métricas finales.
+
+\apartado{Registro persistente}
+
+\grafico{09-estados}{Estados del historial cuando se consigue registrar la solicitud.}
+
+El guardado admite ejecución independiente del monitor. Si falla el alta del registro, el controlador registra el error y sigue con el modelo. Una interrupción entre el inicio y la actualización final puede dejar RUNNING. Verificar la versión antes de repetir la operación.
+
+\fuente{\path{front/src/services/ModelosService.js}, \path{back/src/routes/modelos.js} y generadores de los tres servicios.}

@@ -1,4 +1,5 @@
 import express from "express";
+import { requireAuth, requireRole } from "./middlewares/auth.js";
 import axios from "axios";
 import pool from "../db/postgres.js";
 import multer from "multer"; 
@@ -20,7 +21,7 @@ const INFERENCE_ENDPOINTS = {
 };
 
 const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo) => {
-  const bodyData = { ...req.body };
+  const bodyData = { ...req.body, owner_id: String(req.user.sub) };
   
   try {
     const url = `${SERVICES[serviceName]}${endpoint}`;
@@ -59,17 +60,48 @@ const proxyStreamingRequest = async (req, res, serviceName, endpoint, modeloTipo
   }
 };
 
-router.post("/guardar", async (req, res) => {
-  const { task_type, nombreModelo, datasetId, config, clusterNames, usuario_id } = req.body;
-  
-  const idCreador = usuario_id || (req.user && req.user.id) || req.headers['x-usuario-id'] || null;
+const NOTE_LIMIT = 1000;
 
-  if (!SERVICES[task_type]) {
+function normalizeNote(value) {
+  if (value == null) return "";
+  if (typeof value !== "string" || value.length > NOTE_LIMIT) return null;
+  return value.trim();
+}
+
+router.post("/guardar", requireAuth, requireRole(1, 2), async (req, res) => {
+  const { task_type, nombreModelo, datasetId, config, clusterNames, model_id } = req.body;
+  const idCreador = req.user.sub;
+  const changes = normalizeNote(req.body.version_changes);
+  const reason = normalizeNote(req.body.version_reason);
+
+  if (!["classification", "prediction", "clustering"].includes(task_type)) {
     return res.status(400).json({ ok: false, msg: "Tipo de tarea no válido" });
+  }
+  if (!/^[0-9a-f]{32}$/.test(req.body.training_id || "")) {
+    return res.status(400).json({ ok: false, msg: "Vuelve a entrenar antes de guardar la versión." });
+  }
+  if (!changes || !reason) {
+    return res.status(400).json({ msg: "Indica qué cambió y por qué. Cada campo admite hasta 1000 caracteres." });
+  }
+
+  if (model_id != null && (!Number.isInteger(Number(model_id)) || Number(model_id) < 1 || Number(model_id) > 2147483647)) {
+    return res.status(400).json({ msg: "Selecciona un modelo válido." });
+  }
+  if (!String(nombreModelo || "").trim()) return res.status(400).json({ msg: "Indica el nombre del modelo." });
+  if (model_id != null) {
+    try {
+      const { rows } = await pool.query(
+        "SELECT id FROM modelos WHERE id = $1 AND tipo_problema = $2", [model_id, task_type]
+      );
+      if (!rows.length) return res.status(404).json({ msg: "No se encontró el modelo seleccionado para esta tarea." });
+    } catch (error) {
+      console.error("No se pudo consultar el modelo:", error.message);
+      return res.status(500).json({ msg: "No se pudo consultar el modelo. Intenta de nuevo." });
+    }
   }
 
   let runId = null;
-  const requestPayload = { task_type, nombreModelo, datasetId, config, clusterNames };
+  const requestPayload = { task_type, nombreModelo, datasetId, config, clusterNames, model_id };
 
   try {
     const runIns = await pool.query(
@@ -78,13 +110,13 @@ router.post("/guardar", async (req, res) => {
         algoritmo, status, started_at,
         dataset_name, dataset_path,
         hyperparams, request_payload,
-        created_by
+        created_by, version_changes, version_reason
       )
       VALUES (
         $1, 'RUNNING', NOW(),
         $2, $3,
         $4::jsonb, $5::jsonb,
-        $6
+        $6, $7, $8
       )
       RETURNING run_id
       `,
@@ -94,12 +126,13 @@ router.post("/guardar", async (req, res) => {
         String(datasetId ?? ""),        
         JSON.stringify(config ?? {}),
         JSON.stringify(requestPayload),
-        idCreador // Se guardará el ID del usuario aquí                          
+        idCreador, changes, reason
       ]
     );
     runId = runIns.rows[0].run_id;
   } catch (e) {
     console.error("No se pudo crear training_run:", e.message);
+    return res.status(500).json({ msg: "No se pudo registrar el entrenamiento. Intenta de nuevo." });
   }
 
   const client = await pool.connect();
@@ -107,20 +140,24 @@ router.post("/guardar", async (req, res) => {
   try {
     await client.query("BEGIN");
 
-    let modeloRes = await client.query(
-      "SELECT id FROM modelos WHERE nombre = $1",
-      [nombreModelo]
-    );
-
-    let modeloId;
-    if (modeloRes.rows.length > 0) {
-      modeloId = modeloRes.rows[0].id;
-    } else {
-      const nuevoModelo = await client.query(
-        "INSERT INTO modelos (nombre, tipo_problema, owner_id) VALUES ($1, $2, $3) RETURNING id",
-        [nombreModelo, task_type, idCreador] 
+    let modeloId = model_id != null ? Number(model_id) : null;
+    if (modeloId == null) {
+      // Serialize legacy name-based saves so simultaneous first versions share the parent.
+      const modelName = String(nombreModelo || "").trim();
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))", [task_type, modelName]);
+      const existing = await client.query(
+        "SELECT id FROM modelos WHERE nombre = $1 AND tipo_problema = $2 ORDER BY id LIMIT 1",
+        [modelName, task_type]
       );
-      modeloId = nuevoModelo.rows[0].id;
+      if (existing.rows.length) {
+        modeloId = existing.rows[0].id;
+      } else {
+        const created = await client.query(
+          "INSERT INTO modelos (nombre, tipo_problema, owner_id) VALUES ($1, $2, $3) RETURNING id",
+          [modelName, task_type, idCreador]
+        );
+        modeloId = created.rows[0].id;
+      }
     }
 
     const serviceUrl = SERVICES[task_type];
@@ -128,6 +165,8 @@ router.post("/guardar", async (req, res) => {
       datasetId,
       config,
       cluster_names: clusterNames,
+      training_id: req.body.training_id,
+      owner_id: String(req.user.sub),
       sql_history_id: runId, 
     });
 
@@ -136,27 +175,26 @@ router.post("/guardar", async (req, res) => {
     }
 
     const { modelo_uri, mongo_ref, metrics, dataset_summary, duration_sec } = pyResponse.data;
-    const durationSecInt = duration_sec == null ? null : Math.round(Number(duration_sec));
+    const durationSeconds = Number.isFinite(duration_sec) ? duration_sec : null;
 
-    const versionStr = `v.${Date.now()}`;
-    const insertSql = `
-      INSERT INTO versiones_modelos (modelo_id, version, modelo_uri, mongo_ref, created_at)
-      VALUES ($1, $2, $3, $4, NOW())
-      RETURNING *
-    `;
-    const versionResult = await client.query(insertSql, [
-      modeloId, versionStr, modelo_uri, mongo_ref
-    ]);
-
-    await client.query("COMMIT");
+    const sequence = await client.query(
+      "UPDATE modelos SET version_counter = version_counter + 1 WHERE id = $1 RETURNING version_counter",
+      [modeloId]
+    );
+    const number = sequence.rows[0].version_counter;
+    const versionResult = await client.query(
+      `INSERT INTO versiones_modelos (modelo_id, version, version_number, modelo_uri, mongo_ref, created_at)
+       VALUES ($1, $2, $3, $4, $5, statement_timestamp()) RETURNING *`,
+      [modeloId, `v${number}`, number, modelo_uri, mongo_ref]
+    );
 
     if (runId) {
-      await pool.query(
+      await client.query(
         `
         UPDATE training_runs
         SET status='SUCCESS',
         ended_at=NOW(),
-        duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))::int),
+        duration_sec = COALESCE($2, EXTRACT(EPOCH FROM (NOW()-started_at))),
         version_id=$3,
         metrics=$4::jsonb,
         dataset_name = COALESCE($5, dataset_name),
@@ -169,7 +207,7 @@ router.post("/guardar", async (req, res) => {
         `,
         [
           runId,
-          durationSecInt,
+          durationSeconds,
           versionResult.rows[0].id,            
           JSON.stringify(metrics ?? {}),
           dataset_summary?.dataset_name ?? null,
@@ -180,6 +218,7 @@ router.post("/guardar", async (req, res) => {
         ]
       );
     }
+    await client.query("COMMIT");
     res.json({
       ok: true,
       msg: "Modelo guardado y listo para inferencia",
@@ -208,13 +247,14 @@ router.post("/guardar", async (req, res) => {
     client.release();
   }
 });
-router.get("/disponibles", async (req, res) => {
+router.get("/disponibles", requireAuth, async (req, res) => {
     const { tipo } = req.query; 
 
     try {
         let sql = `
             SELECT 
-                v.id, 
+                v.id,
+                v.modelo_id,
                 m.nombre as nombre_modelo, 
                 v.version, 
                 m.tipo_problema as algoritmo,
@@ -230,7 +270,7 @@ router.get("/disponibles", async (req, res) => {
             params.push(tipo);
         }
 
-        sql += ` ORDER BY v.created_at DESC`;
+        sql += ` ORDER BY v.created_at DESC NULLS LAST, v.id DESC`;
 
         const result = await pool.query(sql, params);
         res.json(result.rows);
@@ -240,7 +280,7 @@ router.get("/disponibles", async (req, res) => {
     }
 });
 
-router.get("/stats", async (req, res) => {
+router.get("/stats", requireAuth, async (req, res) => {
     try {
         const result = await pool.query("SELECT COUNT(*) FROM versiones_modelos");
         const count = parseInt(result.rows[0].count, 10);
@@ -255,9 +295,11 @@ router.get("/stats", async (req, res) => {
     }
 });
 
-router.post("/inferir", upload.single("file"), async (req, res) => {
+router.post("/inferir", requireAuth, upload.single("file"), async (req, res) => {
     const { version_id } = req.body;
-    const usuario_id = req.body.usuario_id || req.headers['x-usuario-id'];
+    const usuario_id = req.user.sub;
+    const note = normalizeNote(req.body.execution_note);
+    if (note === null) return res.status(400).json({ msg: "La nota admite hasta 1000 caracteres." });
 
     if (!req.file || !version_id) {
         return res.status(400).json({ msg: "Falta archivo o ID de modelo" });
@@ -294,12 +336,11 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
             }
         });
   
-        const idUsuario = usuario_id ? parseInt(usuario_id) : 1;
         const mongoDetailRef = pyRes.data.mongo_id || null; 
         await pool.query(
-            `INSERT INTO inferencias (version_modelo_id, usuario_id, mongo_detail_ref, created_at)
-             VALUES ($1, $2, $3, NOW())`,
-            [version_id, idUsuario, mongoDetailRef]
+            `INSERT INTO inferencias (version_modelo_id, usuario_id, mongo_detail_ref, created_at, execution_note)
+             VALUES ($1, $2, $3, NOW(), $4)`,
+            [version_id, usuario_id, mongoDetailRef, note || null]
         );
 
         res.json(pyRes.data);
@@ -323,7 +364,7 @@ router.post("/inferir", upload.single("file"), async (req, res) => {
 }
 });
 
-router.get("/training-runs", async (req, res) => {
+router.get("/training-runs", requireAuth, requireRole(1, 2), async (req, res) => {
   const { algoritmo = "all", status = "all", from, to, q, limit = 50, offset = 0 } = req.query;
 
   const filtros = [];
@@ -353,6 +394,7 @@ router.get("/training-runs", async (req, res) => {
     params.push(`%${String(q).toLowerCase()}%`);
     filtros.push(`(
       lower(coalesce(m.nombre,'')) LIKE $${params.length}
+      OR lower(coalesce(vm.legacy_version,'')) LIKE $${params.length}
       OR lower(coalesce(vm.version,'')) LIKE $${params.length}
       OR tr.run_id::text LIKE $${params.length}
     )`);
@@ -379,9 +421,11 @@ router.get("/training-runs", async (req, res) => {
       tr.n_features,
       tr.target_column,
       tr.hyperparams,
-      tr.metrics,
+      tr.metrics - 'scatter_data' AS metrics,
       tr.request_payload,
       tr.error_message,
+      tr.version_changes,
+      tr.version_reason,
       tr.created_by,
       u.nombre AS creador_nombre,
       u.email AS creador_email,
@@ -405,9 +449,9 @@ router.get("/training-runs", async (req, res) => {
   }
 });
 
-router.get("/inferencias", async (req, res) => {
-    const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
-    const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
+router.get("/inferencias", requireAuth, async (req, res) => {
+    const usuario_id = Number(req.user.sub);
+    const rol_id = Number(req.user.rol_id);
     
     const limit = parseInt(req.query.limit) || 50;
     const offset = parseInt(req.query.offset) || 0;
@@ -421,6 +465,8 @@ router.get("/inferencias", async (req, res) => {
             i.id AS inferencia_id,
             i.created_at,
             i.mongo_detail_ref,
+            i.execution_note,
+            i.usuario_id,
             u.nombre AS nombre_usuario,
             u.email AS email_usuario,
             m.nombre AS nombre_modelo,
@@ -453,10 +499,10 @@ router.get("/inferencias", async (req, res) => {
     }
 });
 
-router.get("/inferencias/:id/detalle", async (req, res) => {
+router.get("/inferencias/:id/detalle", requireAuth, async (req, res) => {
     const inferenciaId = req.params.id;
-    const usuario_id = parseInt(req.query.usuario_id || req.headers['x-usuario-id']);
-    const rol_id = parseInt(req.query.rol_id || req.headers['x-rol-id']);
+    const usuario_id = Number(req.user.sub);
+    const rol_id = Number(req.user.rol_id);
 
     if (!usuario_id || !rol_id) {
         return res.status(401).json({ msg: "Falta identificación de usuario" });
@@ -492,7 +538,56 @@ router.get("/inferencias/:id/detalle", async (req, res) => {
     }
 });
 
-router.get("/training-runs/:run_id", async (req, res) => {
+router.patch("/inferencias/:id/nota", requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  const note = normalizeNote(req.body?.execution_note);
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647 || note === null || !Object.hasOwn(req.body || {}, "execution_note")) {
+    return res.status(400).json({ msg: "Revisa el identificador y la nota. La nota admite hasta 1000 caracteres." });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      "UPDATE inferencias SET execution_note = $1 WHERE id = $2 AND usuario_id = $3 RETURNING execution_note",
+      [note || null, id, req.user.sub]
+    );
+    if (!rows.length) return res.status(404).json({ msg: "No se encontró una inferencia propia con ese identificador." });
+    res.json(rows[0]);
+  } catch (error) {
+    console.error("Error al guardar la nota de inferencia:", error.message);
+    res.status(500).json({ msg: "No se pudo guardar la nota. Intenta de nuevo." });
+  }
+});
+
+// Comparación independiente de los filtros y la paginación del historial.
+router.get("/training-runs/:run_id/versions", requireAuth, requireRole(1, 2), async (req, res) => {
+  const { run_id } = req.params;
+  if (!/^[1-9]\d{0,18}$/.test(run_id) || BigInt(run_id) > 9223372036854775807n) {
+    return res.status(400).json({ msg: "Identificador de entrenamiento inválido." });
+  }
+
+  const sql = `
+    SELECT tr.run_id, vm.id AS version_id, vm.version, tr.started_at,
+           tr.algoritmo, tr.dataset_name, tr.dataset_path, tr.n_rows, tr.n_features,
+           tr.target_column, tr.duration_sec, tr.hyperparams,
+           tr.metrics - 'confusion_matrix' - 'scatter_data' - 'feature_importance' - 'errors' - 'group_sizes' AS metrics
+    FROM training_runs base
+    JOIN versiones_modelos original ON original.id = base.version_id
+    JOIN versiones_modelos vm ON vm.modelo_id = original.modelo_id
+    JOIN training_runs tr ON tr.version_id = vm.id
+    WHERE base.run_id = $1 AND base.status = 'SUCCESS'
+      AND tr.status = 'SUCCESS' AND tr.algoritmo = base.algoritmo
+    ORDER BY vm.version_number DESC NULLS LAST, tr.started_at DESC NULLS LAST, tr.run_id DESC`;
+  try {
+    const { rows } = await pool.query(sql, [run_id]);
+    if (!rows.length) return res.status(404).json({ msg: "No se encontró la versión guardada." });
+    res.json(rows);
+  } catch (error) {
+    console.error("Error al consultar versiones", error);
+    res.status(500).json({ msg: "No se pudieron cargar las versiones." });
+  }
+});
+
+router.get("/training-runs/:run_id", requireAuth, requireRole(1, 2), async (req, res) => {
   const { run_id } = req.params;
 
   const sql = `
@@ -520,15 +615,15 @@ router.get("/training-runs/:run_id", async (req, res) => {
 });
 
 
-router.post("/clustering", async (req, res) => {
+router.post("/clustering", requireAuth, requireRole(1, 2), async (req, res) => {
     await proxyStreamingRequest(req, res, "clustering", "/api/cluster-stream", "clustering");
 });
 
-router.post("/classification", async (req, res) => {
+router.post("/classification", requireAuth, requireRole(1, 2), async (req, res) => {
     await proxyStreamingRequest(req, res, "classification", "/api/classify-stream", "classification");
 });
 
-router.post("/prediction", async (req, res) => {
+router.post("/prediction", requireAuth, requireRole(1, 2), async (req, res) => {
     await proxyStreamingRequest(req, res, "prediction", "/api/train-stream", "prediction");
 });
 

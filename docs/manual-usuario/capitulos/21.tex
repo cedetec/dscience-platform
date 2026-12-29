@@ -1,0 +1,59 @@
+\clearpage
+\capitulo{Preguntas frecuentes}
+
+\tema{¿Cómo obtengo una cuenta de D-Science?}
+
+Solicita el alta al administrador de tu organización. Indica nombre, correo y si necesitas aplicar modelos, entrenarlos o administrar cuentas. La pantalla de inicio de sesión no ofrece registro autónomo.
+
+\tema{¿Por qué no puedo acceder al panel de Administración?}
+
+El perfil Usuario permite aplicar modelos en \textbf{Inferencia}. Para cargar datos y entrenar necesitas el perfil Investigador o Administrador. Si el administrador acaba de modificar tu rol, cierra sesión y vuelve a entrar.
+
+\tema{¿Qué diferencia hay entre un archivo original y uno procesado?}
+
+El original conserva la tabla ingresada en \textbf{Raw Data}. Un procesado es una preparación con las variables elegidas y una tarea concreta. Puedes preparar varias versiones a partir del mismo archivo.
+
+\tema{¿Es obligatorio preprocesar antes de entrenar?}
+
+Sí. Las pantallas de entrenamiento utilizan versiones procesadas. Si alguien ya preparó una versión compatible, selecciónala en \textbf{Dataset}. Para aplicar un modelo guardado basta con un archivo compatible de nuevos registros.
+
+\tema{¿Qué diferencia hay entre predicción, clasificación y clustering?}
+
+Predicción devuelve una cantidad. Clasificación asigna una categoría conocida. Clustering encuentra grupos parecidos. Por ejemplo, puedes estimar el importe de una compra, decidir el tipo de envío o agrupar tiendas por actividad.
+
+\tema{¿Cómo sé qué algoritmo utilizar?}
+
+Define primero la tarea. Como punto de partida, prueba regresión lineal para estimar cantidades, regresión logística para clases y K-Means si puedes proponer un número de grupos. Compara variantes con los mismos datos y considera el tipo de error que importa en tu trabajo.
+
+\tema{¿Qué pasa si elijo mal la columna objetivo?}
+
+El entrenamiento puede terminar y responder a una pregunta diferente. Prepara otra versión en \textbf{Preprocesamiento} con el objetivo correcto, comprueba el campo TARGET y vuelve a entrenar. El cambio de preparación no modifica modelos ya guardados.
+
+\newpage
+\tema{¿Puedo entrenar varios modelos con los mismos datos?}
+
+Sí. Utiliza el mismo conjunto procesado para probar algoritmos de la misma tarea. Si cambias de tarea o de objetivo, vuelve al original y crea otra preparación. Distingue las pruebas por nombre o versión.
+
+\tema{¿Qué diferencia hay entre modelo nuevo y nueva versión?}
+
+\textbf{Nuevo} crea un modelo cuando el nombre está libre. \textbf{Existente} agrupa una versión adicional bajo un nombre ya utilizado. Si cambias la pregunta o las variables esperadas, usa un nombre diferente para evitar confusiones.
+
+\tema{¿Qué diferencia hay entre entrenamiento e inferencia?}
+
+Durante el entrenamiento el sistema aprende patrones a partir de ejemplos. La inferencia aplica una versión guardada a datos nuevos. Los dos procesos tienen historiales distintos.
+
+\tema{¿Puedo usar un modelo sin volver a entrenarlo?}
+
+Sí. En \textbf{Inferencia $\rightarrow$ Todos los modelos}, localiza la versión y pulsa \textbf{Ejecutar inferencia}. Utiliza los encabezados y las unidades que espera esa versión.
+
+\tema{¿Puedo recuperar resultados de una inferencia anterior?}
+
+En \textbf{Inferencia $\rightarrow$ Historial de uso}, busca el nombre y la fecha. Pulsa \textbf{Ver resultados} y elige Excel o CSV. La pantalla carga hasta 50 ejecuciones recientes. Si necesitas una más antigua que no aparece, consulta al administrador.
+
+\tema{¿Por qué el PDF tiene menos registros que la descarga histórica?}
+
+El PDF se genera con la vista previa de hasta 100 filas. La descarga de \textbf{Historial de uso} recupera el detalle almacenado. Para crear un PDF de todas las filas, descarga el Excel del historial y utiliza la impresión de tu aplicación de hojas de cálculo.
+
+\tema{¿Se guardan las conversaciones con el asistente?}
+
+Con una sesión iniciada se asocian a tu cuenta y puedes abrirlas en \textbf{Mis conversaciones}. En modo invitado son temporales. Guarda cualquier texto que necesites antes de recargar la página o salir del modo invitado.

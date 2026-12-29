@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
-  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2, Eye,
-  AlertCircle, HardDrive, Database, ArrowRight, Layers, 
-  BrainCircuit, TrendingUp, Sliders, RefreshCw, Target, FileDigit
+  Folder, FileText, FileSpreadsheet, FileJson, Image as ImageIcon, Search, Download, Trash2,
+  AlertCircle, HardDrive, Database, Layers,
+  BrainCircuit, TrendingUp, Sliders, RefreshCw, FileDigit
 } from 'lucide-react';
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:3000/api";
@@ -134,7 +134,7 @@ export default function FileManager({ onNavigate, navContext }) {
             target: item.target_column || item.target_name || null,
             size: item.stats?.size || item.size || 0,
             date: formatDate(item.created_at),
-            type: 'parquet',
+            type: 'dataset',
             origin: `Origen ID: ${item.documento_original_id || item.source_dataset_id}`
         });
 
@@ -191,7 +191,7 @@ export default function FileManager({ onNavigate, navContext }) {
         }, 150);
       }
     });
-  }, [navContext]);
+  }, [navContext, loadData]);
 
   useEffect(() => {
     contextApplied.current = false;
@@ -234,7 +234,9 @@ export default function FileManager({ onNavigate, navContext }) {
 
   const getTargetBadge = (targetName) => {
       if (!targetName) return <span className="text-muted small opacity-50">-</span>;
-      return <Badge type="info"><Target size={12}/> {targetName}</Badge>;
+      return <span className="file-target" title={targetName}>{String(targetName).split(/(?<=[_-])/).map((part, index) =>
+          <React.Fragment key={index}>{part}<wbr/></React.Fragment>
+      )}</span>;
   };
 
   const handleDelete = async (e, id) => {
@@ -257,6 +259,14 @@ export default function FileManager({ onNavigate, navContext }) {
               alert(error.message);
           }
       }
+  };
+
+  const openDataset = (event, file) => {
+    event.stopPropagation();
+    const routes = { prediction: "prediction", classification: "clasification", clustering: "clustering" };
+    const menu = activeZone === "raw" ? "procesamiento" : routes[file.task];
+    if (!menu) return alert("No hay un entrenamiento disponible para este tipo de datos.");
+    onNavigate(menu, { initialDatasetId: file.id });
   };
 
   const handleDownloadReal = async (e, item) => {
@@ -356,24 +366,24 @@ export default function FileManager({ onNavigate, navContext }) {
              <div className="d-flex flex-column gap-2 sticky-top" style={{top: '20px'}}>
                 <button 
                     onClick={() => { setActiveZone('raw'); setSelectedFile(null); setSearchTerm(''); }}
-                    className={`d-flex align-items-center justify-content-between p-3 rounded-3 border text-start transition-all ${activeZone === 'raw' ? 'bg-primary text-white border-primary shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
+                    className={`d-flex align-items-center justify-content-between gap-1 px-2 py-3 rounded-3 border text-start transition-all ${activeZone === 'raw' ? 'bg-primary text-white border-primary shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
                 >
                     <div className="d-flex align-items-center gap-2">
                         <Folder size={18} className={activeZone === 'raw' ? 'text-white' : 'text-primary'} />
                         <span className="fw-semibold">Raw Data</span>
                     </div>
-                    {rawFiles.length > 0 && <span className="badge bg-white bg-opacity-25 rounded-pill">{rawFiles.length}</span>}
+                    {rawFiles.length > 0 && <span className="badge file-count rounded-pill">{rawFiles.length}</span>}
                 </button>
 
                 <button 
                     onClick={() => { setActiveZone('processed'); setSelectedFile(null); setSearchTerm(''); }}
-                    className={`d-flex align-items-center justify-content-between p-3 rounded-3 border text-start transition-all ${activeZone === 'processed' ? 'bg-success text-white border-success shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
+                    className={`d-flex align-items-center justify-content-between gap-1 px-2 py-3 rounded-3 border text-start transition-all ${activeZone === 'processed' ? 'bg-success text-white border-success shadow' : 'bg-white text-dark border-0 shadow-sm hover-lift'}`}
                 >
                      <div className="d-flex align-items-center gap-2">
                         <Database size={18} className={activeZone === 'processed' ? 'text-white' : 'text-success'} />
                         <span className="fw-semibold">Procesados</span>
                     </div>
-                    {processedFiles.length > 0 && <span className="badge bg-white bg-opacity-25 rounded-pill">{processedFiles.length}</span>}
+                    {processedFiles.length > 0 && <span className="badge file-count rounded-pill">{processedFiles.length}</span>}
                 </button>
              </div>
           </div>
@@ -398,16 +408,17 @@ export default function FileManager({ onNavigate, navContext }) {
                     </div>
                 </div>
 
-                <div className="d-flex px-3 py-2 bg-light text-muted fw-bold text-uppercase border-bottom" style={{fontSize: '0.75rem'}}>
-                    <div style={{width: '40%'}}>Archivo</div>
-                    <div style={{width: '15%'}}>Modelo</div>
-                    <div style={{width: '15%'}}>Target (Y)</div>
-                    <div style={{width: '10%'}}>Tamaño</div>
-                    <div style={{width: '15%'}}>Fecha</div>
-                    <div style={{width: '5%'}} className="text-end"></div>
+                <div className="file-scroll">
+                <div className="file-grid file-heading px-3 py-2 bg-light text-muted fw-bold text-uppercase border-bottom" style={{fontSize: '0.75rem'}}>
+                    <div>Archivo</div>
+                    <div>Modelo</div>
+                    <div>Objetivo (Y)</div>
+                    <div title={activeZone === "processed" ? "Estimación de las variables procesadas. El CSV puede tener otro tamaño." : undefined}>Tamaño</div>
+                    <div>Fecha</div>
+                    <div className="text-center">Acciones</div>
                 </div>
 
-                <div className="overflow-auto" style={{ maxHeight: '600px', minHeight: '300px' }}>
+                <div className="file-rows">
                     {loading ? (
                         <>{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</>
                     ) : filteredFiles.length === 0 ? (
@@ -424,13 +435,13 @@ export default function FileManager({ onNavigate, navContext }) {
                                     key={file.id}
                                     id={`file-row-${file.id}`}
                                     onClick={() => setSelectedFile(file)}
-                                    className={`d-flex align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${
+                                    className={`file-grid align-items-center px-3 py-3 border-bottom transition-all cursor-pointer group-hover ${
                                         selectedFile?.id === file.id
                                             ? 'bg-primary bg-opacity-10'
                                             : 'bg-white hover-bg-light'
                                     }`}
                                 >
-                                    <div className="d-flex align-items-center gap-3 overflow-hidden" style={{width: '40%'}}>
+                                    <div className="d-flex align-items-center gap-3 overflow-hidden">
                                         <div className={`p-2 rounded border shadow-sm flex-shrink-0 ${selectedFile?.id === file.id ? 'bg-primary bg-opacity-10' : 'bg-white'}`}>
                                             {getIcon(file.type)}
                                         </div>
@@ -439,39 +450,30 @@ export default function FileManager({ onNavigate, navContext }) {
                                                 {file.name}
                                             </div>
                                             <div className="text-muted text-truncate d-flex align-items-center gap-1" style={{fontSize: '0.75rem'}}>
-                                                <FileDigit size={10}/> {file.type.toUpperCase()} • {file.origin}
+                                                <FileDigit size={10}/> {activeZone === 'processed' ? 'Procesado' : file.type.toUpperCase()} • {file.origin}
                                             </div>
                                         </div>
                                     </div>
                                     
-                                    <div style={{width: '15%'}}>{getModeloBadge(file.task)}</div>
-                                    <div style={{width: '15%'}}>{getTargetBadge(file.target)}</div>
-                                    <div style={{width: '10%'}} className="text-muted small fw-medium">{formatBytes(file.size)}</div>
-                                    <div style={{width: '15%'}} className="text-muted small">{file.date}</div>
-                                    <div style={{width: '5%'}} className="d-flex justify-content-end gap-2 action-buttons">
-                                        {activeZone === 'processed' ? (
-                                            <button 
-                                                className="btn btn-sm btn-link text-primary p-0" 
-                                                title="Ver opciones de entrenamiento"
-                                                onClick={(e) => { e.stopPropagation(); setSelectedFile(file); }}
-                                            >
-                                                <Eye size={18}/>
-                                            </button>
-                                        ) : (
-                                            <button 
-                                                className="btn btn-sm btn-link text-muted p-0" 
-                                                title="Descargar"
-                                                onClick={(e) => handleDownloadReal(e, file)}
-                                            >
-                                                <Download size={16}/>
-                                            </button>
-                                        )}
-                                        
-                                        <button 
-                                            className="btn btn-sm btn-link text-danger p-0" 
-                                            title="Eliminar" 
-                                            onClick={(e) => handleDelete(e, file.id)}
-                                        >
+                                    <div>{getModeloBadge(file.task)}</div>
+                                    <div>{getTargetBadge(file.target)}</div>
+                                    <div className="text-muted small fw-medium">{formatBytes(file.size)}</div>
+                                    <div className="text-muted small">{file.date}</div>
+                                    <div className="file-actions">
+                                        <button className="btn btn-light btn-sm" type="button"
+                                            title="Descargar CSV" aria-label={`Descargar CSV de ${file.name}`}
+                                            onClick={e => handleDownloadReal(e, file)}>
+                                            <Download size={16}/> CSV
+                                        </button>
+                                        <button className="btn btn-light btn-sm" type="button"
+                                            title={activeZone === "raw" ? "Ir a Preprocesamiento" : "Ir a Entrenamiento"}
+                                            aria-label={`${activeZone === "raw" ? "Preprocesar" : "Entrenar con"} ${file.name}`}
+                                            onClick={e => openDataset(e, file)}>
+                                            {activeZone === "raw" ? <Sliders size={16}/> : <BrainCircuit size={16}/>}
+                                        </button>
+                                        <button type="button" className="btn btn-sm btn-link text-danger"
+                                            title="Eliminar" aria-label={`Eliminar ${file.name}`}
+                                            onClick={e => handleDelete(e, file.id)}>
                                             <Trash2 size={16}/>
                                         </button>
                                     </div>
@@ -480,72 +482,9 @@ export default function FileManager({ onNavigate, navContext }) {
                         </div>
                     )}
                 </div>
+                </div>
             </div>
 
-            {/* FLOATING ACTION PANEL */}
-            {selectedFile && (
-                <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 animate-slide-up" style={{zIndex: 100, width: '90%', maxWidth: '850px'}}>
-                    <div className="card shadow-lg border-0 border-top border-4 rounded-3 overflow-hidden" 
-                        style={{borderColor: activeZone === 'raw' ? '#0d6efd' : '#198754'}}>
-                        <div className="card-body d-flex align-items-center justify-content-between p-3 bg-white">
-                            <div className="d-flex align-items-center gap-3">
-                                <div className={`p-2 rounded-circle text-white ${activeZone === 'raw' ? 'bg-primary' : 'bg-success'}`}>
-                                    {activeZone === 'raw' ? <RefreshCw size={24} /> : <BrainCircuit size={24} />}
-                                </div>
-                                <div>
-                                    <h6 className="fw-bold mb-0">
-                                        {activeZone === 'raw' ? '¿Procesar este documento?' : '¿Qué deseas hacer con este dataset?'}
-                                    </h6>
-                                    <div className="small text-muted">
-                                        Archivo: <span className="text-dark fw-bold">{selectedFile.name}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div className="d-flex gap-2">
-                                <button className="btn btn-light border" onClick={() => setSelectedFile(null)}>
-                                    Cerrar
-                                </button>
-                                {activeZone === 'processed' && (
-                                    <button 
-                                        className="btn btn-outline-success d-flex align-items-center gap-2"
-                                        onClick={(e) => handleDownloadReal(e, selectedFile)}
-                                    >
-                                        <Download size={18} /> Descargar
-                                    </button>
-                                )}
-                                <button 
-                                    className={`btn ${activeZone === 'raw' ? 'btn-primary' : 'btn-success'} d-flex align-items-center gap-2 fw-bold px-4`}
-                                    onClick={() => {
-                                        if (activeZone === 'raw') {
-                                            onNavigate("procesamiento");
-                                        } else {
-                                            const taskRouteMap = {
-                                                'prediction': 'prediction',
-                                                'clustering': 'clustering',
-                                                'classification': 'clasification', 
-                                                'optimization': 'optimization'
-                                            };
-                                            const targetMenu = taskRouteMap[selectedFile.task];
-                                            if (targetMenu) {
-                                                onNavigate(targetMenu);
-                                            } else {
-                                                alert("Tipo de modelo no reconocido o no configurado.");
-                                            }
-                                        }
-                                    }}
-                                >
-                                    {activeZone === 'raw' ? (
-                                        <>Ir a Preprocesamiento <ArrowRight size={18} /></>
-                                    ) : (
-                                        <>Ir a Entrenamiento <BrainCircuit size={18} /></>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
           </div>
         </div>
       </div>
@@ -553,12 +492,8 @@ export default function FileManager({ onNavigate, navContext }) {
       <style>{`
         .hover-lift:hover { transform: translateY(-2px); transition: all 0.2s; }
         .hover-bg-light:hover { background-color: #f8f9fa !important; }
-        .group-hover:hover .action-buttons { opacity: 1; }
-        .action-buttons { opacity: 0.3; transition: opacity 0.2s; }
         .spin-animation { animation: spin 2s linear infinite; }
-        .animate-slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         @keyframes spin { 100% { transform: rotate(360deg); } }
-        @keyframes slideUp { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }
       `}</style>
     </div>
   );

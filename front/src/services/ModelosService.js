@@ -9,6 +9,7 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
       method: "POST",
       headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
@@ -25,7 +26,7 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
 
     while (true) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) throw new Error("Se perdió la conexión antes de terminar. Vuelve a entrenar.");
 
       const chunk = decoder.decode(value, { stream: true });
       buffer += chunk;
@@ -49,6 +50,7 @@ const streamRequest = async (endpoint, payload, onMessage, onError) => {
             }
 
             if (onMessage) onMessage(data);
+            if (data.status === "completed") return;
 
           } catch (e) {
             console.error("Error parseando JSON del stream:", e, "Chunk:", jsonStr);
@@ -95,25 +97,13 @@ export const runPredictionStream = (config, onProgress, onError) => {
  */
 export const saveTrainedModel = async (payload) => {
   try {
-    const userStr = localStorage.getItem("user");
-    let userId = null;
-    if (userStr) {
-      const userObj = JSON.parse(userStr);
-      userId = userObj.id; 
-    }
-
-
-    const fullPayload = {
-      ...payload,
-      usuario_id: userId
-    };
-
     const response = await fetch(`${BASE_URL}/guardar`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
       },
-      body: JSON.stringify(fullPayload), 
+      body: JSON.stringify(payload),
     });
 
     const data = await response.json();
@@ -135,7 +125,9 @@ export const saveTrainedModel = async (payload) => {
 export const getModelos = async (tipo) => {
   try {
 
-    const response = await fetch(`${BASE_URL}/disponibles?tipo=${tipo}`);
+    const response = await fetch(`${BASE_URL}/disponibles?tipo=${tipo}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    });
     if (!response.ok) return [];
     return await response.json();
   } catch (error) {
@@ -150,28 +142,17 @@ export const getModelos = async (tipo) => {
  * @param {FormData} formData 
  */
 export const inferirModelo = async (formData) => {
-  try {
-  
-    const response = await fetch(`${BASE_URL}/inferir`, {
-      method: "POST",
-      body: formData, 
-    });
-
-    // Añadir log para depuración
-    console.log("Status respuesta inferencia:", response.status);
-
-    const data = await response.json();
-    console.log("Datos respuesta inferencia:", data); // Ver qué llega
-
-    if (!response.ok) {
-      throw new Error(data.msg || data.error || "Error en la inferencia");
-    }
-
-    return data; // Retorna { preview: [...], total_rows: N }
-  } catch (error) {
-    console.error("Error en inferirModelo:", error);
+  const response = await fetch(BASE_URL + "/inferir", {
+    method: "POST",
+    body: formData,
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  if (!response.ok) {
+    const error = new Error("No se pudo ejecutar la inferencia");
+    error.status = response.status;
     throw error;
   }
+  return response.json();
 };
 
 // ==========================================
@@ -192,15 +173,15 @@ export const getTrainingRuns = async (filters = {}) => {
   if (filters.limit != null) params.set("limit", String(filters.limit));
   if (filters.offset != null) params.set("offset", String(filters.offset));
 
-  const res = await fetch(`${BASE_URL}/training-runs?${params.toString()}`);
+  const res = await fetch(`${BASE_URL}/training-runs?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) throw new Error(data.msg || data.error || "Error cargando training runs");
   return data;
 };
 
-export const getTrainingRun = async (runId) => {
-  const res = await fetch(`${BASE_URL}/training-runs/${runId}`);
+export const getTrainingRun = async (runId, signal) => {
+  const res = await fetch(`${BASE_URL}/training-runs/${encodeURIComponent(runId)}`, { signal, headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) throw new Error(data.msg || data.error || "Error cargando training run");
@@ -212,61 +193,38 @@ export const getTrainingRun = async (runId) => {
  * Obtiene el historial de inferencias
  * GET /api/modelos/inferencias
  */
-export const getHistorialInferencias = async (usuario_id, rol_id, limit = 50, offset = 0) => {
-  try {
-    const params = new URLSearchParams({
-      usuario_id: usuario_id,
-      rol_id: rol_id,
-      limit: limit,
-      offset: offset
-    });
+async function inferenceHistoryRequest(path, options = {}) {
+  const response = await fetch(BASE_URL + path, {
+    ...options,
+    headers: { ...options.headers, Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || "No se pudo consultar el historial de inferencias.");
+  return data;
+}
 
-    const token = localStorage.getItem("token");
+export function getHistorialInferencias(signal) {
+  return inferenceHistoryRequest("/inferencias", { signal });
+}
 
-    const res = await fetch(`${BASE_URL}/inferencias?${params.toString()}`, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json"
-      }
-    });
-    
-    const data = await res.json().catch(() => ({}));
+export function getDetalleInferencia(id, signal) {
+  return inferenceHistoryRequest(`/inferencias/${id}/detalle`, { signal });
+}
 
-    if (!res.ok) throw new Error(data.msg || data.error || "Error cargando historial de inferencias");
-    return data;
-  } catch (error) {
-    console.error("Error en getHistorialInferencias:", error);
-    throw error;
-  }
-};
-
-
-/**
- * Obtiene el dataset completo de una inferencia específica
- * GET /api/modelos/inferencias/:id/detalle
- */
-export const getDetalleInferencia = async (inferencia_id, usuario_id, rol_id) => {
-  try {
-    const params = new URLSearchParams({
-      usuario_id: usuario_id,
-      rol_id: rol_id
-    });
-
-    const token = localStorage.getItem("token"); // <- 1. Rescatamos el token
-
-    const res = await fetch(`${BASE_URL}/inferencias/${inferencia_id}/detalle?${params.toString()}`, {
-      headers: {
-        "Authorization": `Bearer ${token}`, // <- 2. Lo enviamos en la petición
-        "Content-Type": "application/json"
-      }
-    });
-    
-    const data = await res.json();
-
-    if (!res.ok) throw new Error(data.msg || data.error || "Error al cargar el detalle");
-    return data;
-  } catch (error) {
-    console.error("Error en getDetalleInferencia:", error);
-    throw error;
-  }
-};
+export function saveInferenceNote(id, note) {
+  return inferenceHistoryRequest(`/inferencias/${id}/nota`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ execution_note: note }),
+  });
+}
+export async function getComparableVersions(runId, signal) {
+  const res = await fetch(`${BASE_URL}/training-runs/${encodeURIComponent(runId)}/versions`, {
+    signal,
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  if (res.status === 401) throw new Error("Vuelve a iniciar sesión para consultar las versiones.");
+  if (res.status === 403) throw new Error("Se requiere un perfil de investigador o administrador.");
+  if (!res.ok) throw new Error("No se pudieron consultar las versiones guardadas.");
+  return res.json();
+}

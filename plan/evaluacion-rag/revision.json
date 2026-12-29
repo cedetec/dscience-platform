@@ -1,0 +1,17 @@
+{
+  "gemma4:e2b": {
+    "1": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "completa", "P06": "incorrecta", "P07": "parcial", "P08": "completa"},
+    "2": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "completa", "P06": "incorrecta", "P07": "parcial", "P08": "completa"},
+    "3": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "completa", "P06": "incorrecta", "P07": "parcial", "P08": "completa"}
+  },
+  "llama3.2:1b": {
+    "1": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "abstención indebida", "P06": "abstención indebida", "P07": "completa", "P08": "completa"},
+    "2": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "abstención indebida", "P06": "abstención indebida", "P07": "completa", "P08": "completa"},
+    "3": {"P01": "completa", "P02": "completa", "P03": "abstención indebida", "P04": "completa", "P05": "abstención indebida", "P06": "abstención indebida", "P07": "completa", "P08": "completa"}
+  },
+  "qwen2.5:0.5b": {
+    "1": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "completa", "P06": "completa", "P07": "completa", "P08": "incompleta"},
+    "2": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "incorrecta", "P05": "incompleta", "P06": "completa", "P07": "completa", "P08": "completa"},
+    "3": {"P01": "completa", "P02": "completa", "P03": "completa", "P04": "completa", "P05": "incompleta", "P06": "completa", "P07": "completa", "P08": "incompleta"}
+  }
+}

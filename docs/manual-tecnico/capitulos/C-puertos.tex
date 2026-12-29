@@ -1,0 +1,53 @@
+\capitulo{Servicios, contenedores y puertos}\setcounter{figure}{1}
+
+\apartado{Red y exposición}
+
+La pareja host:contenedor indica un puerto publicado. Un número individual indica el puerto interno declarado con \path{expose}. Los servicios de la red se comunican por el puerto interno. La grafía \path{clasification_service} corresponde al nombre exacto de Compose.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Servicio Compose} & \textbf{Contenedor en producción} & \textbf{Desarrollo} & \textbf{Producción}\\\midrule
+
+\path{front} & \path{dscience-front-prod} & 8081:3000 & 80:80\\[3pt]
+
+\path{back} & \path{dscience-back} & 3000:3000 & 3000:3000\\[3pt]
+
+\path{ollama} & \path{dscience-ollama} & 11434:11434 & 11434\\[3pt]
+
+\path{postgres} & \path{dscience-postgres} & 5432:5432 & 5432\\[3pt]
+
+\path{mongo} & \path{dscience-mongo} & 27017:27017 & 27017\\[3pt]
+
+\path{ingestion_service} & \path{dscience-ingestion} & 8020:8000 & 8000\\[3pt]
+
+\path{preprocessing_service} & \path{dscience-preprocessing} & 8005:8005 & 8005\\[3pt]
+
+\path{prediction_service} & \path{dscience-prediction} & 8006:8006 & 8006\\[3pt]
+
+\path{clustering_service} & \path{dscience-clustering} & 8007:8007 & 8007\\[3pt]
+
+\path{clasification_service} & \path{dscience-clasification} & 8008:8008 & 8008\\[3pt]
+
+\path{inference_service} & \path{dscience-inferencia} & 8010:8010 & 8010\\[3pt]
+
+\path{pgadmin} & \path{-} & 5050:80 & Ausente\\[3pt]
+
+\path{mongo-express} & \path{-} & 8082:8081 & Ausente\\[3pt]\bottomrule\end{tabularx}\par}
+
+En desarrollo, los nombres de frontend, backend, PostgreSQL y MongoDB son \path{dscience-front-dev}, \path{dscience-back-dev}, \path{dscience-postgres-dev} y \path{dscience-mongo-dev}. Los paneles auxiliares se llaman \path{dscience-pgadmin} y \path{dscience-mongo-express}.
+
+\apartado{Volúmenes persistentes}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Volumen} & \textbf{Destino y consumidores}\\\midrule
+
+\path{postgres_data} & \path{/var/lib/postgresql/data} en PostgreSQL.\\[3pt]
+
+\path{mongo_data} & \path{/data/db} en MongoDB.\\[3pt]
+
+\path{models_storage} & \path{/app/models_storage} en backend, predicción, clasificación, clustering e inferencia.\\[3pt]
+
+\path{ollama_data} & \path{/root/.ollama} en Ollama.\\[3pt]\bottomrule\end{tabularx}\par}
+
+El socket \path{/var/run/docker.sock} es un montaje del host. Los archivos SQL de inicialización también proceden del host. Una copia de los cuatro volúmenes no incluye esos archivos de configuración.

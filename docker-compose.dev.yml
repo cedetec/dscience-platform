@@ -2,6 +2,7 @@ services:
   back:
     build:
       context: ./back
+      target: test
     container_name: dscience-back-dev
     command: npm run dev
     ports:
@@ -9,7 +10,6 @@ services:
     volumes:
       - ./back:/app
       - /app/node_modules
-      - /var/run/docker.sock:/var/run/docker.sock
       - models_storage:/app/models_storage
     env_file:
       - .env.dev
@@ -26,6 +26,25 @@ services:
     networks:
       - dscience-net
 
+
+  rag:
+    build: ./microservices/rag
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-embeddinggemma}
+      RAG_DEFAULT_MODEL: ${RAG_DEFAULT_MODEL:-gemma4:e2b}
+      RAG_KEEP_ALIVE: "${RAG_KEEP_ALIVE:--1}"
+      RAG_ROUTING: ${RAG_ROUTING:-gemma}
+      RAG_ROUTER_MODEL: ${RAG_ROUTER_MODEL:-gemma4:e2b}
+      RAG_CHAT_MODELS: ${RAG_CHAT_MODELS:-}
+    volumes:
+      - ./docs/D-Science-RAG.md:/docs/D-Science-RAG.md:ro
+      - rag_index:/data
+    depends_on:
+      - ollama
+    networks:
+      - dscience-net
 
   ollama:
     image: ollama/ollama
@@ -72,7 +91,8 @@ services:
 
   prediction_service:
     build:
-      context: ./microservices/prediction
+      context: ./microservices
+      dockerfile: prediction/Dockerfile
     container_name: dscience-prediction
     ports:
       - "8006:8006"
@@ -86,7 +106,8 @@ services:
   
   clustering_service:
     build:
-      context: ./microservices/clustering
+      context: ./microservices
+      dockerfile: clustering/Dockerfile
     container_name: dscience-clustering
     ports:
       - "8007:8007"
@@ -100,7 +121,8 @@ services:
 
   clasification_service:
     build:
-      context: ./microservices/clasificacion
+      context: ./microservices
+      dockerfile: clasificacion/Dockerfile
     container_name: dscience-clasification
     ports:
       - "8008:8008"
@@ -206,3 +228,4 @@ volumes:
   mongo_data:
   models_storage:
   ollama_data:
+  rag_index:

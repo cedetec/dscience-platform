@@ -1,0 +1,45 @@
+\capitulo{Comandos de operación y mantenimiento}\setcounter{figure}{1}
+
+\apartado{Selección del entorno y diagnóstico}
+
+Ejecutar desde la raíz. Elegir un manifiesto por sesión de terminal. Los ejemplos usan producción. Para desarrollo sustituir el archivo por \path{docker-compose.dev.yml}.
+
+\begin{verbatim}
+export COMPOSE_FILE=docker-compose.yml
+docker compose config -q
+docker compose config --services
+docker compose ps -a
+docker compose logs --tail=100 back inference_service
+docker compose logs --since=15m prediction_service
+docker compose exec ollama ollama list
+docker compose exec back ls -lh /app/models_storage
+\end{verbatim}
+
+\apartado{Consultas de comprobación}
+
+\begin{verbatim}
+docker compose exec postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+\end{verbatim}
+
+En la consola SQL, verificar estados y detectar ejecuciones con referencia a una versión inexistente. Una fila sin versión durante un guardado en curso puede ser normal.
+
+\begin{verbatim}
+SELECT status, count(*) FROM training_runs GROUP BY status;
+SELECT t.run_id, t.version_id, t.status
+FROM training_runs t
+LEFT JOIN versiones_modelos v ON v.id = t.version_id
+WHERE t.version_id IS NOT NULL AND v.id IS NULL;
+\q
+\end{verbatim}
+
+\apartado{Actualización localizada}
+
+\begin{verbatim}
+docker compose build inference_service
+docker compose up -d --no-deps inference_service
+docker compose logs --tail=50 inference_service
+docker compose restart back
+\end{verbatim}
+
+Reconstruir solo si se pretende desplegar cambios. El reinicio del backend interrumpe solicitudes activas. Para una parada planificada, \path{docker} \path{compose} \path{stop} conserva los contenedores y \path{docker} \path{compose} \path{start} los reactiva. Evitar retirar volúmenes durante el mantenimiento ordinario.

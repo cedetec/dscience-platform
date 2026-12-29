@@ -1,5 +1,5 @@
 # Etapa 1: build
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
@@ -8,6 +8,7 @@ COPY . .
 # Nos aseguramos de que React vea el archivo .env.production como el principal
 RUN cp .env.production .env || true
 
+ARG REACT_APP_SHOW_RAG_SOURCES=false
 RUN npm run build
 
 # Etapa 2: serve estático con NGINX

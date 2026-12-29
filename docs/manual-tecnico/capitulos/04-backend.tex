@@ -1,0 +1,31 @@
+\capitulo{Arquitectura del backend}\setcounter{figure}{1}
+
+\apartado{Arranque y orden de resolución}
+
+\path{server.js} crea Express, registra CORS y el lector JSON e inicia la conexión Mongoose. La escucha HTTP se abre en \path{PORT} o 3000 sin esperar a que terminen todas las comprobaciones de dependencias. La respuesta de salud acredita que el proceso atiende HTTP.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Orden} & \textbf{Operación}\\\midrule
+
+1. Salud & \path{GET} \path{/api/health} responde con el indicador \path{ok}.\\[3pt]
+
+2. Modelos & El montaje directo de \path{/api/modelos} precede al enrutador general. Sus controladores atienden entrenamiento, guardado, consulta e inferencia.\\[3pt]
+
+3. Rutas generales & \path{routes/index.js} monta autenticación y asistente. El asistente aplica su propia política por operación.\\[3pt]
+
+4. Autenticación & \path{requireAuth} valida el token antes de usuarios, ingesta, infraestructura y preprocesamiento.\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Clientes y transferencia de datos}
+
+El pool de \path{pg} usa las variables POSTGRES. Las consultas simples se ejecutan en el pool. El guardado reserva un cliente para delimitar la transacción. Mongoose administra las conversaciones y el controlador de ingesta utiliza además MongoClient para leer directamente las colecciones analíticas.
+
+Multer recibe \path{file} en memoria. El backend reconstruye el multipart con \path{form-data} y lo reenvía por Axios. En entrenamiento solicita \path{responseType} de tipo \path{stream} y conecta la respuesta al canal HTTP. La API evita materializar el historial de eventos completo, aunque sí mantiene archivos de carga completos en memoria.
+
+\apartado{Errores y consulta de infraestructura}
+
+Un error previo al envío de cabeceras puede comunicarse con un código HTTP. Una vez abierto el flujo, el cliente debe distinguir un evento de error de un cierre sin resultado final. Las rutas combinan \path{msg}, \path{error}, \path{detalle} y \path{detail} según el origen del fallo.
+
+El controlador de infraestructura ejecuta Docker CLI mediante \path{child_process}, interpreta la salida JSON y combina inventario y estadísticas. Depende del montaje del socket y de los permisos del proceso.
+
+\fuente{\path{back/src/db/}, \path{back/src/routes/index.js}, \path{modelos.js}, \path{ingesta.js} e \path{infradockers.js}.}

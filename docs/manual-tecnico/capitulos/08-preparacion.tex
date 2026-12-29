@@ -1,0 +1,21 @@
+\capitulo{Microservicio de preprocesamiento}\setcounter{figure}{1}
+
+\apartado{Contrato y resolución del origen}
+
+\path{POST} \path{/api/preprocessing/procesar} exige \path{documento_id} y \path{config_name}. Express resuelve \path{documentos.mongo_ref} y cambia los nombres \path{target} y \path{drop_cols} por \path{target_column} y \path{drop_columns}. Enviar siempre \path{task_type}. Si falta, la API transmite \path{general} a Python y registra \path{clustering} en SQL.
+
+\apartado{Transformaciones en orden de ejecución}
+
+\tema{Selección}El servicio valida el ObjectId, lee las filas sin \path{_id} ni \path{dataset_id} y elimina las columnas solicitadas. Ignora nombres inexistentes. Si el objetivo se excluyó o su nombre no coincide, el vector queda ausente.
+
+\tema{Objetivo}Extrae la columna antes de transformar las características. En clasificación o con objetivo textual convierte los valores a cadenas y aplica LabelEncoder. Para un objetivo numérico de predicción sustituye nulos por cero.
+
+\tema{Características}Cada columna de tipo objeto obtiene su propio codificador. Un nulo convertido a texto puede convertirse en categoría. Se sustituyen por cero los nulos restantes y se conserva el orden de \path{feature_names}. Los códigos categóricos no expresan distancias semánticas.
+
+\grafico{08-proceso}{Preparación y registro de una versión procesada.}
+
+\apartado{Salida verificable}
+
+\path{features_data} contiene una fila por observación. Cada fila debe tener tantas entradas como nombres de variables. Si existe \path{target_data}, su longitud debe coincidir con el número de filas. \path{mappings} y \path{target_mapping} conservan las correspondencias. El tamaño comunicado procede de una serialización Parquet en memoria y puede diferir del tamaño real en MongoDB.
+
+\fuente{\path{back/src/routes/preprocessing.js} y \path{microservices/preprocessing/main.py}.}

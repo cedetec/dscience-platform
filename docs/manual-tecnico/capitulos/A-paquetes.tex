@@ -1,0 +1,39 @@
+\capitulo{Inventario de tecnologías y dependencias}\setcounter{figure}{1}
+
+\apartado{Dependencias directas de JavaScript}
+
+Las versiones resueltas proceden de cada archivo de bloqueo. Las dependencias de desarrollo del servidor figuran en una fila separada.
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Aplicación} & \textbf{Paquetes y versiones}\\\midrule
+
+front & \path{@testing-library/dom} 10.4.1, \path{@testing-library/jest-dom} 6.8.0, \path{@testing-library/react} 16.3.0, \path{@testing-library/user-event} 13.5.0, \path{bootstrap} 5.3.8, \path{json2csv} 6.0.0-alpha.2, \path{lucide-react} 0.552.0, \path{papaparse} 5.5.3, \path{react} 19.1.1, \path{react-dom} 19.1.1, \path{react-router-dom} 7.13.1, \path{react-scripts} 5.0.1, \path{recharts} 3.1.2, \path{web-vitals} 2.1.4, \path{xlsx} 0.18.5\\[3pt]
+
+back & \path{axios} 1.13.6, \path{bcrypt} 6.0.0, \path{cors} 2.8.5, \path{express} 4.22.1, \path{form-data} 4.0.5, \path{json2csv} 6.0.0-alpha.2, \path{jsonwebtoken} 9.0.3, \path{mongoose} 8.19.3, \path{multer} 2.1.1, \path{pg} 8.16.3\\[3pt]
+
+back (pruebas y análisis) & \path{@eslint/js} 10.0.1, \path{eslint} 10.0.2, \path{globals} 17.4.0, \path{jest} 30.2.0, \path{nodemon} 3.1.10, \path{supertest} 7.2.2\\[3pt]\bottomrule\end{tabularx}\par}
+
+\apartado{Dependencias Python por servicio}
+
+\par{\small\renewcommand{\arraystretch}{1.22}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}X@{}}\toprule
+
+\textbf{Ámbito} & \textbf{Paquetes declarados}\\\midrule
+
+Todos & fastapi, gunicorn, pandas, pymongo, uvicorn\\[3pt]
+
+clasificacion & joblib, numpy, openpyxl, pydantic, python-multipart, scikit-learn\\[3pt]
+
+clustering & joblib, numpy, openpyxl, pydantic, python-multipart, scikit-learn\\[3pt]
+
+inferencia & joblib, numpy, openpyxl, pydantic, python-multipart, scikit-learn, xgboost\\[3pt]
+
+ingestion & openpyxl, python-multipart\\[3pt]
+
+prediction & joblib, numpy, openpyxl, pydantic, python-multipart, scikit-learn, xgboost\\[3pt]
+
+preprocessing & pyarrow, pydantic, scikit-learn\\[3pt]\bottomrule\end{tabularx}\par}
+
+Una dependencia declarada no implica una opción en la interfaz. Por ejemplo, XGBoost está en dos manifiestos, pero el selector de predicción ofrece regresión lineal, Ridge y bosque aleatorio. Registrar \path{pip} \path{freeze} por imagen y conservar las etiquetas de construcción junto al artefacto.
+
+\fuente{\path{front/package-lock.json}, \path{back/package-lock.json} y \path{microservices/*/requirements.txt}.}

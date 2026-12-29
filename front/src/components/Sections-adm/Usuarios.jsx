@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { 
   Users, 
   UserPlus, 
@@ -51,16 +51,7 @@ const Badge = ({ children, role }) => {
   );
 };
 
-const MOCK_ROLES = [
-  { id: 1, nombre: 'Administrador' },
-  { id: 2, nombre: 'Editor' },
-  { id: 3, nombre: 'Lector' }
-];
-
-const MOCK_USUARIOS = [
-  { id: 1, nombre: 'Roberto Manager', email: 'roberto@empresa.com', rol_id: 1, rol: 'Administrador', created_at: '2023-10-01' },
-  { id: 2, nombre: 'Ana Analista', email: 'ana@empresa.com', rol_id: 2, rol: 'Editor', created_at: '2023-10-05' },
-];
+const getToken = () => localStorage.getItem("token") || "";
 
 function Admin_usuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -68,6 +59,7 @@ function Admin_usuarios() {
   
   // Estado del formulario
   const [formData, setFormData] = useState({ id: null, nombre: "", email: "", rol: "", password: "" });
+  const nameInput = useRef(null);
   const [isEditing, setIsEditing] = useState(false);
   
   const [error, setError] = useState(null);
@@ -75,10 +67,11 @@ function Admin_usuarios() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   
-  const getToken = () => localStorage.getItem("token") || "";
+
 
   // 1. Cargar Datos
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
+    setError(null);
     setLoading(true);
     try {
       const resRoles = await fetch(`${API_BASE_URL}/usuarios/roles`, {
@@ -95,18 +88,18 @@ function Admin_usuarios() {
       const dataUsers = await resUsers.json();
       setUsuarios(dataUsers);
 
-    } catch (err) {
-      console.warn("Usando datos Mock.", err);
-      setRoles(MOCK_ROLES);
-      setUsuarios(MOCK_USUARIOS); 
+    } catch {
+      setRoles([]);
+      setUsuarios([]);
+      setError("No se pudieron cargar los usuarios y roles. Actualiza la página o vuelve a iniciar sesión.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     cargarDatos();
-  }, []);
+  }, [cargarDatos]);
 
   // 2. Guardar (Crear o Editar)
   const handleGuardar = async (e) => {
@@ -115,6 +108,11 @@ function Admin_usuarios() {
     setSuccessMsg(null);
     
     const { id, nombre, email, rol, password } = formData;
+    if (!isEditing && !password.trim()) {
+      setError("Escribe una contraseña para la cuenta nueva.");
+      nameInput.current?.form.elements.namedItem("account-password").focus();
+      return;
+    }
     if (!nombre || !email || !rol) {
       setError("Nombre, email y rol son obligatorios.");
       return;
@@ -158,7 +156,7 @@ function Admin_usuarios() {
         rol: usuario.rol_id || "", 
         password: "" // Dejamos la contraseña en blanco por seguridad
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' }); // Subir al formulario
+    nameInput.current?.focus();
   };
 
   // 4. Cancelar Edición
@@ -213,7 +211,7 @@ function Admin_usuarios() {
 
         {/* Notificaciones */}
         {error && (
-            <div className="alert alert-danger d-flex align-items-center gap-2 mb-4 rounded-3 border-0 shadow-sm animate-fade-in">
+            <div role="alert" className="alert alert-danger d-flex align-items-center gap-2 mb-4 rounded-3 border-0 shadow-sm animate-fade-in">
                 <AlertCircle size={18} /> {error}
             </div>
         )}
@@ -223,10 +221,10 @@ function Admin_usuarios() {
             </div>
         )}
 
-        <div className="row g-4">
+        <div className="row g-4 align-items-start">
           
           {/* COLUMNA IZQUIERDA: LISTADO */}
-          <div className="col-lg-8">
+          <div className="col-xl-8 col-lg-7">
             <Card className="h-100">
                 <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
                     <h5 className="fw-bold mb-0 text-dark">Usuarios Registrados</h5>
@@ -269,7 +267,7 @@ function Admin_usuarios() {
                                 </tr>
                             ) : (
                                 filteredUsers.map((u) => {
-                                    const roleName = u.rol || roles.find((r) => r.id == u.rol_id)?.nombre || "Desconocido";
+                                    const roleName = u.rol || roles.find((r) => String(r.id) === String(u.rol_id))?.nombre || "Desconocido";
                                     return (
                                         <tr key={u.id}>
                                             <td className="px-3">
@@ -318,13 +316,13 @@ function Admin_usuarios() {
           </div>
 
           {/* COLUMNA DERECHA: FORMULARIO */}
-          <div className="col-lg-4">
-            <Card className={isEditing ? "bg-warning bg-opacity-10 border-warning border-opacity-25" : "bg-primary bg-opacity-5 border-primary border-opacity-10"}>
+          <div className="col-xl-4 col-lg-5">
+            <Card className="account-editor">
                 <div className="d-flex align-items-center justify-content-between mb-4">
                     <div className="d-flex align-items-center gap-2">
-                        {isEditing ? <Edit2 size={20} className="text-warning text-darken-2" /> : <UserPlus size={20} className="text-primary" />}
+                        {isEditing ? <Edit2 size={20} className="text-primary" /> : <UserPlus size={20} className="text-primary" />}
                         <h5 className="fw-bold mb-0 text-dark">
-                            {isEditing ? "Editar Usuario" : "Nuevo Usuario"}
+                            {isEditing ? "Editar usuario" : "Nuevo usuario"}
                         </h5>
                     </div>
                     {isEditing && (
@@ -334,13 +332,14 @@ function Admin_usuarios() {
                     )}
                 </div>
                 
-                <form onSubmit={handleGuardar}>
+                <form onSubmit={handleGuardar} autoComplete="off">
                     <div className="mb-3">
-                        <label className="form-label small fw-bold text-muted">Nombre Completo</label>
+                        <label htmlFor="account-name" className="form-label">Nombre completo</label>
                         <div className="input-group">
                             <span className="input-group-text bg-white border-end-0"><User size={16} className="text-muted"/></span>
                             <input
-                                type="text"
+                                type="text" id="account-name" name="account-name"
+                                ref={nameInput} autoComplete="off" required
                                 className="form-control border-start-0 ps-0"
                                 placeholder="Ej: Juan Pérez"
                                 value={formData.nombre}
@@ -350,11 +349,12 @@ function Admin_usuarios() {
                     </div>
 
                     <div className="mb-3">
-                        <label className="form-label small fw-bold text-muted">Correo Electrónico</label>
+                        <label htmlFor="account-email" className="form-label">Correo electrónico</label>
                         <div className="input-group">
                             <span className="input-group-text bg-white border-end-0"><Mail size={16} className="text-muted"/></span>
                             <input
-                                type="email"
+                                type="email" id="account-email" name="account-email"
+                                autoComplete="off" required
                                 className="form-control border-start-0 ps-0"
                                 placeholder="juan@ejemplo.com"
                                 value={formData.email}
@@ -364,11 +364,12 @@ function Admin_usuarios() {
                     </div>
 
                     <div className="mb-3">
-                        <label className="form-label small fw-bold text-muted">Contraseña {isEditing && <span className="fw-normal text-secondary">(Dejar en blanco para no cambiar)</span>}</label>
+                        <label htmlFor="account-password" className="form-label">Contraseña {isEditing && <span className="fw-normal text-secondary">(Dejar en blanco para no cambiar)</span>}</label>
                         <div className="input-group">
                             <span className="input-group-text bg-white border-end-0"><Key size={16} className="text-muted"/></span>
                             <input
-                                type="password"
+                                type="password" id="account-password" name="account-password"
+                                autoComplete="new-password" required={!isEditing}
                                 className="form-control border-start-0 ps-0"
                                 placeholder={isEditing ? "Nueva contraseña..." : "Asignar contraseña..."}
                                 value={formData.password}
@@ -378,10 +379,11 @@ function Admin_usuarios() {
                     </div>
 
                     <div className="mb-4">
-                        <label className="form-label small fw-bold text-muted">Rol de Acceso</label>
+                        <label htmlFor="account-role" className="form-label">Rol de acceso</label>
                         <div className="input-group">
                             <span className="input-group-text bg-white border-end-0"><Shield size={16} className="text-muted"/></span>
-                            <select
+                            <select id="account-role" name="account-role"
+                                required
                                 className="form-select border-start-0 ps-0"
                                 value={formData.rol}
                                 onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
@@ -398,9 +400,9 @@ function Admin_usuarios() {
 
                     <button
                         type="submit"
-                        className={`btn w-100 fw-bold d-flex align-items-center justify-content-center gap-2 py-2 ${isEditing ? 'btn-warning text-dark' : 'btn-primary'}`}
+                        className="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2"
                     >
-                        <Save size={18} /> {isEditing ? "Actualizar Usuario" : "Guardar Usuario"}
+                        <Save size={18} /> {isEditing ? "Guardar cambios" : "Guardar usuario"}
                     </button>
                 </form>
             </Card>
