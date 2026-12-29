@@ -1,0 +1,59 @@
+x-python: &python
+  depends_on: [mongo]
+  environment:
+    MONGO_URI: mongodb://mongo:27017
+    OMP_NUM_THREADS: 1
+    OPENBLAS_NUM_THREADS: 1
+  command: ["gunicorn", "main:app", "--workers", "2", "-k", "uvicorn.workers.UvicornWorker", "--bind", "0.0.0.0:8006"]
+services:
+  mongo:
+    image: ${QA_MONGO:-mongo:7}
+  postgres:
+    image: ${QA_POSTGRES:-postgres:16}
+    environment:
+      POSTGRES_PASSWORD: ${QA_SECRET:?}
+    volumes:
+      - ../back/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","postgres"]
+      interval: 2s
+      retries: 20
+  dscience-prediction:
+    <<: *python
+    image: ${QA_PREDICTION:?}
+    volumes:
+      - ../microservices/training.py:/app/training.py:ro
+      - ../microservices/prediction/main.py:/app/main.py:ro
+      - ../microservices/test_training.py:/app/test_training.py:ro
+      - ./seed.py:/app/seed.py:ro
+  dscience-clustering:
+    <<: *python
+    image: ${QA_CLUSTERING:?}
+    command: ["gunicorn","main:app","--workers","2","-k","uvicorn.workers.UvicornWorker","--bind","0.0.0.0:8007"]
+    volumes:
+      - ../microservices/training.py:/app/training.py:ro
+      - ../microservices/clustering/main.py:/app/main.py:ro
+  dscience-clasification:
+    <<: *python
+    image: ${QA_CLASSIFICATION:?}
+    command: ["gunicorn","main:app","--workers","2","-k","uvicorn.workers.UvicornWorker","--bind","0.0.0.0:8008"]
+    volumes:
+      - ../microservices/training.py:/app/training.py:ro
+      - ../microservices/clasificacion/main.py:/app/main.py:ro
+  back:
+    image: ${QA_BACK:?}
+    command: ["sleep","infinity"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${QA_SECRET:?}
+      JWT_ACCESS_SECRET: ${QA_SECRET:?}
+      MONGO_URI: mongodb://mongo:27017/dscience_db
+    volumes:
+      - ../back/src:/app/src:ro
+      - ../back/test:/app/test:ro
+      - ./roundtrip.mjs:/app/roundtrip.mjs:ro
+networks:
+  default:
+    internal: true

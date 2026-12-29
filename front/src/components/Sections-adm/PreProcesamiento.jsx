@@ -3,7 +3,7 @@ import { getDocumentos, procesarDataset, getColumnasDocumento } from "../../serv
 import { 
   Database, Sliders, AlertTriangle, Download, 
   CheckCircle, Loader2, CheckSquare, Square, Target,
-  Layers, BrainCircuit, TrendingUp, Zap
+  Layers, BrainCircuit, TrendingUp
 } from 'lucide-react';
 
 const Card = ({ children, className = "" }) => (
@@ -37,12 +37,12 @@ const TASK_TYPES = [
   }
 ];
 
-export default function Preprocesamiento() {
+export default function Preprocesamiento({ initialDatasetId }) {
   const [docs, setDocs] = useState([]);
   const [columns, setColumns] = useState([]); 
   
   // --- Estados del Formulario ---
-  const [selectedDocId, setSelectedDocId] = useState("");
+  const [selectedDocId, setSelectedDocId] = useState(String(initialDatasetId ?? ""));
   const [configName, setConfigName] = useState("");
   
   const [selectedTask, setSelectedTask] = useState(TASK_TYPES[0]); 

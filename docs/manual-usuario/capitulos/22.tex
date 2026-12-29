@@ -25,7 +25,7 @@
 \tema{El archivo no se carga o su formato no es compatible}
 
 \begin{enumerate}
-\item Identifica si estás en \textbf{Ingresar Docs} o en una pantalla de inferencia. Usa CSV o XLSX y revisa los límites de esa pantalla.
+\item Identifica si estás en \textbf{Ingesta} o en una pantalla de inferencia. Usa CSV o XLSX y revisa los límites de esa pantalla.
 \item Reduce la prueba a una tabla pequeña con cabecera. En una carga múltiple, verifica en \textbf{Raw Data} qué archivos ya llegaron antes de reintentar.
 \end{enumerate}
 
@@ -40,8 +40,8 @@
 \tema{No aparecen las columnas del documento seleccionado}
 
 \begin{enumerate}
-\item En \textbf{Gestión de Archivos $\rightarrow$ Raw Data}, pulsa \textbf{Refrescar} y confirma que la carga finalizó.
-\item En \textbf{Pre-Procesamiento}, vuelve a seleccionar el documento. Si la tabla sigue vacía, comprueba que el original tenga cabecera y al menos una fila de datos.
+\item En \textbf{Archivos $\rightarrow$ Raw Data}, pulsa \textbf{Refrescar} y confirma que la carga finalizó.
+\item En \textbf{Preprocesamiento}, vuelve a seleccionar el documento. Si la tabla sigue vacía, comprueba que el original tenga cabecera y al menos una fila de datos.
 \end{enumerate}
 
 \pantalla{60}{0bp 0bp 0bp 0bp}{100}{Aviso cuando no se pueden recuperar las columnas del original.}
@@ -49,7 +49,7 @@
 \tema{No puedo completar el preprocesamiento}
 
 \begin{enumerate}
-\item En \textbf{Pre-Procesamiento}, completa \textbf{Documento Origen} y \textbf{Nombre de Versión}. Selecciona al menos dos columnas en \textbf{Usar}.
+\item En \textbf{Preprocesamiento}, completa \textbf{Documento Origen} y \textbf{Nombre de Versión}. Selecciona al menos dos columnas en \textbf{Usar}.
 \item Para clasificación o predicción marca el objetivo y verifica TARGET. Para agrupamiento conserva dos o más entradas. Pulsa \textbf{Ejecutar Procesamiento} y anota el mensaje si falla.
 \end{enumerate}
 
@@ -57,7 +57,7 @@
 \tema{El conjunto procesado no aparece para entrenar}
 
 \begin{enumerate}
-\item Busca el nombre de la versión en \textbf{Gestión de Archivos $\rightarrow$ Procesados}. Comprueba el tipo de tarea.
+\item Busca el nombre de la versión en \textbf{Archivos $\rightarrow$ Procesados}. Comprueba el tipo de tarea.
 \item Vuelve a abrir la pantalla de entrenamiento correspondiente. Si preparaste la tabla para otra tarea, crea una versión nueva desde el original.
 \end{enumerate}
 
@@ -72,17 +72,17 @@
 
 \begin{enumerate}
 \item Espera las métricas finales. Comprueba el nombre de modelo o la selección en \textbf{Existente}.
-\item Busca en \textbf{Historial Modelos} la operación por hora y estado. Si figura FAILED, abre \textbf{Ver} y copia el mensaje. Si figura RUNNING, comprueba el catálogo antes de reintentar.
+\item Busca en \textbf{Historial de modelos} la operación por hora y estado. Si figura Fallido, abre \textbf{Ver} y copia el mensaje. Si figura En curso, comprueba el catálogo antes de reintentar.
 \end{enumerate}
 
-\pantalla{61}{0bp 170bp 0bp 10bp}{96}{Guardado fallido al solicitar 80 vecinos con solo 48 ejemplos de entrenamiento.}
+\pantalla{61}{0bp 0bp 0bp 0bp}{96}{Guardado fallido al solicitar 80 vecinos con solo 48 ejemplos de entrenamiento.}
 
 \newpage
 \tema{El modelo guardado no aparece en Inferencia}
 
 \begin{enumerate}
-\item Abre \textbf{Todos los Modelos}, borra la búsqueda y selecciona \textbf{Todos los algoritmos}. Vuelve a abrir el catálogo si estaba abierto durante el guardado.
-\item Pide al responsable que verifique SUCCESS, nombre y versión en \textbf{Historial Modelos}. Completar el monitor sin guardar no crea una tarjeta.
+\item Abre \textbf{Todos los modelos}, borra la búsqueda y selecciona \textbf{Todos los tipos}. Vuelve a abrir el catálogo si estaba abierto durante el guardado.
+\item Pide al responsable que verifique Guardado, nombre y versión en \textbf{Historial de modelos}. Completar el monitor sin guardar no publica una versión.
 \end{enumerate}
 
 \tema{El archivo de inferencia contiene columnas incompatibles}
@@ -102,7 +102,7 @@
 \tema{No puedo descargar un archivo Excel o CSV}
 
 \begin{enumerate}
-\item Comprueba la carpeta de descargas y los permisos del navegador. Si la vista previa está vacía, revisa \textbf{Historial de uso $\rightarrow$ Descargar Resultados}.
+\item Comprueba la carpeta de descargas y los permisos del navegador. Si la vista previa está vacía, revisa \textbf{Historial de uso $\rightarrow$ Ver resultados}.
 \item Prueba el otro formato. Si la aplicación avisa de que falta el detalle, conserva el nombre del modelo, la versión y la hora para solicitar ayuda.
 \end{enumerate}
 
@@ -117,7 +117,7 @@
 \tema{El historial está vacío o incompleto}
 
 \begin{enumerate}
-\item Para entrenamientos guardados usa \textbf{Administración $\rightarrow$ Historial Modelos $\rightarrow$ Limpiar filtros}. Para inferencias usa \textbf{Inferencia $\rightarrow$ Historial de uso} y borra el texto de búsqueda.
+\item Para entrenamientos guardados usa \textbf{Administración $\rightarrow$ Historial de modelos $\rightarrow$ Limpiar filtros}. Para inferencias usa \textbf{Inferencia $\rightarrow$ Historial de uso} y borra el texto de búsqueda.
 \item Confirma la cuenta y la fecha. El panel de uso muestra hasta 50 ejecuciones recientes. Si el registro sigue ausente, informa de la versión y hora.
 \end{enumerate}
 
@@ -132,7 +132,9 @@
 
 \begin{enumerate}
 \item Comprueba la dirección y tu acceso a la red institucional. Conserva el trabajo visible antes de recargar.
-\item Si el catálogo ofrece \textbf{Reintentar conexión}, pulsa una vez. Si persiste, informa de la pantalla, hora, operación y texto del error. Oculta contraseñas, correos y datos privados al enviar capturas.
+\item Vuelve a abrir el catálogo una vez comprobada la conexión. Si persiste, informa de la pantalla, hora, operación y texto del error. Oculta contraseñas, correos y datos privados al enviar capturas.
 \end{enumerate}
 
-\pantalla{62}{256bp 575bp 0bp 47bp}{96}{Error del catálogo y botón para reintentar la conexión.}
+\tema{El archivo pertenece a otro modelo}
+Comprueba el nombre y la versión seleccionados. Compara los encabezados de entrada con las variables empleadas al entrenar. Si el archivo contiene visitas y compras, por ejemplo, un clasificador que espera peso y distancia necesita otro archivo. Cambiar los nombres de columnas con distinto significado produciría resultados engañosos.
+\pantalla{62}{0bp 0bp 0bp 0bp}{96}{Aviso de columnas incompatibles al intentar clasificar otro tipo de datos.}

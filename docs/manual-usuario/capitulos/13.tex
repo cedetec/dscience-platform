@@ -6,7 +6,8 @@
 \begin{enumerate}
 \item Al finalizar un entrenamiento en \textbf{Administración}, pulsa \textbf{Guardar Modelo} o \textbf{Guardar Config} para DBSCAN.
 \item Marca \textbf{Nuevo}. Escribe un nombre que distinga el proyecto y la tarea. Evita nombres existentes porque pueden agrupar versiones.
-\item Pulsa \textbf{Confirmar} o \textbf{Confirmar Guardado}. Espera el mensaje y verifica el registro en \textbf{Historial Modelos}.
+\item Completa \textbf{¿Qué incluye esta primera versión?} con los datos y el método utilizados. En \textbf{¿Por qué se creó?} indica para qué servirá el modelo. Ambos campos son obligatorios y admiten hasta 1 000 caracteres cada uno.
+\item Pulsa \textbf{Confirmar} o \textbf{Confirmar Guardado}. Espera el mensaje y verifica el registro en \textbf{Historial de modelos}.
 \end{enumerate}
 
 \tema{Cómo añadir una versión a un modelo existente}
@@ -14,74 +15,75 @@
 \begin{enumerate}
 \item Entrena con una preparación compatible y abre la ventana de guardado.
 \item Elige \textbf{Existente}. Selecciona el nombre que deseas ampliar. Si la opción está deshabilitada, comprueba que exista un modelo del mismo tipo.
+\item Completa \textbf{¿Qué cambió?} y \textbf{¿Por qué se hizo el cambio?} antes de confirmar. Por ejemplo, «Probé una regresión Ridge» y «Reducir el error de ocupación». Evita incluir datos personales.
 \item Confirma el guardado. Comprueba que la nueva versión aparece junto a la anterior en el catálogo.
 \end{enumerate}
 
-\pantalla{35}{0bp 296bp 0bp 270bp}{96}{Selección de un modelo existente para añadir una versión.}
+\pantalla{35}{0bp 0bp 0bp 0bp}{96}{Selección de un modelo existente para añadir una versión.}
 
 \tema{Cómo identificar el nombre y la versión de un modelo}
 
-En \textbf{Inferencia $\rightarrow$ Todos los Modelos}, busca el nombre y lee la insignia de versión de la tarjeta. Dos tarjetas pueden llevar el mismo nombre. Registra la versión completa junto con el resultado para poder repetir la operación.
+En \textbf{Inferencia $\rightarrow$ Todos los modelos}, elige un modelo y consulta sus versiones. La primera se identifica como \textbf{v1}, la siguiente como \textbf{v2} y así sucesivamente. La numeración se aplica por modelo, también a las versiones anteriores. Registra nombre y versión. La etiqueta \textbf{Más reciente} indica el orden de registro, no la calidad.
 
-\tema{Cómo abrir Historial Modelos}
+\tema{Cómo abrir Historial de modelos}
 
 \begin{enumerate}
-\item Entra en \textbf{Administración} y pulsa \textbf{Historial Modelos}.
-\item Comprueba que estás en \textbf{Historial de Entrenamientos / Modelos}. La lista registra operaciones de guardado. Las consultas a modelos ya creados aparecen en \textbf{Inferencia $\rightarrow$ Historial de uso}.
+\item Entra en \textbf{Administración} y pulsa \textbf{Historial de modelos}.
+\item Comprueba que estás en \textbf{Historial de entrenamientos}. La lista registra operaciones de guardado. Las consultas a modelos ya creados aparecen en \textbf{Inferencia $\rightarrow$ Historial de uso}.
 \end{enumerate}
 
 \newpage
 \tema{Cómo buscar por nombre, versión o Run ID}
 
 \begin{enumerate}
-\item En \textbf{Historial Modelos}, escribe parte del nombre, la versión o el identificador de ejecución en \textbf{Nombre, versión o Run ID...}.
+\item En \textbf{Historial de modelos}, escribe parte del nombre, la versión o el identificador de ejecución en \textbf{Nombre, versión o Run ID...}.
 \item Espera la actualización automática del listado y revisa las coincidencias. Usa \textbf{Limpiar filtros} si un filtro anterior oculta registros.
 \end{enumerate}
 
 \tema{Cómo filtrar entrenamientos por tipo, estado y fecha}
 
 \begin{enumerate}
-\item Abre \textbf{Administración $\rightarrow$ Historial Modelos}. Elige \textbf{Tipo de modelo} y \textbf{Estado}.
+\item Abre \textbf{Administración $\rightarrow$ Historial de modelos}. Elige \textbf{Tipo de modelo} y \textbf{Estado}.
 \item Acota el intervalo con \textbf{Desde} y \textbf{Hasta}, y espera a que se actualice el listado. La búsqueda muestra hasta 200 registros. Si falta una ejecución antigua, acota las fechas.
 \item Pulsa \textbf{Limpiar filtros} para retirar las restricciones.
 \end{enumerate}
 
-\pantalla{36}{277bp 383bp 0bp 42bp}{96}{Entrenamientos de clasificación guardados en el intervalo seleccionado.}
+\pantalla{36}{0bp 0bp 0bp 0bp}{96}{Historial filtrado por la tarea de predicción.}
 
-\tema{Cómo interpretar SUCCESS, FAILED y RUNNING}
+\tema{Cómo interpretar el estado del guardado}
 
-\textbf{SUCCESS} indica guardado satisfactorio. \textbf{FAILED} señala un fallo. Abre \textbf{Ver} para consultar el error antes de repetir. \textbf{RUNNING} indica que aún no figura un cierre. Actualiza la búsqueda y comprueba el catálogo antes de enviar otra solicitud de guardado.
+\textbf{Guardado} indica guardado satisfactorio. \textbf{Fallido} señala un fallo. Abre \textbf{Ver} para consultar el error antes de repetir. \textbf{En curso} indica que aún no figura un cierre. Actualiza la búsqueda y comprueba el catálogo antes de enviar otra solicitud de guardado.
 
 \newpage
 \tema{Cómo consultar los detalles de un entrenamiento}
 
 \begin{enumerate}
-\item En \textbf{Historial Modelos}, pulsa la fila o \textbf{Ver}.
-\item Comprueba autor, versión, datos de entrada, filas, variables, objetivo y duración cuando estén disponibles.
+\item En \textbf{Historial de modelos}, pulsa la fila o \textbf{Ver}.
+\item Lee los comentarios del investigador para identificar el cambio y su motivo. Algunas versiones antiguas carecen de notas. Abre \textbf{Datos de la ejecución}. Comprueba autor, versión, datos de entrada, filas, variables, objetivo y duración cuando estén disponibles.
 \item Consulta \textbf{Métricas y resultados} e \textbf{Hiperparámetros}. Despliega \textbf{Datos técnicos (JSON)} para ver los valores originales. Si falló el guardado, conserva el mensaje y el Run ID.
 \end{enumerate}
 
 \tema{Cómo localizar los datos utilizados en un entrenamiento}
 
 \begin{enumerate}
-\item En el detalle de \textbf{Historial Modelos}, busca \textbf{Dataset Base}.
-\item Pulsa el nombre enlazado para abrir \textbf{Gestión de Archivos}. Comprueba el nombre destacado y el identificador.
+\item En el detalle de \textbf{Historial de modelos}, despliega \textbf{Datos de la ejecución} y busca \textbf{Conjunto de datos}.
+\item Pulsa el nombre enlazado para abrir \textbf{Archivos}. Comprueba el nombre destacado y el identificador.
 \item Si no aparece un enlace, busca el nombre en \textbf{Procesados}. Si el conjunto ya no está disponible, consulta al responsable del entrenamiento.
 \end{enumerate}
 
-\pantalla{37}{0bp 0bp 0bp 0bp}{115}{Datos de origen, parámetros y métricas de una versión de predicción.}
+\pantalla{37}{0bp 0bp 0bp 0bp}{130}{Comentario del investigador, métricas e hiperparámetros de la versión v2.}
 
 \newpage
 \tema{Cómo comparar dos versiones del mismo modelo}
 
 \begin{enumerate}
-\item En \textbf{Administración $\rightarrow$ Historial Modelos}, busca el modelo y pulsa \textbf{Ver} en una ejecución con estado \textbf{SUCCESS}.
+\item En \textbf{Administración $\rightarrow$ Historial de modelos}, busca el modelo y pulsa \textbf{Ver} en una ejecución con estado \textbf{Guardado}.
 \item Pulsa \textbf{Comparar versiones}. Elige la versión de referencia en \textbf{A} y la que quieres evaluar en \textbf{B}. Puedes invertirlas con el botón de las dos flechas.
-\item Lee la columna \textbf{Cambio}. El cálculo resta A de B antes de redondear. Si la exactitud pasa del 80\,\% al 85\,\%, el cambio es de 5 puntos porcentuales (pp). Un MAE menor indica menos error.
+\item Elige la métrica del gráfico para contrastar ambos valores. Lee la columna \textbf{Cambio}. El cálculo resta A de B antes de redondear. Si la exactitud pasa del 80\,\% al 85\,\%, el cambio es de 5 puntos porcentuales (pp). Un MAE menor indica menos error.
 \item Revisa \textbf{Datos e hiperparámetros}. Comprueba el objetivo, las filas, las variables y el reparto de prueba. Si aparece una advertencia, verifica las condiciones antes de atribuir la diferencia al algoritmo.
 \end{enumerate}
 
-\pantalla{37a}{0bp 0bp 0bp 0bp}{123}{Comparación de regresión lineal y Ridge en Ocupacion-Practica.}
+\pantalla{37a}{0bp 0bp 0bp 0bp}{123}{Comparación del bosque aleatorio y la regresión Ridge de Ocupacion-Practica.}
 
 Si solo hay una versión, guarda otro entrenamiento con la opción \textbf{Existente} y selecciona el mismo modelo. El historial compara versiones guardadas correctamente, aunque los filtros oculten alguna de ellas.
 

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { getComparableVersions } from "../../services/ModelosService";
+import { getComparableVersions, getTrainingRun } from "../../services/ModelosService";
 import VersionComparison from "./VersionComparison";
 
 jest.mock("../../services/ModelosService");
@@ -17,6 +17,7 @@ const makeRun = (id, metrics, props = {}) => ({
 });
 
 function openComparison(rows) {
+  getTrainingRun.mockImplementation(async id => rows.find(row => row.run_id === id));
   getComparableVersions.mockResolvedValueOnce(rows);
   render(<VersionComparison run={rows[0]} />);
   fireEvent.click(screen.getByText("Comparar versiones"));
@@ -43,6 +44,7 @@ test("un error menor mejora y los datos diferentes anulan la valoración", async
   expect(screen.getAllByText("Mejora")).toHaveLength(1);
   fireEvent.change(screen.getByRole("combobox", { name: /Referencia/ }), { target: { value: "2" } });
   screen.getByRole("alert");
+  await screen.findAllByText(/Esta versión no incluye/);
   expect(screen.queryByText("Mejora")).toBeNull();
 });
 
@@ -62,4 +64,29 @@ test("una sola versión ofrece instrucciones para guardar otra", async () => {
   openComparison([makeRun(1, {})]);
   await screen.findByText(/Solo hay una versión/);
   expect(screen.queryByRole("table")).toBeNull();
+});
+
+test("recupera solo el detalle de A y B, conserva la matriz al intercambiar y carga una tercera versión", async () => {
+  getTrainingRun.mockClear();
+  const rows = [3,2,1].map(id => makeRun(id, { accuracy: .8 }));
+  openComparison(rows);
+  getTrainingRun.mockImplementation(async id => ({...rows.find(r => r.run_id === id),
+    metrics: { accuracy:.8, confusion_matrix:{labels:["A","B"],matrix:[[id,0],[0,1]]} }}));
+  await screen.findByText(/4 de 4 aciertos/);
+  screen.getByText(/3 de 3 aciertos/);
+  expect(getTrainingRun).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByLabelText("Intercambiar versiones"));
+  expect(getTrainingRun).toHaveBeenCalledTimes(2);
+  fireEvent.change(screen.getByRole("combobox", {name:/Referencia/}), {target:{value:"2"}});
+  await screen.findByText(/2 de 2 aciertos/);
+  expect(screen.queryByText(/4 de 4 aciertos/)).toBeNull();
+  expect(getTrainingRun).toHaveBeenCalledTimes(3);
+});
+
+test("conserva la tabla y evita mostrar datos de otra versión al fallar el detalle", async () => {
+  openComparison([makeRun(2, {accuracy:.8}), makeRun(1,{accuracy:.7})]);
+  getTrainingRun.mockResolvedValueOnce(makeRun(3,{accuracy:.5}));
+  await screen.findByText(/No se pudo cargar el gráfico/);
+  screen.getByText("+10 pp");
+  expect(screen.queryByText("50%")).toBeNull();
 });

@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 
 const router = express.Router();
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || "dev_secret_cambialo";
+const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 const ACCESS_TTL = process.env.JWT_ACCESS_TTL || "8h";
 
 router.post("/login", async (req, res) => {

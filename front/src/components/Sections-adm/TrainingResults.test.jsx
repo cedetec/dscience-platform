@@ -37,3 +37,23 @@ test("distingue estados y evita dibujar matrices incompletas", () => {
   rerender(<TrainingResults run={{ metrics: { confusion_matrix: { labels: [0], matrix: [] } } }} />);
   screen.getByText(/Matriz incompleta/);
 });
+
+test("la matriz calcula porcentajes por clase y permite inspeccionar errores", () => {
+  render(<TrainingResults run={{algoritmo:"classification",metrics:{
+    accuracy:.75, confusion_matrix:{labels:["A","B"],matrix:[[3,1],[2,6]]}
+  }}}/>);
+  fireEvent.click(screen.getByText("% por fila"));
+  const cell = screen.getByRole("button",{name:"A como B: 1"});
+  expect(cell).toHaveTextContent("25%");
+  fireEvent.click(cell);
+  screen.getByText(/Casos de «A» clasificados como «B»/);
+});
+
+test("datos históricos parciales no generan puntos ni métricas inventadas", () => {
+  render(<TrainingResults run={{algoritmo:"prediction", metrics:{
+    r2_score:-1, scatter_data:[{real:4,pred:null}]
+  }}}/>);
+  screen.getByText("-1");
+  screen.getByText(/no incluye los datos necesarios/);
+  expect(screen.queryByText("Diagnóstico de errores")).toBeNull();
+});

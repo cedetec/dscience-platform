@@ -1,3 +1,4 @@
+import { ArrowUp } from "lucide-react";
 import React, { Component } from "react";
 
 class ChatInput extends Component {
@@ -23,11 +24,12 @@ class ChatInput extends Component {
           className="chat-text"
           placeholder={placeholder || "Escribe un mensaje..."}
           value={text}
+          maxLength={1600}
           disabled={disabled}
           onChange={(e) => this.setState({ text: e.target.value })}
         />
         <button className="send-btn" disabled={disabled} title="Enviar" type="submit">
-          ▶
+          <ArrowUp size={18}/>
         </button>
       </form>
     );

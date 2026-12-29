@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Columns2, X } from "lucide-react";
-import { getComparableVersions } from "../../services/ModelosService";
+import EvaluationVisuals from "./EvaluationVisuals";
+import { getTrainingRun, getComparableVersions } from "../../services/ModelosService";
 import { configuration, format, indicators, parameter, params } from "./trainingMetrics";
 import "./VersionComparison.css";
 
-const lowerBetter = new Set(["mae", "mse", "davies_bouldin", "duration"]);
-const descriptive = new Set(["n_clusters", "n_noise", "noise_ratio"]);
+const lowerBetter = new Set(["mae", "mse", "davies_bouldin", "duration", "bic", "aic", "inertia"]);
+const descriptive = new Set(["n_clusters", "n_noise", "noise_ratio", "bias"]);
 const number = value => value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
 const date = value => value ? new Date(value).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—";
 
@@ -105,8 +106,73 @@ function ComparisonTable({ a, b }) {
   );
 }
 
+function VersionChart({ versions, pair }) {
+  const choices = indicators.filter(([key]) =>
+    versions.filter(row => number(row.metrics[key]) !== null).length >= 2);
+  const [chosen, setChosen] = useState("");
+  if (!choices.length) return null;
+  const [key, label, , percent] = choices.find(([id]) => id === chosen) || choices[0];
+  const series = versions.map(row => number(row.metrics[key]));
+  const values = series.filter(value => value !== null);
+  const min = Math.min(0, ...values);
+  const max = percent ? 1 : Math.max(0, ...values);
+  const position = value => 100 * (value - min) / (max - min || 1);
+
+  return <section className="version-chart" aria-label="Evolución por versión">
+    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <h4 className="h6 fw-bold m-0">Evolución por versión</h4>
+      <select className="form-select w-auto" aria-label="Métrica del gráfico" value={key}
+        onChange={event => setChosen(event.target.value)}>
+        {choices.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+      </select>
+    </div>
+    <div className="version-series">
+      {versions.map((row, index) => {
+        const value = series[index];
+        if (value === null) return null;
+        return <div className="series-row" key={row.version_id} title={label}>
+          <span>{row.version}</span>
+          <div className="series-track" aria-hidden="true">
+            <i style={{ left: position(Math.min(0, value)) + "%",
+              width: Math.abs(position(value) - position(0)) + "%",
+              opacity: pair.includes(index) ? 1 : .4 }} />
+          </div>
+          <strong>{format(value, percent)}</strong>
+        </div>;
+      })}
+    </div>
+  </section>;
+}
+
+function VersionEvaluation({ row, side, cache }) {
+  const [detail, setDetail] = useState(() => cache.get(row.run_id));
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (detail) return;
+    const controller = new AbortController();
+    getTrainingRun(row.run_id, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      if (String(data?.version_id) !== String(row.version_id) ||
+          String(data?.run_id) !== String(row.run_id)) throw new Error();
+      cache.set(row.run_id, data);
+      setDetail(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError("No se pudo cargar el gráfico. Vuelve a abrir la comparación.");
+    });
+    return () => controller.abort();
+  }, [row, detail, cache]);
+  const title = side + " · " + row.version;
+  return <article className="evaluation" aria-label={title}>
+    <div><b>{title}</b> · {parameter("algorithm", row.config.algorithm, row.algoritmo)}
+      <small className="d-block">{row.dataset_name}</small></div>
+    <EvaluationVisuals task={row.algoritmo} metrics={detail?.metrics || row.metrics}
+      summary={row} config={row.config} pending={!detail && !error} error={error}/>
+  </article>;
+}
+
 function ComparisonDialog({ run, onClose }) {
   const dialog = useRef(null);
+  const cache = useRef(new Map());
   const [versions, setVersions] = useState(null);
   const [error, setError] = useState("");
   const [pair, setPair] = useState([0, 1]);
@@ -161,6 +227,11 @@ function ComparisonDialog({ run, onClose }) {
               <button className="btn btn-outline-primary" onClick={() => setPair([pair[1], pair[0]])}
                 title="Intercambiar versiones" aria-label="Intercambiar versiones"><ArrowLeftRight size={18}/></button>
             </div>
+            <div className="vc-evaluations">
+              {pair.map((index, side) => <VersionEvaluation key={versions[index].run_id}
+                row={versions[index]} side={side ? "B" : "A"} cache={cache.current}/>)}
+            </div>
+            <VersionChart versions={versions} pair={pair}/>
             <ComparisonTable a={versions[pair[0]]} b={versions[pair[1]]}/>
           </>
         )}

@@ -1,4 +1,8 @@
 export const indicators = [
+  ["bias", "Sesgo medio", "Estimación menos valor real"],
+  ["inertia", "Inercia", "Dispersión dentro de los grupos"],
+  ["bic", "BIC", "Ajuste penalizado por complejidad"],
+  ["aic", "AIC", "Criterio de información de Akaike"],
   ["accuracy", "Exactitud", "Proporción de aciertos", true],
   ["f1_macro", "F1 macro", "Equilibrio entre precisión y sensibilidad", true],
   ["precision_macro", "Precisión macro", "Aciertos entre las predicciones de cada clase", true],

@@ -1,3 +1,4 @@
+import InferenceNote from "./InferenceNote";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -7,10 +8,13 @@ import {
   FileText,
   ChevronDown,
 } from "lucide-react";
+import { inferenceFailure } from "../../../services/executionMessages";
 import { inferirModelo } from "../../../services/ModelosService";
 import * as XLSX from "xlsx";
 
 export default function InferenceClassification({ model, onBack }) {
+  const [error, setError] = useState(null);
+  const [note, setNote] = useState("");
   const [file, setFile] = useState(null);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -20,12 +24,13 @@ export default function InferenceClassification({ model, onBack }) {
 
   const safeModelName = useMemo(() => {
     const base = (model?.nombre_modelo ?? "modelo").toString().trim();
-    return base.replace(/[^\w\-]+/g, "_").slice(0, 80);
+    return base.replace(/[^\w-]+/g, "_").slice(0, 80);
   }, [model]);
 
   const handlePredict = async () => {
     if (!file) return;
 
+    setError(null);
     setLoading(true);
     setResults(null);
     setStats(null);
@@ -33,13 +38,14 @@ export default function InferenceClassification({ model, onBack }) {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("execution_note", note.trim());
       formData.append("version_id", model.id);
       const userStr = localStorage.getItem("user");
       if (userStr) {
         const currentUser = JSON.parse(userStr);
         formData.append("usuario_id", currentUser.id);
       } else {
-        alert("Tu sesión ha expirado, por favor inicia sesión nuevamente.");
+        setError("Vuelve a iniciar sesión para ejecutar la clasificación.");
         return;
       }
       const res = await inferirModelo(formData);
@@ -56,7 +62,7 @@ export default function InferenceClassification({ model, onBack }) {
         setStats(counts);
       }
     } catch (e) {
-      alert("Error en clasificación: " + (e?.message ?? "desconocido"));
+      setError(inferenceFailure(e));
     } finally {
       setLoading(false);
     }
@@ -202,7 +208,7 @@ export default function InferenceClassification({ model, onBack }) {
         onClick={onBack}
         className="btn btn-link text-decoration-none mb-3 p-0 text-muted d-flex align-items-center gap-2"
       >
-        <ArrowLeft size={18} /> Volver a mis modelos
+        <ArrowLeft size={18} /> Volver a modelos
       </button>
 
       <div className="card border-0 shadow-sm p-4 mb-4 border-start border-4 border-warning">
@@ -218,15 +224,17 @@ export default function InferenceClassification({ model, onBack }) {
           <span className="badge bg-light text-muted border">{model.version}</span>
         </div>
 
-        <div className="d-flex gap-3 align-items-end mt-4">
+        <div className="d-flex flex-column flex-sm-row gap-3 align-items-stretch align-items-sm-end mt-4">
           <div className="flex-grow-1">
             <label className="form-label small fw-bold text-muted">
-              Archivo de Entrada (CSV/Excel)
+              Archivo de entrada (CSV o XLSX)
             </label>
             <input
               type="file"
+              aria-label="Archivo de entrada"
+              disabled={loading}
               className="form-control"
-              onChange={(e) => setFile(e.target.files[0])}
+              onChange={(e) => { setFile(e.target.files[0]); setError(null); setResults(null); setStats(null); }}
               accept=".csv,.xlsx"
             />
           </div>
@@ -242,9 +250,12 @@ export default function InferenceClassification({ model, onBack }) {
             )}
           </button>
         </div>
+        <InferenceNote note={note} onChange={setNote} disabled={loading} />
       </div>
 
-      {results && (
+      {error && <p className="alert alert-danger" role="alert">{error}</p>}
+      {results?.length === 0 && <p className="alert alert-warning" role="status">No hay resultados para mostrar. Revisa que el archivo tenga filas debajo de los encabezados.</p>}
+      {results?.length > 0 && (
         <div className="animate__animated animate__fadeIn">
           {stats && (
             <div className="d-flex gap-3 mb-3 overflow-auto">

@@ -2,6 +2,9 @@ import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 import request from "supertest";
 import express from "express";
 import { Readable } from "stream";
+import jwt from "jsonwebtoken";
+process.env.JWT_ACCESS_SECRET ||= "modelos-test-secret";
+const token = jwt.sign({ sub: 7, rol_id: 2 }, process.env.JWT_ACCESS_SECRET);
 
 const poolMock = { query: jest.fn(), connect: jest.fn() };
 const axiosFn = jest.fn();
@@ -31,7 +34,7 @@ describe("POST /api/modelos/clustering (SSE)", () => {
     axiosFn.mockResolvedValueOnce({ data: sseStream });
 
     const res = await request(app)
-      .post("/api/modelos/clustering")
+      .post("/api/modelos/clustering").set("Authorization", "Bearer " + token)
       .send({ documento_id_sql: 1 });
 
     expect(res.status).toBe(200);

@@ -635,3 +635,9 @@
     font-size: 11px;
   }
 }
+
+.rag-model-used { display: block; margin-top: .5rem; color: #526380; font-size: .72rem; }
+.rag-citations { margin-top: .5rem; display: grid; gap: .35rem; font-size: .8rem; }
+.rag-citations details { background: #f4f7fe; border: 1px solid #dce5f2; border-radius: .45rem; padding: .4rem .55rem; }
+.rag-citations summary { color: #264c86; cursor: pointer; }
+.rag-citations p { white-space: pre-wrap; margin: .3rem 0 0; }

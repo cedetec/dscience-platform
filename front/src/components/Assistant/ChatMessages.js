@@ -16,7 +16,7 @@ class ChatMessages extends Component {
     return (
       <div className="chat-messages">
         {messages.map(m => (
-          <MessageBubble key={m.id} role={m.role} content={m.content} />
+          <MessageBubble key={m.id} role={m.role} content={m.content} sources={m.sources} model={m.model} retrieval={m.retrieval} />
         ))}
         <div ref={this.endRef} />
       </div>

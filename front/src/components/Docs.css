@@ -1,0 +1,56 @@
+.docs-library {
+  width: min(1240px, 92%);
+  margin: auto;
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+}
+.docs-library h1 { font-weight: 720; font-size: clamp(2rem, 3vw, 2.6rem); margin-bottom: 2rem; }
+.docs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.docs-grid article {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.docs-cover { display: grid; place-items: center; background: var(--tint); padding: 1.4rem; }
+.docs-cover img { width: 100%; max-width: 180px; box-shadow: 0 8px 20px #14234324; }
+.docs-description { display: flex; flex-direction: column; padding: 1.75rem; }
+.docs-description h2 { font-size: 1.55rem; font-weight: 690; margin-bottom: 1rem; }
+.docs-description p, .docs-description small { color: var(--muted); }
+.docs-description small { margin-top: auto; padding-block: .6rem 1rem; }
+.docs-authors { font-size: .9rem; }
+.docs-actions, .docs-bar, .docs-bar a, .docs-reference, .docs-actions .btn {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  text-decoration: none;
+}
+.docs-actions, .docs-bar { flex-wrap: wrap; }
+.docs-actions .btn { font-size: .94rem; padding: .7rem .9rem; }
+.docs-reference, .docs-bar > a { width: fit-content; font-weight: 600; color: var(--accent); }
+.docs-reference { margin-top: 2rem; }
+.docs-reference:hover, .docs-bar > a:hover { text-decoration: underline; }
+.docs-reader { height: calc(100dvh - var(--dscience-header-height)); display: flex; flex-direction: column; }
+.docs-bar { padding: .9rem 3%; justify-content: space-between; gap: 1rem; }
+.docs-bar h1 { font-size: 1.25rem; font-weight: 650; margin: 0; }
+.docs-reader object { width: 100%; flex: 1; min-height: 0; }
+.docs-reader object p { padding: 2rem; text-align: center; }
+#root:has(.chat-panel) .docs-reader { width: calc(100% - 440px); }
+#root:has(.chat-panel) .docs-library { margin-left: 3%; width: calc(94% - 440px); }
+#root:has(.chat-panel) .docs-grid { grid-template-columns: 1fr; }
+@media (max-width: 1320px) {
+  #root:has(.chat-panel) :is(.docs-reader,.docs-library) { width: auto; margin-inline: auto; }
+}
+@media (max-width: 1200px) {
+  .docs-grid { grid-template-columns: 1fr; }
+  .docs-cover img { max-width: 154px; }
+}
+@media (max-width: 640px) {
+  .docs-grid article { grid-template-columns: 1fr; }
+  .docs-cover img { max-width: 122px; }
+  .docs-description { padding: 1.2rem; }
+  .docs-actions .btn { padding: .65rem; font-size: .88rem; }
+  .docs-bar { gap: .65rem; }
+  .docs-bar h1 { font-size: 1rem; }
+}

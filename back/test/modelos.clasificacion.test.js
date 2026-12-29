@@ -2,6 +2,9 @@ import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 import request from "supertest";
 import express from "express";
 import { Readable } from "stream";
+import jwt from "jsonwebtoken";
+process.env.JWT_ACCESS_SECRET ||= "modelos-test-secret";
+const token = jwt.sign({ sub: 7, rol_id: 2 }, process.env.JWT_ACCESS_SECRET);
 
 const poolMock = { query: jest.fn(), connect: jest.fn() };
 
@@ -33,7 +36,7 @@ describe("POST /api/modelos/classification (SSE)", () => {
     axiosFn.mockResolvedValueOnce({ data: sseStream });
 
     const res = await request(app)
-      .post("/api/modelos/classification")
+      .post("/api/modelos/classification").set("Authorization", "Bearer " + token)
       .send({ documento_id_sql: 1, algo: "rf" });
 
     expect(res.status).toBe(200);
@@ -52,7 +55,7 @@ describe("POST /api/modelos/classification (SSE)", () => {
     axiosFn.mockRejectedValueOnce(new Error("service down"));
 
     const res = await request(app)
-      .post("/api/modelos/classification")
+      .post("/api/modelos/classification").set("Authorization", "Bearer " + token)
       .send({ documento_id_sql: 1 });
 
     expect(res.status).toBe(200);

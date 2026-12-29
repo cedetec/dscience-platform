@@ -12,7 +12,7 @@
 
 \begin{enumerate}
 \item En \textbf{Administración $\rightarrow$ Clasificación}, elige un conjunto preparado para clasificación.
-\item Comprueba \textbf{Columna Objetivo (Target)} y confirma que contiene las clases conocidas. Si la categoría es incorrecta, crea otra versión en \textbf{Pre-Procesamiento}.
+\item Comprueba \textbf{Columna Objetivo (Target)} y confirma que contiene las clases conocidas. Si la categoría es incorrecta, crea otra versión en \textbf{Preprocesamiento}.
 \item Revisa que las clases tengan suficientes ejemplos. Una categoría con un único registro puede impedir guardar la versión.
 \end{enumerate}
 
@@ -33,7 +33,7 @@
 \item Pulsa \textbf{Iniciar Entrenamiento}. Consulta \textbf{Importancia Variables} si está disponible para ver qué entradas tuvieron más peso.
 \end{enumerate}
 
-\pantalla{28}{280bp 170bp 0bp 42bp}{96}{Clasificación con Random Forest y profundidad sin límite.}
+\pantalla{28}{0bp 0bp 0bp 0bp}{96}{Clasificación con Random Forest y profundidad sin límite.}
 
 \tema{Cómo entrenar una máquina de vectores de soporte}
 
@@ -64,7 +64,7 @@ En \textbf{Configuración}, elige el algoritmo para revelar sus campos. C contro
 \item Si aparece un error de clases o vecinos, revisa el reparto y el número de ejemplos de cada clase antes de repetir.
 \end{enumerate}
 
-\pantalla{29}{430bp 155bp 20bp 602bp}{96}{Exactitud, F1 y Recall del clasificador de envíos.}
+\pantalla{29}{0bp 0bp 0bp 0bp}{96}{Exactitud, F1 y Recall del clasificador de envíos.}
 
 \tema{Cómo interpretar las métricas de clasificación}
 
@@ -76,19 +76,20 @@ En \textbf{Clasificación}, compara el resultado final con otros entrenamientos 
 \tema{Cómo consultar e interpretar la matriz de confusión}
 
 \begin{enumerate}
-\item En \textbf{Administración $\rightarrow$ Historial Modelos}, busca un clasificador guardado y pulsa \textbf{Ver}.
+\item En \textbf{Administración $\rightarrow$ Historial de modelos}, busca un clasificador guardado y pulsa \textbf{Ver}.
 \item En \textbf{Métricas y resultados}, revisa los porcentajes y busca la \textbf{Matriz de confusión}. El encabezado indica cuántos casos se clasificaron correctamente.
 \item Cada fila representa la clase real y cada columna la predicha. La diagonal muestra los aciertos. Las celdas en ámbar indican errores. Si falta la matriz, comprueba los datos técnicos del guardado.
 \end{enumerate}
 
-Ejemplo con clases 0 y 1. Una primera fila [8, 2] indica que ocho casos reales de clase 0 se identificaron correctamente y dos se confundieron con la clase 1. Una segunda fila [1, 9] representa un error y nueve aciertos de clase 1.
+En la figura 30, la primera fila [6, 0] indica que el modelo reconoció los seis envíos de clase 0. La segunda fila [1, 5] indica que confundió un envío de clase 1 y acertó los otros cinco. En total acertó 11 de 12 casos.
 
-\pantalla{30}{0bp 0bp 0bp 0bp}{108}{Orden de las clases y matriz de confusión en el detalle guardado.}
+\pantalla{30}{0bp 0bp 0bp 0bp}{110}{Orden de las clases y matriz de confusión en el detalle guardado.}
 
 \tema{Cómo guardar un modelo de clasificación}
 
 \begin{enumerate}
 \item Al terminar \textbf{Clasificación}, pulsa \textbf{Guardar Modelo}.
 \item Selecciona \textbf{Nuevo} y asigna un nombre único, o elige un clasificador \textbf{Existente} para agregar una versión.
+\item Describe qué incluye el modelo y por qué se creó. Para una versión adicional explica el cambio y su motivo. Ambos campos son obligatorios.
 \item Pulsa \textbf{Confirmar} y localiza la versión en \textbf{Inferencia $\rightarrow$ Clasificación}. Conserva la correspondencia entre códigos y categorías.
 \end{enumerate}

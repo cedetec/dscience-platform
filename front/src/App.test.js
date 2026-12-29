@@ -18,7 +18,7 @@ afterEach(() => {
 
 test("la portada ofrece el acceso a D-Science", () => {
   render(<App />);
-  expect(screen.getByRole("link", { name: /iniciar sesión/i })).toHaveAttribute("href", "/login");
+  expect(screen.getAllByRole("link", { name: /iniciar sesión/i })[0]).toHaveAttribute("href", "/login");
 });
 
 test("un investigador puede consultar un resultado desde el historial", async () => {
@@ -26,6 +26,7 @@ test("un investigador puede consultar un resultado desde el historial", async ()
   getTrainingRuns.mockResolvedValue([run]);
   getTrainingRun.mockResolvedValue({ ...run, metrics: '{"mae":2.5}' });
   localStorage.setItem("user", JSON.stringify({ nombre: "Ana", rol_id: 2 }));
+  localStorage.setItem("token", "test-session");
   localStorage.setItem("lastSelectedMenu", "history");
   window.history.replaceState({}, "", "/admin");
   render(<App />);

@@ -3,7 +3,7 @@
 
 \tema{Qué formatos admite cada funcionalidad}
 
-Para cargar tablas en \textbf{Ingresar Docs} y ejecutar inferencias, usa CSV o Excel de tipo XLSX. La zona de carga también permite seleccionar textos, imágenes y PDF para algunas vistas previas. Esos formatos no generan tablas de entrenamiento. Convierte libros XLS antiguos a XLSX.
+Para cargar tablas en \textbf{Ingesta} y ejecutar inferencias, usa CSV o Excel de tipo XLSX. La zona de carga también permite seleccionar textos, imágenes y PDF para algunas vistas previas. Esos formatos no generan tablas de entrenamiento. Convierte libros XLS antiguos a XLSX.
 
 \tema{Cómo preparar un archivo CSV}
 
@@ -18,7 +18,7 @@ Para cargar tablas en \textbf{Ingresar Docs} y ejecutar inferencias, usa CSV o E
 \begin{enumerate}
 \item Pon la tabla en la primera hoja, empezando en la celda A1. Elimina títulos adicionales, celdas combinadas y filas de totales.
 \item Comprueba que las fechas, números y categorías tengan un formato uniforme. Sustituye fórmulas por sus valores en una copia de trabajo.
-\item Guarda como \textbf{Libro de Excel (.xlsx)}. Si la vista previa de Ingresar Docs no está disponible, revisa la primera hoja directamente en Excel.
+\item Guarda como \textbf{Libro de Excel (.xlsx)}. Si la vista previa de Ingesta no está disponible, revisa la primera hoja directamente en Excel.
 \end{enumerate}
 
 \newpage
@@ -26,7 +26,7 @@ Para cargar tablas en \textbf{Ingresar Docs} y ejecutar inferencias, usa CSV o E
 
 Asigna un solo significado a cada columna. Por ejemplo, \textbf{peso\_kg} contiene kilogramos para todas las filas. Evita espacios al final del encabezado, nombres repetidos y unidades mezcladas. Guarda una copia de la cabecera que utilizarás para nuevos datos.
 
-\pantalla{12}{0bp 230bp 412bp 128bp}{80}{Primeras filas de envios.csv en una hoja de cálculo.}
+\pantalla{12}{0bp 0bp 0bp 0bp}{80}{Vista previa de envios.csv en Ingesta.}
 
 \tema{Cómo identificar variables numéricas y categóricas}
 
@@ -47,7 +47,7 @@ Formula la pregunta que debe responder el modelo. Si quieres estimar ventas, la 
 
 \tema{Límites de tamaño por pantalla}
 
-\textbf{Ingresar Docs} valida hasta 1 000 MB por archivo. \textbf{Predicción Numérica} acepta hasta 20 MB y \textbf{Clustering} aplica un límite de 25 MB para inferencia. \textbf{Clasificación} no muestra un máximo equivalente. El servidor puede imponer límites menores. Si una carga falla, prueba una muestra pequeña con los mismos encabezados.
+\textbf{Ingesta} valida hasta 1 000 MB por archivo. \textbf{Predicción Numérica} acepta hasta 20 MB y \textbf{Clustering} aplica un límite de 25 MB para inferencia. \textbf{Clasificación} no muestra un máximo equivalente. El servidor puede imponer límites menores. Si una carga falla, prueba una muestra pequeña con los mismos encabezados.
 
 \tema{Ejemplos de tablas para cada tarea}
 

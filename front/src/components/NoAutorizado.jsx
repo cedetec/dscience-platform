@@ -3,9 +3,9 @@ import React from 'react';
 function Admin_reportes() {
   // Colores extraídos aproximados de tu imagen para asegurar consistencia
   const themeColors = {
-    purplePrimary: '#4f3cc9', // El morado de las barras/botón activo
+    purplePrimary: '#304d9a', // El morado de las barras/botón activo
     purpleLight: '#eef2ff',   // Un fondo muy suave para el icono
-    textDark: '#1e293b',      // El color oscuro del sidebar/títulos
+    textDark: 'var(--ink)',      // El color oscuro del sidebar/títulos
   };
 
   return (

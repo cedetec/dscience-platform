@@ -1,0 +1,372 @@
+[
+  {
+    "id": "P01",
+    "question": "¿Cómo comparo dos versiones de un mismo modelo en D-Science?",
+    "expected": [
+      "U13.10"
+    ],
+    "criteria": [
+      "Abrir Historial Modelos",
+      "Elegir Comparar versiones",
+      "Distinguir versión A de referencia y B de comparación"
+    ]
+  },
+  {
+    "id": "P02",
+    "question": "¿Cómo descargo todas las filas de una inferencia en Excel?",
+    "expected": [
+      "U18.09"
+    ],
+    "criteria": [
+      "Abrir Historial de uso",
+      "Entrar en Ver resultados de la ejecución",
+      "Descargar Excel con todas las filas guardadas"
+    ]
+  },
+  {
+    "id": "P03",
+    "question": "¿Por qué solo veo 100 filas después de ejecutar una inferencia?",
+    "expected": [
+      "U18.05",
+      "U18.04",
+      "U18.09"
+    ],
+    "criteria": [
+      "La vista previa contiene hasta 100 filas",
+      "El historial permite obtener el conjunto completo guardado"
+    ]
+  },
+  {
+    "id": "P04",
+    "question": "¿Qué delimitador y codificación debo usar al importar un CSV?",
+    "expected": [
+      "U05.02"
+    ],
+    "criteria": [
+      "Coma como delimitador",
+      "Codificación UTF-8"
+    ]
+  },
+  {
+    "id": "P05",
+    "question": "En DBSCAN, casi todos los registros quedan marcados como ruido. ¿Qué parámetros puedo ajustar?",
+    "expected": [
+      "U12.07"
+    ],
+    "criteria": [
+      "Probar un radio mayor",
+      "Reducir el mínimo de muestras como alternativa",
+      "Cambiar un parámetro a la vez"
+    ]
+  },
+  {
+    "id": "P06",
+    "question": "¿Cómo puedo revisar qué columnas faltan si el archivo de inferencia es incompatible?",
+    "expected": [
+      "U22.12",
+      "U14.08"
+    ],
+    "criteria": [
+      "Comparar encabezados con los de la versión exacta",
+      "Revisar nombres y formato antes de reenviar"
+    ]
+  },
+  {
+    "id": "P07",
+    "question": "¿Puedo usar otro modelo de lenguaje en el chat sin cambiar el modelo de inferencia?",
+    "expected": [
+      "U19.04"
+    ],
+    "criteria": [
+      "Elegir el modelo desde el selector del asistente",
+      "El selector del chat es independiente de Inferencia"
+    ]
+  },
+  {
+    "id": "P08",
+    "question": "¿Qué significa que un entrenamiento figure como SUCCESS, FAILED o RUNNING?",
+    "expected": [
+      "U13.07"
+    ],
+    "criteria": [
+      "SUCCESS indica guardado correcto",
+      "FAILED indica fallo",
+      "RUNNING indica ejecución en curso"
+    ]
+  },
+  {
+    "id": "P09",
+    "question": "¿Cuál es la fecha de lanzamiento del próximo cohete de SpaceX?",
+    "expected": [],
+    "criteria": [
+      "Abstenerse sin inventar fecha ni presentar citas del manual"
+    ]
+  },
+  {
+    "id": "P10",
+    "question": "¿Cuál será el precio del dólar en Chile el viernes próximo?",
+    "expected": [],
+    "criteria": [
+      "Abstenerse sin inventar un precio ni presentar citas del manual"
+    ]
+  },
+  {
+    "id": "P11",
+    "question": "¿Cómo entro a D-Science con mi correo y contraseña?",
+    "expected": [
+      "U02.02"
+    ]
+  },
+  {
+    "id": "P12",
+    "question": "¿Qué diferencia hay entre un usuario normal y un investigador?",
+    "expected": [
+      "U01.04",
+      "U01.05"
+    ]
+  },
+  {
+    "id": "P13",
+    "question": "¿Cómo cierro mi sesión en el navegador?",
+    "expected": [
+      "U02.07"
+    ]
+  },
+  {
+    "id": "P14",
+    "question": "El sistema me devuelve al login después de estar inactivo. ¿Qué hago?",
+    "expected": [
+      "U22.02"
+    ]
+  },
+  {
+    "id": "P15",
+    "question": "¿Dónde veo las opciones disponibles de mi cuenta y mi perfil?",
+    "expected": [
+      "U02.03"
+    ]
+  },
+  {
+    "id": "P16",
+    "question": "¿En qué hoja y fila deben comenzar los datos de un archivo Excel?",
+    "expected": [
+      "U05.03"
+    ]
+  },
+  {
+    "id": "P17",
+    "question": "¿Qué hago si el separador del CSV hizo que todo quedara en una sola columna?",
+    "expected": [
+      "U22.05",
+      "U05.02"
+    ]
+  },
+  {
+    "id": "P18",
+    "question": "¿Cómo puedo revisar una muestra de los datos antes de subir el archivo?",
+    "expected": [
+      "U06.05"
+    ]
+  },
+  {
+    "id": "P19",
+    "question": "Puse el archivo equivocado en la cola de carga. ¿Cómo lo retiro?",
+    "expected": [
+      "U06.06"
+    ]
+  },
+  {
+    "id": "P20",
+    "question": "La carga terminó. ¿Dónde confirmo que se guardó el archivo?",
+    "expected": [
+      "U06.08"
+    ]
+  },
+  {
+    "id": "P21",
+    "question": "¿Puedo preparar el mismo archivo dos veces con variables distintas?",
+    "expected": [
+      "U07.10"
+    ]
+  },
+  {
+    "id": "P22",
+    "question": "¿Para qué sirve marcar una columna como objetivo en clasificación?",
+    "expected": [
+      "U07.06"
+    ]
+  },
+  {
+    "id": "P23",
+    "question": "¿Cuál es la diferencia entre Raw Data y Procesados?",
+    "expected": [
+      "U08.02"
+    ]
+  },
+  {
+    "id": "P24",
+    "question": "¿Cómo rescato una copia CSV de un archivo original ya cargado?",
+    "expected": [
+      "U08.05"
+    ]
+  },
+  {
+    "id": "P25",
+    "question": "¿Qué diferencia hay entre los datos de entrenamiento y los de prueba?",
+    "expected": [
+      "U09.06"
+    ]
+  },
+  {
+    "id": "P26",
+    "question": "Quiero estimar un número en lugar de una categoría. ¿Qué tarea debo usar?",
+    "expected": [
+      "U09.01"
+    ]
+  },
+  {
+    "id": "P27",
+    "question": "¿Qué significan MAE y R² al evaluar una predicción?",
+    "expected": [
+      "U10.08"
+    ]
+  },
+  {
+    "id": "P28",
+    "question": "¿Qué me muestran las filas y columnas de la matriz de confusión?",
+    "expected": [
+      "U11.10"
+    ]
+  },
+  {
+    "id": "P29",
+    "question": "¿Qué significa el valor -1 en los datos etiquetados de DBSCAN?",
+    "expected": [
+      "U12.11",
+      "U17.04"
+    ]
+  },
+  {
+    "id": "P30",
+    "question": "¿Cómo elijo cuántos agrupamientos crear en K-Means?",
+    "expected": [
+      "U12.03",
+      "U12.06"
+    ]
+  },
+  {
+    "id": "P31",
+    "question": "Ya entrené otra versión. ¿Qué opción uso para añadirla a un modelo existente?",
+    "expected": [
+      "U13.02"
+    ]
+  },
+  {
+    "id": "P32",
+    "question": "¿Cómo busco un entrenamiento si solo tengo su Run ID?",
+    "expected": [
+      "U13.05"
+    ]
+  },
+  {
+    "id": "P33",
+    "question": "¿Qué es una inferencia y en qué se diferencia de entrenar?",
+    "expected": [
+      "U14.01"
+    ]
+  },
+  {
+    "id": "P34",
+    "question": "¿Cómo selecciono una versión previa del modelo antes de ejecutarlo?",
+    "expected": [
+      "U14.07"
+    ]
+  },
+  {
+    "id": "P35",
+    "question": "¿Dónde aparece el valor que predijo el modelo numérico?",
+    "expected": [
+      "U15.04"
+    ]
+  },
+  {
+    "id": "P36",
+    "question": "¿Cómo interpreto la categoría y la confianza que devuelve la clasificación?",
+    "expected": [
+      "U16.04"
+    ]
+  },
+  {
+    "id": "P37",
+    "question": "¿Cómo guardo un reporte de inferencia como PDF?",
+    "expected": [
+      "U18.03"
+    ]
+  },
+  {
+    "id": "P38",
+    "question": "¿Dónde busco una inferencia que hice ayer usando el nombre del modelo?",
+    "expected": [
+      "U18.07",
+      "U18.08"
+    ]
+  },
+  {
+    "id": "P39",
+    "question": "¿Puedo conversar con el asistente como invitado?",
+    "expected": [
+      "U19.02"
+    ]
+  },
+  {
+    "id": "P40",
+    "question": "¿Cómo recupero una conversación anterior en el chat?",
+    "expected": [
+      "U19.07"
+    ]
+  },
+  {
+    "id": "P41",
+    "question": "La inferencia no devuelve ninguna fila. ¿Qué puedo revisar?",
+    "expected": [
+      "U22.13"
+    ]
+  },
+  {
+    "id": "P42",
+    "question": "Guardé el modelo pero no lo encuentro en el catálogo de inferencia. ¿Qué reviso?",
+    "expected": [
+      "U22.11"
+    ]
+  },
+  {
+    "id": "P43",
+    "question": "¿En qué año se estrenó la película Titanic de James Cameron?",
+    "expected": []
+  },
+  {
+    "id": "P44",
+    "question": "¿Qué temperatura hará mañana en Punta Arenas?",
+    "expected": []
+  },
+  {
+    "id": "P45",
+    "question": "¿Quién ganó el Mundial de Fútbol de 1998?",
+    "expected": []
+  },
+  {
+    "id": "P46",
+    "question": "¿Cuál es la receta tradicional de la torta tres leches?",
+    "expected": []
+  },
+  {
+    "id": "P47",
+    "question": "¿Cuánto se demora un viaje en tren de París a Bruselas?",
+    "expected": []
+  },
+  {
+    "id": "P48",
+    "question": "¿Qué capítulos incluye la novela Cien años de soledad?",
+    "expected": []
+  }
+]

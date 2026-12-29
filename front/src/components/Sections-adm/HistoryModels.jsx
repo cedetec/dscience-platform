@@ -1,3 +1,5 @@
+import "./HistoryModels.css";
+import { trainingFailure } from "../../services/executionMessages";
 import { format } from "./trainingMetrics";
 import VersionComparison from "./VersionComparison";
 import TrainingResults from "./TrainingResults";
@@ -7,15 +9,7 @@ import { getTrainingRuns, getTrainingRun } from "../../services/ModelosService";
 
 const BadgeAlg = ({ alg }) => {
   const a = String(alg ?? "").toLowerCase();
-  const cls =
-    a === "prediction"
-      ? "bg-primary"
-      : a === "classification"
-      ? "bg-warning text-dark"
-      : a === "clustering"
-      ? "bg-success"
-      : "bg-secondary";
-  return <span className={`badge ${cls} text-uppercase`}>{a || "—"}</span>;
+  return <span className="badge algorithm-label">{{ prediction: "Predicción", classification: "Clasificación", clustering: "Agrupamiento" }[a] || "—"}</span>;
 };
 
 const BadgeStatus = ({ status }) => {
@@ -28,7 +22,7 @@ const BadgeStatus = ({ status }) => {
       : s === "RUNNING"
       ? "bg-warning text-dark"
       : "bg-secondary";
-  return <span className={`badge ${cls}`}>Estado: {s || "—"}</span>;
+  return <span className={`badge ${cls}`}>{{ SUCCESS: "Guardado", FAILED: "Fallido", RUNNING: "En curso" }[s] || "Sin estado"}</span>;
 };
 
 const safeJson = (v) => {
@@ -83,9 +77,9 @@ export default function AdminTrainingHistory({ onNavigate }) {
       const rows = data ?? [];
       setRuns(rows);
       setSelectedRunId(id => rows.some(r => r.run_id === id) ? id : null);
-      setDetail(null);
-      latestRequest.current++;
-      setDetailLoading(false);
+      // La lista omite los puntos. Conserva el detalle completo de una versión ya guardada.
+      setDetail(previous => previous?.status === "SUCCESS" && rows.some(row =>
+        row.run_id === previous.run_id && row.version_id === previous.version_id) ? previous : null);
     } catch (e) {
       if (request !== listRequest.current) return;
       console.error(e);
@@ -118,7 +112,7 @@ export default function AdminTrainingHistory({ onNavigate }) {
   }, [fetchRuns]);
 
   useEffect(() => {
-    if (detail && window.matchMedia?.("(max-width: 991px)").matches) {
+    if (detail && window.matchMedia?.("(max-width: 1199px)").matches) {
       detailPanel.current?.scrollIntoView({ block: "start" });
     }
   }, [detail]);
@@ -151,10 +145,10 @@ export default function AdminTrainingHistory({ onNavigate }) {
   }, [detail, selectedRow, selectedRunId]);
 
   return (
-    <div className="container-fluid py-4" style={{ maxWidth: 1600 }}>
+    <div className="container-fluid py-4 training-history" style={{ maxWidth: 1600 }}>
       <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
         <div>
-          <h2 className="fw-bold mb-1">Historial de Entrenamientos / Modelos</h2>
+          <h2 className="fw-bold mb-1">Historial de entrenamientos</h2>
           <p className="text-muted mb-0">
             Filtra por tipo y fecha, y revisa hiperparámetros y métricas.
           </p>
@@ -172,25 +166,27 @@ export default function AdminTrainingHistory({ onNavigate }) {
 
       {/* Barra de filtros */}
       <div className="card border-0 shadow-sm p-3 mb-4">
-        <div className="row g-3 align-items-end">
-          <div className="col-md-5">
-            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+        <div className="history-filters">
+          <div className="history-filter">
+            <label htmlFor="history-query" className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <Search size={14} /> Buscar
             </label>
             <input
               className="form-control"
               placeholder="Nombre, versión o Run ID..."
+              id="history-query"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
 
-          <div className="col-md-3">
-            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+          <div className="history-filter">
+            <label htmlFor="history-algFilter" className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <Filter size={14} /> Tipo de modelo
             </label>
             <select
               className="form-select"
+              id="history-algFilter"
               value={algFilter}
               onChange={(e) => setAlgFilter(e.target.value)}
             >
@@ -200,40 +196,43 @@ export default function AdminTrainingHistory({ onNavigate }) {
               <option value="clustering">Clustering</option>
             </select>
           </div>
-          <div className="col-md-2">
-            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+          <div className="history-filter">
+            <label htmlFor="history-statusFilter" className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <Filter size={14} /> Estado
             </label>
             <select
               className="form-select"
+              id="history-statusFilter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="all">Todos</option>
-              <option value="SUCCESS">SUCCESS</option>
-              <option value="FAILED">FAILED</option>
-              <option value="RUNNING">RUNNING</option>
+              <option value="SUCCESS">Guardado</option>
+              <option value="FAILED">Fallido</option>
+              <option value="RUNNING">En curso</option>
             </select>
           </div>
-          <div className="col-md-2">
-            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+          <div className="history-filter">
+            <label htmlFor="history-dateFrom" className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <CalendarDays size={14} /> Desde
             </label>
             <input
               type="date"
               className="form-control"
+              id="history-dateFrom"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
             />
           </div>
 
-          <div className="col-md-2">
-            <label className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
+          <div className="history-filter">
+            <label htmlFor="history-dateTo" className="form-label small fw-bold text-muted d-flex align-items-center gap-2">
               <CalendarDays size={14} /> Hasta
             </label>
             <input
               type="date"
               className="form-control"
+              id="history-dateTo"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
             />
@@ -273,7 +272,7 @@ export default function AdminTrainingHistory({ onNavigate }) {
 
       <div className="row g-4">
         {/* LISTA */}
-        <div className="col-lg-7">
+        <div className={detailView ? "col-xl-5 run-index" : "col-12"}>
           <div className="card border-0 shadow-sm">
             <div className="card-body p-0">
               {loading ? (
@@ -281,13 +280,13 @@ export default function AdminTrainingHistory({ onNavigate }) {
               ) : runs.length === 0 ? (
                 <div className="p-5 text-center text-muted">No hay registros para los filtros aplicados.</div>
               ) : (
-                <div className="table-responsive">
+                <div className="table-responsive history-table">
                   <table className="table table-hover align-middle mb-0">
                     <thead className="table-light">
                       <tr>
                         <th>Modelo</th>
                         <th>Tipo</th>
-                        <th>Versión</th>
+                        <th>Versión y estado</th>
                         <th>Usuario</th>
                         <th>Inicio</th>
                         <th className="text-end">Acción</th>
@@ -303,15 +302,15 @@ export default function AdminTrainingHistory({ onNavigate }) {
                         >
                           <td>
                             <div className="fw-bold text-truncate" style={{ maxWidth: 250 }}>
-                              {r.nombre_modelo ?? "—"}
+                              {r.nombre_modelo || safeJson(r.request_payload)?.nombreModelo || "Entrenamiento sin nombre"}
                             </div>
-                            <small className="text-muted">Run ID: {r.run_id}</small>
+                            <small className="text-muted">Ejecución {r.run_id}</small>
                           </td>
                           <td><BadgeAlg alg={r.algoritmo} /></td>
                           <td>
                             <span className="badge bg-light text-muted border">
-                              {r.version ?? "—"}
-                            </span>
+                              {r.version ?? "Sin versión"}
+                            </span><div className="mt-1"><BadgeStatus status={r.status} /></div>
                           </td>
                           
                           <td>
@@ -324,7 +323,7 @@ export default function AdminTrainingHistory({ onNavigate }) {
                           </td>
 
                           <td className="text-muted small">
-                            {r.started_at ? new Date(r.started_at).toLocaleString() : "—"}
+                            {r.started_at ? new Date(r.started_at).toLocaleString("es-CL") : "—"}
                           </td>
                           <td className="text-end">
                             <button
@@ -348,8 +347,8 @@ export default function AdminTrainingHistory({ onNavigate }) {
         </div>
 
         {/* DETALLE */}
-        <div ref={detailPanel} className="col-lg-5" style={{ scrollMarginTop: 80 }}>
-          <div className="card border-0 shadow-sm h-100">
+        <div ref={detailPanel} className={detailView ? "col-xl-7" : "d-none"} style={{ scrollMarginTop: 80 }}>
+          <div className="card border-0 shadow-sm">
             <div className="card-body text-start text-break">
               {!detailView ? (
                 <div className="text-center text-muted py-5">
@@ -361,10 +360,10 @@ export default function AdminTrainingHistory({ onNavigate }) {
                 <>
                   <div className="d-flex justify-content-between align-items-start mb-3">
                     <div>
-                      <h4 className="fw-bold mb-1">{detailView.nombre_modelo ?? "—"}</h4>
+                      <h4 className="fw-bold mb-1">{detailView.nombre_modelo || detailView.request_payload?.nombreModelo || "Entrenamiento sin nombre"}</h4>
                       <div className="d-flex align-items-center gap-2 flex-wrap">
                         <BadgeAlg alg={detailView.algoritmo} />
-                        <span className="badge bg-light text-muted border">{detailView.version ?? "—"}</span>
+                        <span className="badge bg-light text-muted border">{detailView.version ?? "Sin versión guardada"}</span>
                         <BadgeStatus status={detailView.status} />
                       </div>
                     </div>
@@ -377,82 +376,49 @@ export default function AdminTrainingHistory({ onNavigate }) {
                     <VersionComparison key={detailView.run_id} run={detailView} />
                   )}
 
-                  <div className="row g-3 mb-3">
-                    <div className="col-md-6">
-                      <div className="small text-muted">Inicio</div>
-                      <div className="fw-semibold">
-                        {detailView.started_at ? new Date(detailView.started_at).toLocaleString() : "—"}
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="small text-muted">Fin</div>
-                      <div className="fw-semibold">
-                        {detailView.ended_at ? new Date(detailView.ended_at).toLocaleString() : "—"}
-                      </div>
-                    </div>
+                  {detailView.status === "FAILED" && (() => {
+                    const { title, action } = trainingFailure(detailView.error_message);
+                    return <div className="alert alert-danger small" role="alert">
+                      <strong>{title}</strong>
+                      <p className="mb-1">{action}</p>
+                      <span>Ejecución {detailView.run_id}</span>
+                    </div>;
+                  })()}
 
-                    <div className="col-12">
-                      <div className="small text-muted">Realizado por</div>
-                      <div className="fw-semibold text-primary d-flex align-items-center gap-2">
-                        <User size={16} /> 
-                        {detailView.creador_nombre 
-                            ? `${detailView.creador_nombre} (${detailView.creador_email})` 
-                            : "Sistema / Desconocido"}
-                      </div>
-                    </div>
-
-                    <div className="col-md-12 mt-2">
-                      <div className="small text-muted">Dataset Base</div>
-                      <div className="mt-1">
-                        {/* Botón Clickeable como enlace al Gestor de Archivos */}
-                        {onNavigate && detailView.dataset_name ? (
-    <button 
-        onClick={() => onNavigate("archivos", { 
-            highlightDataset: detailView.dataset_name,
-            datasetId: detailView.dataset_path  // o el id que tengas disponible
-        })}
-        className="btn btn-link p-0 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1"
-        title="Ver en Data Lake Manager"
-    >
-        {detailView.dataset_name}
-        <ExternalLink size={14} />
-    </button>
-) : (
-    <span className="fw-semibold">{detailView.dataset_name ?? "No disponible"}</span>
-)}
-                      </div>
-
-                      {detailView.dataset_path && (
-                        <div className="text-muted small text-truncate mt-1" title={detailView.dataset_path}>
-                          Path/ID: <span className="font-monospace">{detailView.dataset_path}</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="col-md-6">
-                      <div className="small text-muted">Filas / Variables</div>
-                      <div className="fw-semibold">
-                        {(detailView.n_rows ?? "—") + " / " + (detailView.n_features ?? "—")}
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="small text-muted">Objetivo</div>
-                      <div className="fw-semibold">{detailView.target_column || "—"}</div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="small text-muted">Duración</div>
-                      <div className="fw-semibold">
-                        {detailView.duration_sec != null ? `${format(Number(detailView.duration_sec))} s` : "No disponible"}
-                      </div>
-                    </div>
-                  </div>
-
-                  {detailView.error_message && (
-                    <div className="alert alert-danger small">
-                      <b>Error:</b> {detailView.error_message}
-                    </div>
+                  {(detailView.version_changes || detailView.version_reason) && (
+                    <section className="border rounded p-3 mb-3 small" aria-label="Comentario de versión">
+                      <h5 className="h6 mb-2">Comentario de versión</h5>
+                      {detailView.version_changes && <><strong>Qué cambió</strong>
+                        <p className="mb-2" style={{ whiteSpace: "pre-wrap" }}>{detailView.version_changes}</p></>}
+                      {detailView.version_reason && <><strong>Por qué</strong>
+                        <p className="mb-0" style={{ whiteSpace: "pre-wrap" }}>{detailView.version_reason}</p></>}
+                    </section>
                   )}
 
-                  <TrainingResults key={detailView.run_id} run={detailView} />
+                  {detailView.status !== "FAILED" && <TrainingResults key={detailView.run_id} run={detailView} />}
+
+                  <details className="history-context mt-3" open={detailView.status === "FAILED" ? undefined : true}>
+                    <summary>Datos de la ejecución</summary>
+                    <dl>
+                      <div><dt>Entrenado por</dt><dd>{detailView.creador_nombre || "Sistema"}</dd></div>
+                      {detailView.started_at && <div><dt>Inicio</dt><dd>{new Date(detailView.started_at).toLocaleString("es-CL")}</dd></div>}
+                      {detailView.duration_sec != null && <div><dt>Duración</dt><dd>{format(Number(detailView.duration_sec))} s</dd></div>}
+                      {detailView.dataset_name && <div><dt>Conjunto de datos</dt><dd>
+                        {onNavigate ? <button type="button" className="btn btn-link p-0 text-start"
+                          onClick={() => onNavigate("archivos", { highlightDataset: detailView.dataset_name, datasetId: detailView.dataset_path })}>
+                          {detailView.dataset_name} <ExternalLink size={14} />
+                        </button> : detailView.dataset_name}
+                      </dd></div>}
+                      {detailView.n_rows != null && <div><dt>Filas / Variables</dt><dd>{detailView.n_rows} / {detailView.n_features ?? "—"}</dd></div>}
+                      {detailView.target_column && <div><dt>Objetivo</dt><dd>{detailView.target_column}</dd></div>}
+                    </dl>
+                  </details>
+                  {detailView.status === "FAILED" && detailView.hyper && (
+                    <details className="history-context mt-2">
+                      <summary>Configuración del intento</summary>
+                      <TrainingResults key={detailView.run_id} run={detailView} />
+                    </details>
+                  )}
                 </>
               )}
             </div>

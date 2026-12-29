@@ -1,0 +1,28 @@
+.inference-history-table th, .inference-history-table td { text-align: left; padding: .7rem .85rem; }
+.inference-note, .inference-note-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.inference-note-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 8rem; }
+.inference-detail {
+  max-height: 92dvh;
+  width: min(1000px, 96vw);
+  border: 0;
+  border-radius: .75rem;
+  padding: 0;
+  color: #1e293b;
+  text-align: left;
+}
+.inference-detail::backdrop { background: #0f172a85; }
+.inference-detail-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.inference-detail-table { max-height: 44vh; overflow: auto; border: 1px solid #e2e8f0; }
+.inference-detail-table thead { position: sticky; top: 0; }
+.inference-detail-table th { white-space: nowrap; background: #f1f5f9; }
+.inference-detail-table td { overflow-wrap: anywhere; min-width: 6rem; max-width: 22rem; }

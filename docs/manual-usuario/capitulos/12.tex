@@ -40,7 +40,7 @@
 \item Pulsa \textbf{Iniciar Entrenamiento}. Revisa los perfiles y la separación de los grupos en el mapa.
 \end{enumerate}
 
-\pantalla{31}{280bp 150bp 0bp 40bp}{96}{Parámetros de vecindad y densidad de DBSCAN.}
+\pantalla{31}{0bp 0bp 0bp 0bp}{96}{Parámetros de vecindad y densidad de DBSCAN.}
 
 \tema{Cómo definir grupos e iteraciones en K-Means y GMM}
 
@@ -59,7 +59,7 @@ En \textbf{Clustering $\rightarrow$ DBSCAN}, revisa los registros marcados como 
 
 \textbf{Grupos} indica cuántos grupos se encontraron sin contar el ruido de DBSCAN. \textbf{Silhouette} próximo a 1 sugiere separación, cerca de 0 indica solapamiento y un valor negativo sugiere asignaciones dudosas. Si hay menos de dos grupos, un cero puede indicar que no se pudo calcular la medida.
 
-Si \textbf{Historial Modelos} presenta Davies-Bouldin, un valor menor suele indicar grupos más separados. Compara la inercia solo entre ajustes de K-Means sobre la misma tabla. En otros métodos el monitor puede reflejar una medida diferente.
+Si \textbf{Historial de modelos} presenta Davies-Bouldin, un valor menor suele indicar grupos más separados. Compara la inercia solo entre ajustes de K-Means sobre la misma tabla. En otros métodos el monitor puede reflejar una medida diferente.
 
 \tema{Cómo leer el Mapa de Clusters (PCA)}
 
@@ -68,7 +68,7 @@ Si \textbf{Historial Modelos} presenta Davies-Bouldin, un valor menor suele indi
 \item Compara el mapa con los perfiles. La proyección resume varias columnas en dos ejes y representa hasta 1 000 puntos. La distancia visible puede ocultar diferencias del conjunto completo.
 \end{enumerate}
 
-\pantalla{32}{695bp 126bp 30bp 463bp}{96}{Tres grupos en el mapa de tiendas y su índice de silueta.}
+\pantalla{32}{0bp 0bp 0bp 0bp}{96}{Tres grupos en el mapa de tiendas y su índice de silueta.}
 
 \newpage
 \tema{Cómo asignar nombres a los grupos}
@@ -79,7 +79,7 @@ Si \textbf{Historial Modelos} presenta Davies-Bouldin, un valor menor suele indi
 \item Pulsa la marca \textbf{Confirmar nombre} o Intro en cada campo. Confirma los nombres antes de exportar o guardar.
 \end{enumerate}
 
-\pantalla{33}{695bp 415bp 30bp 417bp}{96}{Edición y confirmación de etiquetas de grupo.}
+\pantalla{33}{0bp 0bp 0bp 0bp}{96}{Edición y confirmación de etiquetas de grupo.}
 
 \tema{Cómo revisar datos etiquetados}
 
@@ -102,7 +102,8 @@ Si \textbf{Historial Modelos} presenta Davies-Bouldin, un valor menor suele indi
 \begin{enumerate}
 \item Tras el entrenamiento, pulsa \textbf{Guardar Modelo} para K-Means o GMM, o \textbf{Guardar Config} para DBSCAN.
 \item Elige \textbf{Nuevo} e indica el nombre, o \textbf{Existente} y selecciona un modelo compatible.
-\item Pulsa \textbf{Confirmar Guardado}. Revisa la versión en \textbf{Historial Modelos} y comprueba su disponibilidad en el catálogo.
+\item Describe qué incluye el modelo y por qué se creó. Para una versión adicional explica el cambio y su motivo. Ambos campos son obligatorios.
+\item Pulsa \textbf{Confirmar Guardado}. Revisa la versión en \textbf{Historial de modelos} y comprueba su disponibilidad en el catálogo.
 \end{enumerate}
 
-\pantalla{34}{42bp 356bp 42bp 350bp}{96}{Guardado de Tiendas-Practica como modelo nuevo.}
+\pantalla{34}{0bp 0bp 0bp 0bp}{96}{Guardado de Tiendas-Practica como modelo nuevo.}

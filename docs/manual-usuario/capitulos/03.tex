@@ -1,18 +1,18 @@
 \clearpage
 \capitulo{Consulta del panel de administración}
 
-\tema{Cómo acceder a Home de Administración}
+\tema{Cómo acceder a Resumen de Administración}
 
 \begin{enumerate}
 \item Inicia sesión con una cuenta de investigador o administrador.
-\item Pulsa \textbf{Administración} y selecciona \textbf{Home} en el menú lateral, incluso si se abrió otra sección.
+\item Pulsa \textbf{Administración} y selecciona \textbf{Resumen} en el menú lateral, incluso si se abrió otra sección.
 \end{enumerate}
 
-\pantalla{07}{282bp 266bp 10bp 60bp}{96}{Indicadores de Home y estado general de los servicios.}
+\pantalla{07}{0bp 0bp 0bp 0bp}{96}{Indicadores de Resumen y estado general de los servicios.}
 
-\tema{Cómo interpretar los indicadores de Home}
+\tema{Cómo interpretar los indicadores de Resumen}
 
-Las tarjetas resumen cuentas, versiones de modelos, conjuntos de datos y estado general. Si aparece «Óptimo» pero una operación falla, consulta la fila del servicio correspondiente. Una tarjeta por sí sola no confirma que todas las funciones estén disponibles.
+Las tarjetas resumen cuentas, versiones de modelos, conjuntos de datos y estado general. «Activo» indica que los servicios monitorizados están en marcha. Si ves «Atención», consulta las filas de Infraestructura Docker. «Sin datos» indica que falta información para evaluar el estado.
 
 \tema{Cómo consultar las cantidades de usuarios, modelos y archivos}
 
@@ -26,17 +26,17 @@ Las tarjetas resumen cuentas, versiones de modelos, conjuntos de datos y estado 
 \tema{Cómo revisar el estado de los servicios}
 
 \begin{enumerate}
-\item En \textbf{Administración $\rightarrow$ Home}, busca la tabla de contenedores.
+\item En \textbf{Administración $\rightarrow$ Resumen}, busca la tabla de contenedores.
 \item Pulsa \textbf{Actualizar estado de contenedores}. La tabla también se actualiza aproximadamente cada diez segundos.
 \item Identifica el nombre del servicio y su estado. Si aparece detenido o la lista sigue vacía, anota la hora y la tarea que está fallando para informar al responsable.
 \end{enumerate}
 
-\pantalla{08}{0bp 0bp 0bp 0bp}{96}{Estado y consumo de CPU. Se ocultaron los puertos de la instancia.}
+\pantalla{08}{0bp 0bp 0bp 0bp}{96}{Estado, puertos y consumo de CPU y memoria de los servicios.}
 
 \tema{Cómo interpretar el consumo de recursos}
 
-En \textbf{Home}, CPU indica el uso del procesador en el momento de la consulta. Compara varias lecturas durante la misma operación. Si el consumo se mantiene alto y el sistema deja de responder, evita enviar la misma solicitud repetidamente.
+RAM indica la memoria usada por cada contenedor. En \textbf{Resumen}, CPU indica el uso del procesador en el momento de la consulta. Compara varias lecturas durante la misma operación. Si el consumo se mantiene alto y el sistema deja de responder, evita enviar la misma solicitud repetidamente.
 
-\tema{Cómo consultar los usuarios que muestra Home}
+\tema{Cómo consultar los usuarios que muestra Resumen}
 
 En \textbf{Últimos Usuarios} aparecen hasta cinco cuentas con su nombre, correo y rol. La lista no garantiza orden por fecha de alta. Para comprobar una cuenta concreta, el administrador puede abrir \textbf{Usuarios} y buscarla por correo.

@@ -1,0 +1,8 @@
+[
+  {"id":"S01","first":"¿Cómo comparo dos versiones de un mismo modelo?","follow":"¿Puedes resumir eso en una frase?","expected":["U13.10"],"action":"reused"},
+  {"id":"S02","first":"¿Cómo descargo todas las filas de una inferencia en Excel?","follow":"¿Puedes explicar eso en palabras más simples?","expected":["U18.09"],"action":"reused"},
+  {"id":"S03","first":"Mi archivo de inferencia tiene columnas incompatibles. ¿Qué hago?","follow":"¿Qué reviso primero ahí?","expected":["U22.12"],"action":"reused"},
+  {"id":"S04","first":"¿Cómo comparo dos versiones de un mismo modelo?","follow":"Cambiando de tema, ¿qué delimitador y codificación usa un CSV?","expected":["U05.02"],"action":"searched"},
+  {"id":"S05","first":"¿Cómo descargo todas las filas de una inferencia en Excel?","follow":"¿Cómo cierro la sesión en D-Science?","expected":["U02.07"],"action":"searched"},
+  {"id":"S06","first":"¿Cómo comparo dos versiones de un mismo modelo?","follow":"¿Y eso se puede exportar a PDF?","expected":["U13.10","U18.03"],"action":"searched"}
+]

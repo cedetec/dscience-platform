@@ -1,0 +1,35 @@
+--- a/microservices/rag/app.py
++++ b/microservices/rag/app.py
+@@ -314,15 +314,6 @@
+     return route, query.strip()[:480]
+ 
+ 
+-def platform_orientation(question):
+-    clean = question.casefold().strip(" ¿?¡!.")
+-    return bool(re.fullmatch(
+-        r"(?:hola[, ]+)?c[oó]mo (?:se usa|uso|se utiliza|utilizo|funciona) "
+-        r"(?:la plataforma|d[ -]?science)(?: de d[ -]?science)?",
+-        clean,
+-    ))
+-
+-
+ def answer(payload, routing=None):
+     question = payload.get("message", "")
+     model = payload.get("model")
+@@ -330,16 +321,6 @@
+         raise ValueError("Escribe una pregunta de hasta 1600 caracteres.")
+     if model not in {entry["name"] for entry in chat_models()}:
+         raise ValueError("Selecciona un modelo de chat disponible.")
+-    if platform_orientation(question) and INDEX:
+-        sources = INDEX.get_sections(["U01.01", "U01.06"])
+-        if len(sources) == 2:
+-            return {
+-                "reply": "Si ya tienes un modelo, abre **Inferencia**, elige su versión y carga tus datos [U01.01]. "
+-                         "Si necesitas crear uno y tienes acceso a **Administración**, carga y prepara una tabla, "
+-                         "entrena el modelo y guarda su versión. Después podrás aplicarla desde **Inferencia** [U01.06].",
+-                "sources": list(sources.values()), "model": model, "index_revision": INDEX.revision,
+-                "mode": "guided", "retrieval": "lookup", "routing": "orientation",
+-            }
+     previous = payload.get("previous_question", "")
+     previous = previous[-320:] if isinstance(previous, str) else ""
+     is_followup = followup(question) or (

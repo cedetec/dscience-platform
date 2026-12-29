@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ChatWidget from "./components/Assistant/ChatWidget";
@@ -11,9 +12,11 @@ import ProtectedAdm from "./components/ProtectedRouteAdm";
 import NoAutorizado from "./components/NoAutorizado";
 
 function App() {
+  const assistant = useRef(null);
+  const onAssistant = () => assistant.current?.toggleOpen();
   return (
     <Router>
-      <Navbar />
+      <Navbar onAssistant={onAssistant} />
 
       <Routes>
         <Route path="/" element={<Inicio />} />
@@ -36,10 +39,10 @@ function App() {
         />
         <Route path="/docs" element={<Docs />} />
         <Route path="/unauthorized" element={<NoAutorizado />} />
-        <Route path="*" element={<h1>Ruta no encontrada</h1>} />
+        <Route path="*" element={<main className="text-center p-5"><h1>Página no encontrada</h1><a href="/">Volver al inicio</a></main>} />
       </Routes>
 
-      <ChatWidget />
+      <ChatWidget ref={assistant} />
     </Router>
   );
 }

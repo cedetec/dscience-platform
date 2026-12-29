@@ -5,7 +5,7 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.training-results h5 {
+.training-results > h5 {
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -16,36 +16,8 @@
   padding-top: 1rem;
 }
 .training-results svg {color: #285ccc;}
-.training-indicators {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: .55rem;
-}
-.training-indicators > div {
-  background: #f4f7fe;
-  border-radius: .65rem;
-  padding: .75rem;
-  font-weight: 600;
-  font-size: .86rem;
-}
-.training-indicators strong {display:block; font-size:1.48rem; color:#194cb8;}
-.training-indicators small {display:block; font-weight:400; color:#495d78; line-height:1.32;}
-.training-matrix {overflow:auto; max-height:18rem; border:1px solid #dee5ee; border-radius:.6rem;}
-.training-matrix table {width:100%; border-collapse:separate; border-spacing:2px; text-align:center; font-size:.86rem;}
-.training-matrix th, .training-matrix td {padding:.45rem .65rem; min-width:4rem;}
-.training-matrix th {background:#f1f5fa; white-space:nowrap; position:sticky;}
-.training-matrix thead th {top:0; z-index:1;}
-.training-matrix th:first-child {left:0; max-width:11rem; white-space:normal;}
-.training-matrix thead th:first-child {z-index:2;}
-.training-matrix td {color:#63718a;}
-.training-matrix .hit {background:#daf5ee; color:#066451; font-weight:700;}
-.training-matrix .miss {background:#fff1dc; color:#89460c; font-weight:700;}
 .training-results dl > div {display:flex; justify-content:space-between; gap:.75rem; padding:.4rem 0; font-size:.88rem; border-bottom:1px solid #edf0f4;}
 .training-results dt {font-weight:400; color:#53657d;}
 .training-results dd {text-align:right; font-weight:600; margin:0;}
 .training-results summary {font-size:.86rem; color:#2854a5; padding:.45rem 0;}
 .training-results pre {max-height:18rem; background:#f5f7fa; padding:1rem; font-size:.78rem;}
-.training-indicators > div:last-child:nth-child(odd) {grid-column:1/-1;}
-@container (max-width: 285px) {
-  .training-indicators {grid-template-columns:1fr;}
-}

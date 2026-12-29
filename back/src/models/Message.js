@@ -13,6 +13,10 @@ const MessageSchema = new mongoose.Schema(
       enum: ["user", "assistant"],
       required: true,
     },
+    sources: { type: [{ _id: false, id: String, title: String, source: String, excerpt: String }], default: undefined },
+    model: String,
+    indexRevision: String,
+    retrieval: String,
     content: {
       type: String,
       required: true,

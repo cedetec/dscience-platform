@@ -3,9 +3,9 @@ import "../../styles/chatWidget.css";
 
 import ChatList from "./ChatList";
 import ChatWindow from "./ChatWindow";
-import FloatingChatButton from "./FloatingChatButton";
+import { History, X } from "lucide-react";
 
-import { loadDscienceAuth } from "../../services/dscienceAuthBridge";
+import { loadDscienceAuth, subscribeDscienceSession } from "../../services/dscienceAuthBridge";
 import {
   listAssistantChats,
   createAssistantChat,
@@ -18,92 +18,70 @@ function guestChat(id, title) {
   return { id, title };
 }
 
-function guestMessage(role, content) {
-  return {
-    id: `${role}-${Date.now()}-${Math.random()}`,
-    role,
-    content,
-    createdAt: new Date().toISOString(),
-  };
+const WELCOME = "¡Hola! Soy el asistente de D-Science. Puedo ayudarte a cargar datos, entrenar modelos o consultar resultados. ¿En qué te ayudo?";
+const OLD_WELCOME = "¡Hola! Soy tu asistente virtual. ¿En qué te puedo ayudar?";
+const INITIAL_MESSAGE = { id: "dscience-initial-welcome", role: "assistant", content: WELCOME };
+const GUEST_CHATS = () => [guestChat("welcome", "Bienvenida")];
+
+function displayMessages(messages) {
+  if (!messages?.length || messages[0].role === "user") {
+    return [INITIAL_MESSAGE, ...(messages || [])];
+  }
+  const [first, ...rest] = messages;
+  if (first.role === "assistant" && !first.model && first.content === OLD_WELCOME) {
+    return [{ ...first, content: WELCOME }, ...rest];
+  }
+  return messages;
 }
-
-const GUEST_CHATS = () => [
-  guestChat("welcome", "Bienvenida"),
-  guestChat("help", "Ayuda principal"),
-];
-
-const GUEST_MESSAGES = () => ({
-  welcome: [
-    guestMessage("user", "Hola, necesito ayuda"),
-    guestMessage("assistant", "¡Hola! Soy tu asistente virtual. ¿En qué te puedo ayudar?"),
-  ],
-  help: [guestMessage("assistant", "Cuéntame el problema y te ayudo.")],
-  prices: [guestMessage("assistant", "¿Sobre qué módulo quieres consultar?")],
-});
 
 class ChatWidget extends Component {
   constructor(props) {
     super(props);
 
     const { token, user } = loadDscienceAuth();
-    const isAuthenticated = !!token;
+    const isAuthenticated = Boolean(token && user);
     const userName = user?.name || user?.nombre || user?.email || "Invitado";
 
     this.state = {
       open: false,
+      showHistory: false,
       token: token || "",
       user: user || null,
       isAuthenticated,
       userName,
       models: [],
-      model: "GPT-4o",
+      model: "",
       chats: GUEST_CHATS(),
-      activeChatId: "welcome",
-      messagesByChat: GUEST_MESSAGES(),
+      activeChatId: isAuthenticated ? null : "welcome",
+      messagesByChat: {},
     };
   }
 
-  async componentDidMount() {
-    window.addEventListener("storage", this.handleStorageChange);
-    await this.loadModelsFromBackend();
-
-    const { token, user } = loadDscienceAuth();
-    if (token) {
-      const userName = user?.name || user?.nombre || user?.email || "Usuario";
-      this.setState({ token, user, isAuthenticated: true, userName }, () => {
-        this.loadAllChatsFromDb();
-      });
-    }
+  componentDidMount() {
+    this.unsubscribeSession = subscribeDscienceSession(this.syncSession);
+    this.loadModelsFromBackend();
+    if (this.state.isAuthenticated) this.loadAllChatsFromDb();
   }
 
   componentWillUnmount() {
-    window.removeEventListener("storage", this.handleStorageChange);
+    this.unsubscribeSession?.();
   }
 
-  handleStorageChange = (e) => {
-    if (e.key === "token" && e.newValue && !this.state.isAuthenticated) {
-      const { token, user } = loadDscienceAuth();
-      const userName = user?.name || user?.nombre || user?.email || "Usuario";
-      this.setState({ token, user, isAuthenticated: true, userName }, () => {
-        this.loadAllChatsFromDb();
-      });
-    }
-
-    if (e.key === "token" && !e.newValue && this.state.isAuthenticated) {
-      const keepModels = this.state.models;
-      const keepModel = keepModels.length ? keepModels[0] : "GPT-4o";
-      this.setState({
-        token: "",
-        user: null,
-        isAuthenticated: false,
-        userName: "Invitado",
-        models: keepModels,
-        model: keepModel,
-        chats: GUEST_CHATS(),
-        activeChatId: "welcome",
-        messagesByChat: GUEST_MESSAGES(),
-      });
-    }
+  syncSession = () => {
+    const { token, user } = loadDscienceAuth();
+    if (token === this.state.token) return;
+    const authenticated = Boolean(token && user);
+    this.setState({
+      token,
+      user,
+      isAuthenticated: authenticated,
+      userName: authenticated ? (user.name || user.nombre || user.email || "Usuario") : "Invitado",
+      chats: authenticated ? [] : GUEST_CHATS(),
+      activeChatId: authenticated ? null : "welcome",
+      messagesByChat: {},
+    }, () => {
+      if (authenticated) this.loadAllChatsFromDb();
+    });
   };
 
   loadModelsFromBackend = async () => {
@@ -113,7 +91,7 @@ class ChatWidget extends Component {
       this.setState((prev) => {
         const nextModel = names.length
           ? names.includes(prev.model) ? prev.model : names[0]
-          : prev.model;
+          : "";
         return { models: names, model: nextModel };
       });
     } catch (err) {
@@ -122,6 +100,7 @@ class ChatWidget extends Component {
   };
 
   loadAllChatsFromDb = async () => {
+    const token = this.state.token;
     try {
       const resp = await listAssistantChats();
       const mappedChats = (resp.chats || []).map((c) => ({ id: c._id, title: c.title }));
@@ -135,22 +114,30 @@ class ChatWidget extends Component {
             role: m.role,
             content: m.content,
             createdAt: m.createdAt,
+            sources: m.sources,
+            indexRevision: m.indexRevision,
+            retrieval: m.retrieval,
+            model: m.model,
           }));
         })
       );
 
+      if (this.state.token !== token) return;
       const firstChatId = mappedChats[0]?.id || null;
       this.setState({
-        chats: mappedChats.length ? mappedChats : GUEST_CHATS(),
-        activeChatId: firstChatId || "welcome",
-        messagesByChat: mappedChats.length ? messagesByChat : GUEST_MESSAGES(),
+        chats: mappedChats,
+        activeChatId: firstChatId,
+        messagesByChat,
       });
     } catch (err) {
       console.error("loadAllChatsFromDb:", err.message || err);
     }
   };
 
-  toggleOpen = () => this.setState((prev) => ({ open: !prev.open }));
+  toggleOpen = () => {
+    if (!this.state.open) this.loadModelsFromBackend();
+    this.setState((prev) => ({ open: !prev.open }));
+  };
   close = () => this.setState({ open: false });
 
   goLogin = () => {
@@ -161,11 +148,11 @@ class ChatWidget extends Component {
   setActiveChat = (chatId) => this.setState({ activeChatId: chatId });
   setModel = (model) => this.setState({ model });
 
-  setMessagesForActiveChat = (newMessages) => {
-    this.setState((prev) => ({
+  setMessagesForChat = (chatId, token, newMessages) => {
+    this.setState((prev) => prev.token !== token ? null : ({
       messagesByChat: {
         ...prev.messagesByChat,
-        [prev.activeChatId]: newMessages,
+        [chatId]: newMessages,
       },
     }));
   };
@@ -192,7 +179,7 @@ class ChatWidget extends Component {
       activeChatId: id,
       messagesByChat: {
         ...prev.messagesByChat,
-        [id]: [guestMessage("assistant", "Hola 👋 ¿en qué te ayudo?")],
+        [id]: [],
       },
     }));
   };
@@ -232,40 +219,42 @@ class ChatWidget extends Component {
 
         <div className="chat-header-actions">
           {!isAuthenticated && (
-            <button className="chat-small-btn" onClick={this.goLogin}>Login</button>
+            <button className="chat-small-btn" onClick={this.goLogin}>Ingresar</button>
           )}
-          <button className="chat-close" onClick={this.close} title="Cerrar">✕</button>
+          <button className="chat-close" title="Conversaciones" aria-expanded={this.state.showHistory}
+            onClick={() => this.setState(prev => ({ showHistory: !prev.showHistory }))}><History size={18}/></button>
+          <button className="chat-close" onClick={this.close} title="Cerrar"><X size={18}/></button>
         </div>
       </div>
     );
   }
 
   render() {
-    const { open, chats, activeChatId, messagesByChat, model, models, isAuthenticated, userName } =
+    const { open, chats, activeChatId, messagesByChat, model, models, isAuthenticated, userName, token } =
       this.state;
 
     return (
       <div className="chat-float-wrap">
-        {!open && <FloatingChatButton onClick={this.toggleOpen} />}
+
         {open && (
           <div className="chat-panel chat-panel-column">
             {this.renderHeader()}
             <div className="chat-panel-body">
               <div className="chat-layout">
-                <ChatList
+                {this.state.showHistory && <ChatList
                   chats={chats}
                   activeChatId={activeChatId}
-                  onSelect={this.setActiveChat}
-                  onNewChat={this.createNewChat}
+                  onSelect={id => { this.setActiveChat(id); this.setState({ showHistory: false }); }}
+                  onNewChat={() => { this.createNewChat(); this.setState({ showHistory: false }); }}
                   onRenameChat={this.onRenameChat}
-                />
+                />}
                 <ChatWindow
                   chatId={activeChatId}
                   model={model}
                   models={models}
-                  messages={messagesByChat[activeChatId] || []}
+                  messages={displayMessages(messagesByChat[activeChatId])}
                   onChangeModel={this.setModel}
-                  onMessagesUpdate={this.setMessagesForActiveChat}
+                  onMessagesUpdate={(updated) => this.setMessagesForChat(activeChatId, token, updated)}
                   isAuthenticated={isAuthenticated}
                   userName={userName}
                 />

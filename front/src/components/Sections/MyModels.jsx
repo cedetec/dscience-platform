@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Play, Box, Calendar, LayoutGrid, Search, Activity, Tag } from 'lucide-react';
+import { Play, LayoutGrid, Search, Activity } from 'lucide-react';
 import { getModelos } from '../../services/ModelosService';
 
 // Vistas de Inferencia
@@ -30,7 +30,7 @@ const useModels = () => {
                 setModels(all);
             } catch (e) {
                 console.error(e);
-                setError("Fallo al conectar con el servidor de modelos.");
+                setError("No pudimos cargar los modelos. Comprueba tu conexión y vuelve a intentarlo.");
             } finally {
                 setLoading(false);
             }
@@ -42,56 +42,50 @@ const useModels = () => {
 };
 
 // ==========================================
-// 2. Componente UI: Tarjeta de Modelo
-// ==========================================
-const ModelCard = ({ model, onSelect }) => {
-    
-    const translatedAlgorithms = {
-        'prediction': 'Predicción',
-        'classification': 'Clasificación',
-        'clustering': 'Clustering'
-    };
+const labels = {
+    prediction: "Predicción",
+    classification: "Clasificación",
+    clustering: "Clustering",
+};
 
-    const getBadgeStyle = (algo) => {
-        switch(algo) {
-            case 'prediction': return 'bg-info text-dark';
-            case 'classification': return 'bg-primary';
-            case 'clustering': return 'bg-secondary';
-            default: return 'bg-dark';
-        }
-    };
-
-    const algoritmoEnEspanol = translatedAlgorithms[model.algoritmo] || model.algoritmo;
-
+function ModelDirectory({ groups, onSelect }) {
+    const [selectedKey, setSelectedKey] = useState(null);
+    const [activeKey, versions] = groups.find(([key]) => key === selectedKey) || groups[0];
+    const model = versions[0];
     return (
-        <div className="card h-100 border-0 shadow-sm custom-hover-card">
-            <div className="card-body d-flex flex-column">
-                <div className="d-flex justify-content-between align-items-start mb-2">
-                    <span className={`badge ${getBadgeStyle(model.algoritmo)}`}>
-                        {algoritmoEnEspanol}
-                    </span>
-                    <span className="badge bg-light text-dark border">v{model.version}</span>
-                </div>
-                
-                <h5 className="card-title fw-bold text-truncate mb-3" title={model.nombre_modelo}>
-                    {model.nombre_modelo}
-                </h5>
-
-                <div className="mt-auto">
-                    <button 
-                        onClick={() => onSelect(model)} 
-                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center gap-2"
-                    >
-                        <Play size={16} /> Inicializar Inferencia
+        <div className="model-directory">
+            <nav className="model-index" aria-label="Modelos disponibles">
+                <h3>Modelos disponibles <small>({groups.length})</small></h3>
+                {groups.map(([key, rows]) => (
+                    <button key={key} aria-pressed={key === activeKey} onClick={() => setSelectedKey(key)}>
+                        <strong>{rows[0].nombre_modelo}</strong>
+                        <small>{labels[rows[0].algoritmo]} · {rows.length === 1 ? "1 versión" : rows.length + " versiones"}</small>
                     </button>
-                </div>
-            </div>
+                ))}
+            </nav>
+            <section className="version-list">
+                <small>{labels[model.algoritmo]}</small>
+                <h2>{model.nombre_modelo}</h2>
+                {versions.map((row, index) => (
+                    <div className="version-entry" key={row.id}>
+                        <div>
+                            <strong>{row.version}</strong>
+                            {index === 0 && <span className="badge">Más reciente</span>}
+                            {row.created_at && <small>{new Date(row.created_at).toLocaleString("es-CL", {
+                                dateStyle: "long", timeStyle: "short"
+                            })}</small>}
+                        </div>
+                        <button className={index === 0 ? "btn btn-primary" : "btn btn-light"}
+                            onClick={() => onSelect(row)}>
+                            <Play size={16} /> Ejecutar inferencia
+                        </button>
+                    </div>
+                ))}
+            </section>
         </div>
     );
-};
-// ==========================================
-// 3. Componente Principal: ModelHub
-// ==========================================
+}
+
 export default function ModelHub({ initialFilter = 'all' }) {
     const { models, loading, error } = useModels();
     const [selectedModel, setSelectedModel] = useState(null);
@@ -111,6 +105,16 @@ export default function ModelHub({ initialFilter = 'all' }) {
         });
     }, [models, filter, searchTerm]);
 
+    const groupedModels = useMemo(() => {
+        const groups = new Map();
+        filteredModels.forEach(model => {
+            const key = model.modelo_id == null ? "version-" + model.id : "model-" + model.modelo_id;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(model);
+        });
+        return [...groups.entries()];
+    }, [filteredModels]);
+
     // Renderizado de Inferencia 
     if (selectedModel) {
         const props = { model: selectedModel, onBack: () => setSelectedModel(null) };
@@ -126,11 +130,11 @@ export default function ModelHub({ initialFilter = 'all' }) {
         <div className="container-fluid py-4" style={{maxWidth: '1400px'}}>
             <div className="row mb-4 align-items-center">
                 <div className="col-md-6 mb-3 mb-md-0">
-                    <h2 className="h3 fw-bold mb-1 text-dark">Panel Inferencia</h2>
-                    <p className="text-muted mb-0">Explora y ejecuta inferencias en los modelos registrados.</p>
+                    <h2 className="h3 fw-bold mb-1 text-dark">Inferencia</h2>
+                    <p className="text-muted mb-0">Selecciona el modelo y la versión que usarás con tus datos.</p>
                 </div>
                 <div className="col-md-6">
-                    <div className="d-flex gap-2 justify-content-md-end">
+                    <div className="d-flex flex-wrap gap-2 justify-content-md-end">
                         <div className="input-group w-auto shadow-sm">
                             <span className="input-group-text bg-white border-end-0">
                                 <Search size={18} className="text-muted"/>
@@ -138,7 +142,7 @@ export default function ModelHub({ initialFilter = 'all' }) {
                             <input 
                                 type="text" 
                                 className="form-control border-start-0" 
-                                placeholder="Buscar modelo..."
+                                placeholder="Buscar modelo…" aria-label="Buscar modelo"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -146,10 +150,10 @@ export default function ModelHub({ initialFilter = 'all' }) {
                         {initialFilter === 'all' && (
                             <select 
                                 className="form-select w-auto shadow-sm" 
-                                value={filter} 
+                                aria-label="Tipo de modelo" value={filter}
                                 onChange={e => setFilter(e.target.value)}
                             >
-                                <option value="all">Todos los algoritmos</option>
+                                <option value="all">Todos los tipos</option>
                                 <option value="prediction">Predicción</option>
                                 <option value="classification">Clasificación</option>
                                 <option value="clustering">Clustering</option>
@@ -183,18 +187,12 @@ export default function ModelHub({ initialFilter = 'all' }) {
                         <LayoutGrid size={48} className="text-muted mb-3 opacity-50"/>
                         <h5 className="fw-bold">No se encontraron modelos</h5>
                         <p className="text-muted">Intenta cambiar los filtros de búsqueda.</p>
-                        <button className="btn btn-light" onClick={() => {setSearchTerm(''); setFilter('all');}}>
+                        <button className="btn btn-light" onClick={() => {setSearchTerm(''); setFilter(initialFilter);}}>
                             Limpiar Filtros
                         </button>
                     </div>
                 ) : (
-                    <div className="row g-4">
-                        {filteredModels.map(m => (
-                            <div key={m.id} className="col-sm-6 col-lg-4 col-xl-3">
-                                <ModelCard model={m} onSelect={setSelectedModel} />
-                            </div>
-                        ))}
-                    </div>
+                    <ModelDirectory groups={groupedModels} onSelect={setSelectedModel} />
                 )
             )}
         </div>

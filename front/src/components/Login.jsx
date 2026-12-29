@@ -1,3 +1,5 @@
+import ResearchWave from "./ResearchWave";
+import { hasDscienceSession, saveDscienceAuth } from "../services/dscienceAuthBridge";
 /**
  * @file Login.jsx
  * @brief Pantalla de autenticación utilizando estilos globales (Style.css).
@@ -20,9 +22,8 @@ function Login() {
 
   // Redirección automática si el usuario ya está autenticado
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      navigate("/dashboard");
+    if (hasDscienceSession()) {
+      navigate("/dashboard", { replace: true });
     }
   }, [navigate]);
 
@@ -40,14 +41,9 @@ function Login() {
 
       const data = await res.json();
 
-      if (res.ok && data.ok) {
-        setMensaje({ tipo: "exito", texto: "✅ Credenciales verificadas. Ingresando..." });
-        
-        // Guardar sesión
-        localStorage.setItem("user", JSON.stringify(data.user));
-        if (data.token) localStorage.setItem("token", data.token);
-
-        setTimeout(() => navigate("/dashboard"), 1500);
+      if (res.ok && data.ok && data.token && data.user) {
+        saveDscienceAuth({ token: data.token, user: data.user });
+        navigate("/dashboard", { replace: true });
       } else {
         setMensaje({ tipo: "error", texto: "❌ " + (data.msg || "Credenciales incorrectas") });
         setIsLoading(false);
@@ -61,17 +57,18 @@ function Login() {
 
   return (
     <div className="login-page">
+      <ResearchWave />
       <div className="login-card">
         
         {/* Encabezado */}
         <div className="login-header">
           <img
-            src="/logo192.png"
+            src="/dscience-mark.svg"
             alt="Logo D-Science"
             className="login-logo"
           />
           <h2>D-Science</h2>
-          <p className="subtitle">Plataforma de Investigación - Acceso</p>
+          <p className="subtitle">Accede a tu espacio de investigación.</p>
         </div>
 
         {/* Formulario */}

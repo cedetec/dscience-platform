@@ -1,0 +1,7 @@
+BEGIN;
+ALTER TABLE training_runs
+    ADD COLUMN IF NOT EXISTS version_changes VARCHAR(1000),
+    ADD COLUMN IF NOT EXISTS version_reason VARCHAR(1000);
+ALTER TABLE inferencias
+    ADD COLUMN IF NOT EXISTS execution_note VARCHAR(1000);
+COMMIT;

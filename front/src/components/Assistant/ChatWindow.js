@@ -3,13 +3,6 @@ import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
 import { sendAssistantMessage } from "../../services/assistantChatService";
 
-const TYPE_DELAY_MS = 18;
-const CHUNK = 2;
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 function makeId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
@@ -20,9 +13,9 @@ class ChatWindow extends Component {
   state = { sending: false };
 
   onSend = async (text) => {
-    const { model, messages, onMessagesUpdate, chatId, isAuthenticated } = this.props;
+    const { model, messages, onMessagesUpdate, chatId } = this.props;
     const clean = (text || "").trim();
-    if (!clean || this.state.sending) return;
+    if (!clean || !model || this.state.sending) return;
 
     const userMsg = { id: makeId(), role: "user", content: clean };
     const assistantMsg = { id: makeId(), role: "assistant", content: "" };
@@ -35,31 +28,25 @@ class ChatWindow extends Component {
       const resp = await sendAssistantMessage({
         model,
         message: clean,
-        history: messages.map((m) => ({ role: m.role, content: m.content })),
+        history: messages.slice(-2).map((m) => ({
+          role: m.role, content: m.content?.slice(-320), sourceIds: m.sources?.map(source => source.id),
+          indexRevision: m.indexRevision,
+        })),
         chatId,
       });
 
       const reply = resp.reply || "";
       const finalId = resp?.assistantMessage?._id || assistantMsg.id;
 
-      for (let i = CHUNK; i <= reply.length; i += CHUNK) {
-        const partial = reply.slice(0, i);
-        onMessagesUpdate([
-          ...withThinking.slice(0, -1),
-          { ...assistantMsg, content: partial },
-        ]);
-        await sleep(TYPE_DELAY_MS);
-      }
-
       onMessagesUpdate([
         ...withThinking.slice(0, -1),
-        { ...assistantMsg, id: finalId, content: reply },
+        { ...assistantMsg, id: finalId, content: reply, sources: resp.sources, model: resp.model, indexRevision: resp.indexRevision, retrieval: resp.retrieval },
       ]);
     } catch (err) {
       console.error("ChatWindow.onSend:", err.message || err);
       onMessagesUpdate([
         ...withThinking.slice(0, -1),
-        { ...assistantMsg, content: "Ocurrió un error al consultar el asistente." },
+        { ...assistantMsg, content: err.message || "Ocurrió un error al consultar el asistente." },
       ]);
     } finally {
       this.setState({ sending: false });
@@ -79,26 +66,16 @@ class ChatWindow extends Component {
             <span className="model-icon">⚙</span>
             <span className="model-label">Modelo</span>
             <div className="model-select">
-              <select value={model} onChange={(e) => onChangeModel(e.target.value)}>
-                {models.length ? (
-                  models.map((m) => (
-                    <option key={m} value={m}>
-                      {m.replace(/:latest$/i, "")}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="GPT-4o">GPT-4o</option>
-                    <option value="Mistral">Mistral</option>
-                    <option value="Qwen">Qwen</option>
-                  </>
-                )}
+              <select aria-label="Modelo de lenguaje" value={model} disabled={sending || !models.length}
+                onChange={(e) => onChangeModel(e.target.value)}>
+                {models.length ? models.map(name => <option key={name} value={name}>{name}</option>) :
+                  <option value="">Sin modelos disponibles</option>}
               </select>
             </div>
           </div>
 
           <ChatInput
-            disabled={sending}
+            disabled={sending || !model}
             onSend={this.onSend}
             placeholder={isAuthenticated ? "Escribe un mensaje..." : "Escribe un mensaje"}
           />
