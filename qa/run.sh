@@ -2,7 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 image() { docker inspect --format '{{.Config.Image}}' "$1"; }
-QA_BACK=${QA_BACK:-$(image dscience-back)}
+if [ -z "${QA_BACK:-}" ]; then
+  QA_BACK=$(image dscience-back)
+  docker run --rm "$QA_BACK" test -x node_modules/.bin/jest || QA_BACK=$(docker build -q --target test ../back)
+fi
 QA_PREDICTION=${QA_PREDICTION:-$(image dscience-prediction)}
 QA_CLASSIFICATION=${QA_CLASSIFICATION:-$(image dscience-clasification)}
 QA_CLUSTERING=${QA_CLUSTERING:-$(image dscience-clustering)}

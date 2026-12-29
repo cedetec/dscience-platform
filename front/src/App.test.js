@@ -2,11 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 import { getTrainingRun, getTrainingRuns } from "./services/ModelosService";
 
-// Jest de react-scripts no resuelve el mapa de exportaciones de React Router 7.
-jest.mock("react-router-dom", () => {
-  global.TextEncoder = require("util").TextEncoder;
-  return jest.requireActual("react-router");
-}, { virtual: true });
 
 jest.mock("./services/ModelosService");
 jest.mock("./components/Assistant/ChatWidget", () => () => null);

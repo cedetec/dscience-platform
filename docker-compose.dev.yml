@@ -2,6 +2,7 @@ services:
   back:
     build:
       context: ./back
+      target: test
     container_name: dscience-back-dev
     command: npm run dev
     ports:
