@@ -282,7 +282,6 @@ function Admin({ onUsers }) {
                                     <th className="px-4 py-3 text-uppercase text-muted small fw-bold">Contenedor</th>
                                     <th className="px-4 py-3 text-uppercase text-muted small fw-bold">Imagen</th>
                                     <th className="px-4 py-3 text-uppercase text-muted small fw-bold">Estado</th>
-                                    <th className="px-4 py-3 text-uppercase text-muted small fw-bold">Puertos</th>
                                     <th className="px-4 py-3 text-uppercase text-muted small fw-bold">Recursos</th>
                                 </tr>
                             </thead>
@@ -303,9 +302,6 @@ function Admin({ onUsers }) {
                                             </td>
                                             <td className="px-4">
                                                 <StatusBadge status={c.status} />
-                                            </td>
-                                            <td className="px-4 font-monospace small text-muted text-truncate" style={{maxWidth: '120px'}}>
-                                                {c.port}
                                             </td>
                                             <td className="px-4">
                                                 {c.status === 'running' ? (
@@ -328,7 +324,7 @@ function Admin({ onUsers }) {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="text-center py-4 text-muted">
+                                        <td colSpan="4" className="text-center py-4 text-muted">
                                             {dockerError ? 'No se pudo consultar el monitor. Vuelve a intentarlo en unos segundos.' : dockerLoading ? 'Consultando servicios…' : 'No hay servicios de D-Science registrados.'}
                                         </td>
                                     </tr>

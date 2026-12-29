@@ -22,7 +22,7 @@ async function snapshot() {
     const stat = usage.get(row.Names);
     return {
       id: row.ID, name: row.Names, image: row.Image, status: row.State,
-      port: row.Ports || "—", uptime: row.Status,
+      uptime: row.Status,
       cpu: stat?.CPUPerc ?? null, mem: stat?.MemUsage?.split("/")[0].trim() ?? null,
     };
   });

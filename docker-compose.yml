@@ -24,7 +24,7 @@ services:
     env_file:
       - .env.prod
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - models_storage:/app/models_storage
     depends_on:
@@ -39,6 +39,7 @@ services:
 
   rag:
     build: ./microservices/rag
+    container_name: dscience-rag
     restart: unless-stopped
     environment:
       OLLAMA_URL: http://ollama:11434
