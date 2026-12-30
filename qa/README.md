@@ -1,6 +1,6 @@
 # Pruebas de versiones y resultados de D-Science
 
-Ejecuta desde la raíz del repositorio con Bash, OpenSSL, Docker Compose v2, Node 20 o posterior y Chrome. El frontend necesita las dependencias del archivo de bloqueo. Usa rutas temporales nuevas para cada ejecución.
+Ejecuta desde la raíz del repositorio con Bash, OpenSSL, Docker Compose v2, Node 22.12 o posterior, Git con el historial de la rama principal y Chrome. El frontend necesita las dependencias del archivo de bloqueo. Usa rutas temporales nuevas para cada ejecución.
 
 ```bash
 set -e
@@ -34,3 +34,23 @@ La prueba del asistente usa el contenedor local actualizado. Sustituye las llama
 Pasaron 19 pruebas de React, 31 del backend y 16 del asistente, además de la prueba parametrizada de diez algoritmos, las seis versiones de integración y los seis escenarios en Chrome. La compilación con CI y la validación de ambos archivos Compose terminaron correctamente.
 
 Estas comprobaciones no certifican la capacidad con tráfico real, la restauración de respaldos, el despliegue desde imágenes nuevas, la configuración TLS ni la calidad de las respuestas del modelo en GPU. Antes del despliegue verifica esos puntos en el entorno de destino. El servicio de entrenamiento conserva el estado temporal por una hora en el contenedor. Si se usan varias réplicas, se requiere afinidad de sesión o almacenamiento compartido para recuperar la ejecución.
+
+## Compatibilidad con la instalación original
+
+El script crea una segunda base de QA con el esquema de `7bd9c5f`, sin importar cuentas iniciales. Inserta una cuenta de prueba con contraseña protegida con bcrypt, dos versiones antiguas en orden inverso, una ejecución con métricas y una inferencia con detalle en MongoDB. Ejecuta ambas migraciones dos veces. Comprueba el inicio de sesión, los identificadores, las versiones originales en `legacy_version`, la numeración por fecha y la lectura del detalle desde el servicio de inferencia. Requiere el objeto Git original en el clon de pruebas.
+
+La prueba verifica las rutas almacenadas, sin cargar modelos históricos de producción. Conserva los volúmenes originales de PostgreSQL, MongoDB y modelos. Antes de actualizar, respalda los tres y comprueba las migraciones y la carga de un modelo real en una copia aislada. No reinicialices la base existente. Para reconstruir gráficos hacen falta los valores de la evaluación original. Las métricas agregadas por sí solas no contienen los puntos, intervalos ni importancias.
+
+## Inventario de dependencias
+
+[Comparación de las 238 alertas](dependabot-238.csv) entre los archivos de bloqueo de `06dfd09` y `6b302a0`. Para cada manifiesto se contrastaron todas las versiones instaladas del paquete con el rango publicado en la alerta de Dependabot. Las 5 críticas, 117 altas, 100 medias y 16 bajas coincidían en la primera revisión. Ninguna coincide en la segunda. El estado de las alertas en la rama predeterminada se administra por separado.
+
+Para comprobar el estado actual, ejecuta desde la raíz con acceso al registro npm.
+
+```bash
+for dir in front back; do
+  (cd "$dir" && npm audit --package-lock-only --audit-level=high && npm audit --package-lock-only --omit=dev)
+done
+```
+
+El inventario cubre los dos archivos de bloqueo npm. No equivale a una auditoría de imágenes Docker, de dependencias Python ni de la configuración del entorno.

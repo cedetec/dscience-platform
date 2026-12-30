@@ -40,6 +40,12 @@ services:
     volumes:
       - ../microservices/training.py:/app/training.py:ro
       - ../microservices/clasificacion/main.py:/app/main.py:ro
+  dscience-inferencia:
+    <<: *python
+    image: ${QA_INFERENCE:?}
+    command: ["gunicorn","main:app","--workers","1","-k","uvicorn.workers.UvicornWorker","--bind","0.0.0.0:8010"]
+    volumes:
+      - ../microservices/inferencia/main.py:/app/main.py:ro
   back:
     image: ${QA_BACK:?}
     command: ["sleep","infinity"]
@@ -53,6 +59,7 @@ services:
     volumes:
       - ../back/src:/app/src:ro
       - ../back/test:/app/test:ro
+      - ./legacy.mjs:/app/legacy.mjs:ro
       - ./roundtrip.mjs:/app/roundtrip.mjs:ro
 networks:
   default:

@@ -1,6 +1,7 @@
 // Node 20+. Static release bundle, snapshots captured by roundtrip.mjs, fresh Chrome profile.
+import {rm} from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
@@ -108,5 +109,5 @@ try {
   chrome.kill();
   server.close();
   await stopped;
-  rmSync(profile,{recursive:true,force:true});
+  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:150});
 }

@@ -9,6 +9,7 @@ fi
 QA_PREDICTION=${QA_PREDICTION:-$(image dscience-prediction)}
 QA_CLASSIFICATION=${QA_CLASSIFICATION:-$(image dscience-clasification)}
 QA_CLUSTERING=${QA_CLUSTERING:-$(image dscience-clustering)}
+export QA_INFERENCE=${QA_INFERENCE:-$(image dscience-inferencia)}
 QA_POSTGRES=${QA_POSTGRES:-$(image dscience-postgres)}
 QA_MONGO=${QA_MONGO:-$(image dscience-mongo)}
 QA_SECRET=$(openssl rand -hex 24)
@@ -24,3 +25,10 @@ for migration in ../back/src/db/migrations/*.sql; do
   "${compose[@]}" exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < "$migration" >&2
 done
 "${compose[@]}" exec -T back npm test >&2
+
+# Restore the original schema in another disposable database, without demo users.
+"${compose[@]}" exec -T postgres createdb -U postgres legacy_qa
+git show 7bd9c5f0048f806d4884dc0abb190cb63cb7856f:back/src/db/init.sql |
+  sed '/^INSERT INTO usuario/,$d' |
+  "${compose[@]}" exec -T postgres psql -U postgres -d legacy_qa -v ON_ERROR_STOP=1 >&2
+"${compose[@]}" exec -T -e POSTGRES_DB=legacy_qa back node legacy.mjs >&2
